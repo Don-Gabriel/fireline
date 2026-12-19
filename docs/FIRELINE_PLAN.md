@@ -751,18 +751,34 @@ any run. Planning takes 22 to 32 ms per re-plan; a full run takes under a second
 Before the fixes (scorecard v2, same seeds) strong wind was 8 better / 7 worse and one
 scenario counted a crew as caught by fire.
 
+**Same scorecard on 60 scenarios per condition** (720 paired runs, 364 s; `--seeds 60`):
+
+| Condition | No intervention | Nearest flame | Min-cut | Min-cut vs nearest flame (95 % CI) | Better / worse of 60 |
+|---|---|---|---|---|---|
+| Steady wind | 188.4 ha | 11.6 ha | 5.3 ha | 6.3 ha less (3.1 to 10.3) | 18 / 1 |
+| Wind shift | 309.2 ha | 20.2 ha | 4.3 ha | 15.9 ha less (6.6 to 27.6) | 17 / 1 |
+| Second ignition | 277.6 ha | 20.9 ha | 7.8 ha | 13.1 ha less (7.5 to 19.4) | 21 / 4 |
+| Strong wind, late call-out | 230.6 ha | 47.0 ha | 33.6 ha | 13.5 ha less (3.1 to 26.4) | 33 / 9 |
+
+With 60 scenarios every interval excludes zero. Min-cut also uses fewer actions (9.8, 7.9,
+14.6, 27.0 against 11.4, 17.5, 20.6, 39.8), less travel (5.2, 3.9, 8.5, 16.3 km against 9.4,
+10.7, 17.9, 18.9 km) and contains sooner (136, 130, 299, 271 min against 208, 225, 390, 332).
+Area saved per action against no intervention: 18.8, 38.6, 18.4, 7.3 ha for min-cut and 15.5,
+16.6, 12.5, 4.6 ha for nearest flame.
+
 **Known weaknesses (not fixed):**
 
-- Strong wind: the 95 % interval still touches zero with 20 scenarios. The gain is carried by
-  a few large fires, and those vary a lot from run to run, so 20 scenarios cannot pin it down.
-- The two strong-wind losses are fires that were already about 50 ha when the units were
-  called out. The planner hedges with line ahead of a head that then dies on its own, and
-  ends 1 to 6 ha behind plain direct attack.
+- Strong wind is where we are weakest: worse than nearest flame in 9 of 60 scenarios, and the
+  interval is wide (3.1 to 26.4 ha) because the gain is carried by a few large fires.
+- The strong-wind losses traced so far are fires that were already about 50 ha when the units
+  were called out. The planner hedges with line ahead of a head that then dies on its own,
+  and ends 1 to 6 ha behind plain direct attack. The other losses have not been traced.
 - The result for a large fire changes with the planner's ensemble seed (70 to 105 ha on the
   same scenario). Small and medium fires are stable.
 - The reactive baseline also contains nearly every fire, so the scenarios are still too easy
   to separate the strategies sharply. Harder cases are needed.
-- Our planner uses more actions than the baseline in steady wind (12.3 against 9.6).
+- On the 20-scenario set our planner uses more actions than the baseline in steady wind (12.3
+  against 9.6); on the 60-scenario set it uses fewer (9.8 against 11.4).
 ## 15a. Status at the first draft (about 17:15)
 
 | Item | State |
