@@ -17,10 +17,10 @@ All code in `fireline/`, `scripts/` and `tests/` was written during the event.
 ## Libraries in use
 
 NumPy, SciPy (shortest paths, maximum flow, filters), pandas, matplotlib, pytest. For the
-one-off data fetch only: rasterio, pyproj, requests.
+fire-risk model: LightGBM and scikit-learn. For the one-off data fetch only: rasterio, pyproj
+(also used for the regional grid), requests.
 
-Installed for later stages and not used yet: scikit-learn, LightGBM, XGBoost, SHAP, OR-Tools,
-FastAPI, PyTorch. They will move to the list above when code depends on them.
+Installed for later stages and not used yet: XGBoost, SHAP, OR-Tools, FastAPI, PyTorch. They will move to the list above when code depends on them.
 
 ## Pretrained models
 
@@ -48,6 +48,11 @@ None in use. Candidates under evaluation are listed in `docs/FIRELINE_PLAN.md`, 
     and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA;
     © ESA WorldCover project 2021, contains modified Copernicus Sentinel data; weather data by
     Open-Meteo.com, from Copernicus Climate Change Service ERA5.
+  - Fire records: NASA FIRMS active-fire detections, country yearly summaries for India,
+    MODIS (1 km) and VIIRS S-NPP (375 m), 2017 to 2024, filtered to the Nilgiris region by
+    `scripts/fetch_fire_records.py`. We acknowledge the use of data from NASA's Fire
+    Information for Resource Management System (FIRMS), part of NASA's Earth Science Data and
+    Information System (ESDIS). Wording to be confirmed against NASA's citation page.
   - What is measured and what is ours: elevation, land-cover class and weather are the
     providers' data. Vegetation density, fuel moisture, settlement value and the station
     position are derived by our own mapping in `fireline/realdata.py`, which is an assumption.

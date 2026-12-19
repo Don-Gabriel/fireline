@@ -1,0 +1,70 @@
+{
+ "sensor": "modis",
+ "region": {
+  "lat_min": 11.2,
+  "lat_max": 11.9,
+  "lon_min": 76.3,
+  "lon_max": 76.95,
+  "cell_m": 1000.0
+ },
+ "files": [
+  {
+   "year": 2017,
+   "url": "https://firms.modaps.eosdis.nasa.gov/data/country/modis/2017/modis_2017_India.csv",
+   "rows_in_file": 82545,
+   "rows_kept": 96,
+   "megabytes_read": 6.3
+  },
+  {
+   "year": 2018,
+   "url": "https://firms.modaps.eosdis.nasa.gov/data/country/modis/2018/modis_2018_India.csv",
+   "rows_in_file": 91110,
+   "rows_kept": 71,
+   "megabytes_read": 7.1
+  },
+  {
+   "year": 2019,
+   "url": "https://firms.modaps.eosdis.nasa.gov/data/country/modis/2019/modis_2019_India.csv",
+   "rows_in_file": 75502,
+   "rows_kept": 219,
+   "megabytes_read": 5.9
+  },
+  {
+   "year": 2020,
+   "url": "https://firms.modaps.eosdis.nasa.gov/data/country/modis/2020/modis_2020_India.csv",
+   "rows_in_file": 76021,
+   "rows_kept": 28,
+   "megabytes_read": 5.9
+  },
+  {
+   "year": 2021,
+   "url": "https://firms.modaps.eosdis.nasa.gov/data/country/modis/2021/modis_2021_India.csv",
+   "rows_in_file": 111267,
+   "rows_kept": 25,
+   "megabytes_read": 8.7
+  },
+  {
+   "year": 2022,
+   "url": "https://firms.modaps.eosdis.nasa.gov/data/country/modis/2022/modis_2022_India.csv",
+   "rows_in_file": 81525,
+   "rows_kept": 10,
+   "megabytes_read": 6.3
+  },
+  {
+   "year": 2023,
+   "url": "https://firms.modaps.eosdis.nasa.gov/data/country/modis/2023/modis_2023_India.csv",
+   "rows_in_file": 78425,
+   "rows_kept": 49,
+   "megabytes_read": 6.2
+  },
+  {
+   "year": 2024,
+   "url": "https://firms.modaps.eosdis.nasa.gov/data/country/modis/2024/modis_2024_India.csv",
+   "rows_in_file": 74029,
+   "rows_kept": 136,
+   "megabytes_read": 5.8
+  }
+ ],
+ "rows": 634,
+ "fetched_utc": "2026-12-19T14:08Z"
+}

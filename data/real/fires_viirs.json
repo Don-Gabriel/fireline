@@ -1,0 +1,70 @@
+{
+ "sensor": "viirs",
+ "region": {
+  "lat_min": 11.2,
+  "lat_max": 11.9,
+  "lon_min": 76.3,
+  "lon_max": 76.95,
+  "cell_m": 1000.0
+ },
+ "files": [
+  {
+   "year": 2017,
+   "url": "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/2017/viirs-snpp_2017_India.csv",
+   "rows_in_file": 604151,
+   "rows_kept": 630,
+   "megabytes_read": 47.3
+  },
+  {
+   "year": 2018,
+   "url": "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/2018/viirs-snpp_2018_India.csv",
+   "rows_in_file": 650470,
+   "rows_kept": 297,
+   "megabytes_read": 50.9
+  },
+  {
+   "year": 2019,
+   "url": "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/2019/viirs-snpp_2019_India.csv",
+   "rows_in_file": 537746,
+   "rows_kept": 1001,
+   "megabytes_read": 42.1
+  },
+  {
+   "year": 2020,
+   "url": "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/2020/viirs-snpp_2020_India.csv",
+   "rows_in_file": 489632,
+   "rows_kept": 191,
+   "megabytes_read": 38.3
+  },
+  {
+   "year": 2021,
+   "url": "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/2021/viirs-snpp_2021_India.csv",
+   "rows_in_file": 771938,
+   "rows_kept": 119,
+   "megabytes_read": 60.4
+  },
+  {
+   "year": 2022,
+   "url": "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/2022/viirs-snpp_2022_India.csv",
+   "rows_in_file": 591594,
+   "rows_kept": 107,
+   "megabytes_read": 46.3
+  },
+  {
+   "year": 2023,
+   "url": "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/2023/viirs-snpp_2023_India.csv",
+   "rows_in_file": 579733,
+   "rows_kept": 341,
+   "megabytes_read": 45.4
+  },
+  {
+   "year": 2024,
+   "url": "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/2024/viirs-snpp_2024_India.csv",
+   "rows_in_file": 552312,
+   "rows_kept": 672,
+   "megabytes_read": 43.2
+  }
+ ],
+ "rows": 3358,
+ "fetched_utc": "2026-12-19T14:59Z"
+}

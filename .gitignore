@@ -17,3 +17,4 @@ tools/*.ps1
 # upload copies of the generated dataset (data/briefings.csv is the source)
 data/briefings_upload.*
 .pytest_cache/
+data/real/_parts/

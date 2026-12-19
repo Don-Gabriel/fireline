@@ -268,7 +268,7 @@ direction and overall rate, and the documentation will say that.
 
 The problem statement asks for three predictions. Each gets the smallest model that does the job.
 
-### 6.1 Ignition probability (NOT BUILT, needs data)
+### 6.1 Ignition probability (BUILT on public fire records, see section 15c; the text below is the original design)
 
 - **Target:** did a fire start in this cell in this time window.
 - **Features:** terrain (elevation, slope, aspect), vegetation density, moisture, weather at
@@ -332,7 +332,7 @@ the problem statement. If that is what arrives, we already know its structure an
 
 ---
 
-## 7. Data pipeline (NOT BUILT, needs data)
+## 7. Data pipeline (checks and report BUILT, see section 15c; the text below is the original design)
 
 One command, `python scripts/preprocess.py`, from raw files to model-ready layers. It writes
 a data-quality report that is itself a deliverable.
@@ -933,6 +933,65 @@ min-cut runs on generated terrain (nearest flame 4, no intervention 3) and in 2 
 real terrain (nearest flame 0). These are mostly embers landing on a crew working ahead of
 an intense head, which is where our planner sends crews. Not fixed. Intended fix: keep ground
 crews out of the ember throw zone of intense edge cells and give those cells to the helicopter.
+
+## 15c. Data quality and the fire-risk model (19 Dec, 20:20)
+
+Two of the eight judged items had nothing behind them: data quality, and predictive model
+performance and validation. Both now have code, tests and a generated report. The numbers
+live in [DATA_QUALITY.md](DATA_QUALITY.md) and [RISK_MODEL.md](RISK_MODEL.md), which
+`scripts/build_risk_model.py` rewrites on every run (about one minute, offline). They are
+not copied here so that they cannot go stale.
+
+**What was built**
+
+| Piece | File | State |
+|---|---|---|
+| Fire records for the Nilgiris region, 2017 to 2024 | `scripts/fetch_fire_records.py` | MODIS (634 detections) and VIIRS (3,358 detections) fetched and cached; the download is resumable year by year |
+| Regional layers on a 1 km grid, 79 x 72 cells | `fireline/region.py` | Built from the same elevation and land-cover sources as the simulation sites |
+| Generic checks for tables and grids | `fireline/dataquality.py` | Types, ranges, allowed values, duplicates, time gaps, isolated spikes, missing values; every finding and action is logged |
+| Fault-injection test | `scripts/build_risk_model.py` | Plants known faults in a clean weather table and measures the repair against the original |
+| Cell-day table, features, models, scoring | `fireline/risk.py` | 29 inputs; gradient boosting and logistic regression; three baselines |
+| Using the map to site bases | `fireline/risk.py`, `choose_bases` | Greedy p-median, judged on later years |
+
+**How leakage is prevented (each point has a test)**
+
+- Rain and dryness history for a day stops at the day before.
+- Fire-history inputs for a year count earlier years only.
+- Recent-detection inputs use the previous one to three days only.
+- Every test year is predicted by a model trained on earlier years only.
+
+**What the results say, without polish (MODIS and VIIRS; numbers in RISK_MODEL.md)**
+
+- The public sources were clean: zero findings in 92,352 weather rows and all terrain
+  layers. The only records removed were low-confidence fire detections (33 MODIS, 379
+  VIIRS). So the evidence that the cleaner works is the fault-injection test, not the real
+  data.
+- With knowledge of the last three days' detections, the model beats persistence on how many
+  fires fall in the riskiest 5 % and 10 % of cell-days, and loses to persistence on average
+  precision. It adds value away from known fires, not next to them.
+- Without any knowledge of current fires it ranks cells several times better than chance.
+  That is a ranking aid. It is not a forecast of individual fires.
+- The fire-history inputs add little on top of weather and terrain.
+- Total predicted and observed fire cell-days agree to within a quarter. With MODIS alone
+  (a first run, 189 test fires) the total was low by a factor of 1.8, so this agreement
+  should not be read as guaranteed for a new year.
+- **Siting is a mixed result, and we say so:** bases placed from the model's risk map put
+  more later fires within 10 km than every simple rule, but on mean distance the gain over
+  the best simple rule is under a kilometre and it loses one of the four cases. With MODIS
+  alone it showed no gain at all. The report words its verdict from the numbers.
+
+**Changed after seeing results:** the recent-detection inputs and the persistence baseline were
+added after the first run. Model settings were not tuned. This is stated in RISK_MODEL.md.
+
+**Not done**
+
+- The risk model and the simulator are not yet connected. The intended link: scenario
+  ignition points drawn in proportion to predicted risk, and stations placed by `choose_bases`.
+- No spatial-block validation; the test is split by year only.
+- No calibration fix (a yearly level correction would need a season-severity input).
+- No SHAP explanations; only the model's gain shares.
+- The organisers' dataset will need its own rule sets (`WEATHER_RULES` and `FIRE_RULES` are
+  the templates) once its columns are known at hour 12.
 
 ## 15a. Status at the first draft (about 17:15)
 
