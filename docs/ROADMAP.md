@@ -297,6 +297,18 @@ prove ours was not tuned on it.
 
 ### D. The incident from start to finish — Must, 3 sessions
 
+- **D1, D2 and D3 are done on the server (20 Dec, 04:15); the screen (D4), report (D5) and exports (D6)
+  are next.** `fireline/incidents.py` keeps the roster, incidents, field reports and orders in one
+  SQLite file; the database itself refuses to change or remove a row. Opening an incident fixes where
+  the fire is and the weather as then known, commits units from the roster and issues the first
+  order by unit name. A report (wind changed, unit delayed, unit withdrawn, fire seen somewhere new)
+  re-makes the plan from the whole record and stores the new order with what changed, in words. A
+  unit whose home is off the map sheet arrives late: 30 km/h on 1.4 times the straight distance for
+  a crew, 150 km/h for a helicopter (ASSUMPTIONS). The roster shipped is an example, marked as one.
+  26 tests, among them: a restart gives the same plan from the file alone; two open incidents do not
+  share units or reports; an incident opened on a forecast keeps that weather when the forecast is
+  gone. 120 earlier scorecard runs were repeated after the engine change and none moved.
+
 - **D1 (build).** `fireline/incidents.py` with a SQLite file: incidents, situation updates, orders,
   unit roster and status, and a log. Rows are added, never changed.
 - **D2.** API: open an incident, add an update (fire edge moved, wind changed, unit delayed, unit

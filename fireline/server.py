@@ -7,6 +7,7 @@ Everything is computed on this machine from cached files; nothing is fetched at 
 from __future__ import annotations
 
 import json
+import re
 import time
 from dataclasses import replace
 from datetime import datetime
@@ -19,9 +20,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import copilot, risklink
+from . import copilot, incidents, risklink
 from .briefing import compass, reference_briefing, situation, unsupported_numbers, prompt_text
-from .env import FirelineEnv
+from .env import CREW, HELI, FirelineEnv
 from .forecast import burn_probability, ensemble_arrival
 from .landscape import Weather
 from .mincut import MinCutContainment
@@ -232,7 +233,12 @@ def forecast_block(sc) -> dict:
             if asset.any() else None}
 
 
-def run_strategy(sc, key: str) -> dict:
+def run_strategy(sc, key: str, updates=(), order_steps=()) -> dict:
+    """One response to one fire, step by step, in the form the interface draws.
+
+    `updates` are things reported from outside, [(step, kind, payload)], applied before the response decides at that
+    step, and the planner then plans afresh. `order_steps` asks for the order as it stands at those steps.
+    """
     env = FirelineEnv(sc)
     pol = STRATEGIES[key][1]()
     pol.reset(env)
@@ -244,13 +250,23 @@ def run_strategy(sc, key: str) -> dict:
     kinds = {u.uid: ("heli" if u.spec.air else "crew") for u in env.units}
     track = [[[u.uid, u.pos[0], u.pos[1], u.load, u.cooldown] for u in env.units]]
     briefings, rng, order = {}, np.random.default_rng(0), None
-    last_event = max([e[0] for e in sc.events], default=-1)
+    last_event = max([e[0] for e in sc.events] + [u[0] for u in updates] + list(order_steps), default=-1)
+    wanted, issued = sorted(order_steps), []
     t0 = time.perf_counter()
     while env.sim.step_index < sc.steps:
         if env.sim.step_index > last_event and env.remaining == 0:
             break
+        due = [u for u in updates if u[0] == env.sim.step_index]
+        if due:
+            for _, kind, payload in due:
+                env.apply(kind, payload)
+            env.refresh()
+            if hasattr(pol, "last_plan"):
+                pol.last_plan = None                         # plan afresh from the situation as now reported
         before = env.sim.treated.copy()
         orders = pol.act(env)
+        while wanted and key == "mincut" and env.sim.step_index >= max(wanted[0], sc.dispatch_delay):
+            issued.append({"for_step": wanted.pop(0), **first_order(env, pol)})
         if (order is None and key == "mincut" and env.sim.step_index >= sc.dispatch_delay
                 and any(getattr(pol, "queues", {}).values())):
             order = first_order(env, pol)                   # what each unit is told when the first plan is made
@@ -269,6 +285,8 @@ def run_strategy(sc, key: str) -> dict:
             prompt = prompt_text(sit)
             briefings[s] = {"text": text, "prompt": prompt, "unsupported_numbers": unsupported_numbers(prompt, text)}
     seconds = time.perf_counter() - t0
+    while wanted and key == "mincut":                       # the fire was over before these: the order as it then stood
+        issued.append({"for_step": wanted.pop(0), **first_order(env, pol)})
     m = env.metrics()
     sim = env.sim
     dt = g.dt_min
@@ -282,7 +300,8 @@ def run_strategy(sc, key: str) -> dict:
     return {"key": key, "name": STRATEGIES[key][0], "burn_step": _ints(burn_step), "out_step": _ints(out_step),
             "line_step": _ints(line_step), "plan_step": _ints(plan_first), "burned_ha": [c * g.cell_ha for c in burned_cells],
             "at_risk_ha": [c * g.cell_ha for c in at_risk], "track": track, "unit_kinds": kinds, "metrics": m,
-            "contained_step": env.contained_step, "briefings": briefings, "order": order, "run_seconds": round(seconds, 3),
+            "contained_step": env.contained_step, "briefings": briefings, "order": order, "orders": issued,
+            "run_seconds": round(seconds, 3),
             "plan_ms_mean": round(float(np.mean(plan_ms)), 2) if plan_ms else None,
             "plan_ms_max": round(float(np.max(plan_ms)), 2) if plan_ms else None, "replans": len(plan_ms)}
 
@@ -298,26 +317,31 @@ def dryness_rank(site: str, fuel_moisture: float) -> str:
     return f"drier than on {min(100 - drier, 99)} % of recorded afternoons here"
 
 
+def _where(q: RunRequest, sc) -> dict:
+    """Where a fire is, for the heading: the named sheet, or the nearest place to a point marked anywhere."""
+    if not anywhere(q):
+        return {"site": q.site, "site_name": SITE_TEXT[q.site], "weather_start": sc.name.split("-")[3], "place_text": None,
+                "weather_site_name": SITE_TEXT[q.site], "weather_km": 0.0, "lat": None, "lon": None}
+    text, _ = place_text(q.lat, q.lon)
+    ws = district.nearest_site(q.lat, q.lon)
+    wr, wc = district.cell_of(SITES[ws]["lat"], SITES[ws]["lon"])
+    fr, fc = district.cell_of(q.lat, q.lon)
+    return {"site": "district", "site_name": text[:1].upper() + text[1:], "weather_start": sc.name.rsplit("-", 1)[-1],
+            "place_text": text, "weather_site_name": SITE_TEXT[ws], "weather_km": round(float(np.hypot(wr - fr, wc - fc)) / 10.0, 1),
+            "lat": q.lat, "lon": q.lon}
+
+
 @lru_cache(maxsize=64)
 def _run_cached(payload: str, forecast_stamp: str = "") -> dict:
     q = RunRequest(**json.loads(payload))
     sc, notes = build_scenario(q)
     g = sc.land.grid
     n = len(sc.weather.wind_speed)
-    where = {"site": q.site, "site_name": SITE_TEXT[q.site], "weather_start": sc.name.split("-")[3], "place_text": None,
-             "weather_site_name": SITE_TEXT[q.site], "weather_km": 0.0, "lat": None, "lon": None}
+    where = _where(q, sc)
     reported = list(q.ignition_cell) if q.ignition_cell else None
     weather_site_id = district.nearest_site(q.lat, q.lon) if anywhere(q) else q.site
     if anywhere(q):
-        text, _ = place_text(q.lat, q.lon)
-        sh = district.sheet(q.lat, q.lon)
-        ws = sh.weather_site
-        wr, wc = district.cell_of(SITES[ws]["lat"], SITES[ws]["lon"])
-        fr, fc = district.cell_of(q.lat, q.lon)
-        where = {"site": "district", "site_name": text[:1].upper() + text[1:], "weather_start": sc.name.rsplit("-", 1)[-1],
-                 "place_text": text, "weather_site_name": SITE_TEXT[ws], "weather_km": round(float(np.hypot(wr - fr, wc - fc)) / 10.0, 1),
-                 "lat": q.lat, "lon": q.lon}
-        reported = reported or [int(v) for v in sh.cell(q.lat, q.lon)]
+        reported = reported or [int(v) for v in district.sheet(q.lat, q.lon).cell(q.lat, q.lon)]
     out = {"scenario": {"name": sc.name, **where, "condition": q.condition,
                         "condition_text": CONDITION_TEXT[q.condition],
                         "steps": sc.steps, "dt_min": g.dt_min, "cell_m": g.cell_m, "cell_ha": g.cell_ha,
@@ -525,6 +549,349 @@ def evidence() -> dict:
     if not path.exists():
         raise HTTPException(404, "run scripts/build_evidence.py first")
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+# ---- incidents: the record, and the plan re-made from it ---------------------------------------------------
+# ASSUMPTIONS for a unit whose home is off the working sheet: a crew drives 1.4 times the straight distance
+# at 30 km/h on hill roads; a helicopter flies straight at 150 km/h. Both then enter at the nearest edge.
+CREW_ROAD_KMH, ROAD_DETOUR, HELI_KMH = 30.0, 1.4, 150.0
+SITUATION_KINDS = ("wind", "unit_delayed", "unit_lost", "fire_seen")        # reports that change the plan
+_STORE: incidents.Store | None = None
+_VIEWS: dict = {}
+
+
+def store() -> incidents.Store:
+    global _STORE
+    if _STORE is None:
+        _STORE = incidents.Store()
+        _STORE.seed_example_roster()
+    return _STORE
+
+
+def _refuse(e: incidents.Refused):
+    return HTTPException(404 if "no such" in str(e) else 422, str(e))
+
+
+def _sheet_origin(q: RunRequest) -> tuple[int, int] | None:
+    if not district.have():
+        return None
+    lat, lon = (q.lat, q.lon) if anywhere(q) else (SITES[q.site]["lat"], SITES[q.site]["lon"])
+    return district.sheet_origin(lat, lon)
+
+
+def unit_start(land, origin, kind: str, lat: float, lon: float) -> tuple[tuple[int, int], float]:
+    """Where a unit comes onto the sheet, and how many minutes it needs to get that far from its home."""
+    g = land.grid
+    if origin is None:
+        return default_station(land), 0.0
+    R, C = district.cell_of(lat, lon)
+    r, c = R - origin[0], C - origin[1]
+    rr, cc = min(max(r, 0), g.rows - 1), min(max(c, 0), g.cols - 1)
+    km = float(np.hypot(r - rr, c - cc)) * g.cell_m / 1000.0
+    ok = np.argwhere(land.passable)
+    k = ok[np.abs(ok - np.array([rr, cc])).max(axis=1).argmin()] if len(ok) else (rr, cc)
+    minutes = km * ROAD_DETOUR / CREW_ROAD_KMH * 60.0 if kind == "crew" else km / HELI_KMH * 60.0
+    return (int(k[0]), int(k[1])), minutes
+
+
+def incident_scenario(inc: dict):
+    """The fire as the record describes it: the facts fixed when the incident was opened, then every report since."""
+    opened = inc["events"][0]["payload"]
+    q = RunRequest(**{**inc["request"], "forecast_start": None, "wind_speed": None, "wind_from": None,
+                      "ignition_cell": opened["ignition"]})
+    sc, _ = build_scenario(q)
+    land, steps = sc.land, sc.steps
+    weather = Weather(np.array(opened["wind_speed"], float), np.array(opened["wind_from"], float),
+                      np.array(opened["moisture_shift"], float))
+    origin = _sheet_origin(q)
+    units, updates, notes, arrive = [], [], [], {}
+    for u in inc["units"]:
+        cell, minutes = unit_start(land, origin, u["kind"], u["lat"], u["lon"])
+        units.append((HELI if u["kind"] == "heli" else CREW, cell))
+        travel = int(np.ceil(minutes / land.grid.dt_min - 1e-9))
+        arrive[u["slot"]] = (sc.dispatch_delay + travel) * land.grid.dt_min if travel else None
+        if travel:                                           # on its way in: it sets out when called, then travels
+            updates.append((0, "hold_unit", (u["slot"], sc.dispatch_delay + travel)))
+    names = {u["slot"]: u["name"] for u in inc["units"]}
+    order_steps = [0]
+    for ev in inc["events"][1:]:
+        step = min(int(round(ev["at_min"] / land.grid.dt_min)), steps - 1)
+        p, text = ev["payload"], ev["payload"].get("text", "")
+        if ev["kind"] == "wind":
+            weather = weather.with_change(step, speed=p["speed"], from_deg=p["from"])
+            notes.append({"step": step, "kind": "wind", "text": f"Wind reported {p['speed']:.1f} m/s from the {compass(p['from'])}"})
+        elif ev["kind"] == "unit_delayed":
+            updates.append((step, "hold_unit", (p["slot"], int(np.ceil(p["minutes"] / land.grid.dt_min)))))
+            notes.append({"step": step, "kind": "unit", "text": f"{names[p['slot']]} is delayed by {p['minutes']} minutes"})
+        elif ev["kind"] == "unit_lost":
+            updates.append((step, "lose_unit", p["slot"]))
+            notes.append({"step": step, "kind": "unit", "text": f"{names[p['slot']]} is withdrawn"})
+        elif ev["kind"] == "fire_seen":
+            updates.append((step, "ignite", tuple(p["cell"])))
+            notes.append({"step": step, "kind": "fire", "text": "Fire reported here", "cell": list(p["cell"])})
+        elif ev["kind"] == "closed":
+            notes.append({"step": step, "kind": "note", "text": "Incident closed" + (f": {text}" if text else "")})
+        else:
+            notes.append({"step": step, "kind": "note", "text": text})
+        if ev["kind"] in SITUATION_KINDS:
+            order_steps.append(step)
+    sc = replace(sc, name=f"incident-{inc['id']}", weather=weather, units=units, events=[],
+                 ignitions=[tuple(opened["ignition"])])
+    return sc, updates, notes, order_steps, names, arrive
+
+
+NAMED = re.compile(r"\b(Crew|Helicopter) (\d+)\b")
+
+
+def _named(text: str, names: dict) -> str:
+    """Put the roster's names where the planner wrote "Crew 3"."""
+    return NAMED.sub(lambda m: names.get(int(m.group(2)) - 1, m.group(0)), text)
+
+
+def _task(unit: dict) -> str:
+    line = sum(1 for j in unit["jobs"] if j[2] == "line")
+    attack = len(unit["jobs"]) - line
+    parts = ([f"build {line} {'cell' if line == 1 else 'cells'} of line"] if line else []) + \
+            ([f"put out {attack} burning {'edge' if attack == 1 else 'edges'}"] if attack else [])
+    return " and ".join(parts) if parts else "stand by"
+
+
+def order_changes(before: dict | None, after: dict) -> dict:
+    """What an officer needs to hear when the order is re-made: who does something different, and what it costs."""
+    if before is None:
+        return {"lines": [], "first": True}
+    old, lines = {u["name"]: u for u in before["units"]}, []
+    for u in after["units"]:
+        was = old.pop(u["name"], None)
+        now, start = _task(u), u.get("start_min")
+        if was is None:
+            lines.append(f"{u['name']} joins: {now}.")
+            continue
+        then = _task(was)
+        moved = (max(abs(u["first_cell"][0] - was["first_cell"][0]), abs(u["first_cell"][1] - was["first_cell"][1])) * 100
+                 if u.get("first_cell") and was.get("first_cell") else 0)
+        if now != then or moved >= 300:
+            where = f", {moved} m from where it was sent before" if moved >= 300 else ""
+            when = f", starting at {start} min" if start is not None else ""
+            lines.append(f"{u['name']}: {now}{where}{when} (was: {then}).")
+        elif start is not None and was.get("start_min") is not None and start - was["start_min"] >= 20:
+            lines.append(f"{u['name']}: same task, starting {start - was['start_min']} min later, at {start} min.")
+    for name in old:
+        lines.append(f"{name} is no longer on this incident.")
+    a, b = before["expect"], after["expect"]
+    if abs(b["final_ha"] - a["final_ha"]) >= 1:
+        lines.append(f"Expected area burned is now {b['final_ha']:.0f} ha (was {a['final_ha']:.0f} ha).")
+    if a["contained"] != b["contained"]:
+        lines.append("The fire is now expected to be contained." if b["contained"] else
+                     "The fire is no longer expected to be contained within 16 hours.")
+    elif b["contained"] and abs((b["containment_min"] or 0) - (a["containment_min"] or 0)) >= 30:
+        lines.append(f"Containment is now expected at {b['containment_min']:.0f} min (was {a['containment_min']:.0f} min).")
+    if not lines:
+        lines.append("The order stands. Nothing a unit is doing changes.")
+    return {"lines": lines, "first": False, "line_cells": [before["line_cells"], after["line_cells"]],
+            "final_ha": [a["final_ha"], b["final_ha"]]}
+
+
+def _plan(inc: dict) -> dict:
+    """Run the record forward: the three responses on the fire as reported, and the order at every report."""
+    key = (str(store().path), inc["id"], len(inc["events"]))
+    if key in _VIEWS:
+        return _VIEWS[key]
+    sc, updates, notes, order_steps, names, arrive = incident_scenario(inc)
+    g = sc.land.grid
+    runs = [run_strategy(sc, k, updates, order_steps if k == "mincut" else ()) for k in STRATEGIES]
+    expect = {"final_ha": runs[2]["metrics"]["final_ha"], "contained": bool(runs[2]["metrics"]["contained"]),
+              "containment_min": runs[2]["metrics"]["containment_min"], "nobody_acts_ha": runs[0]["metrics"]["final_ha"]}
+    orders = []
+    for o in runs[2]["orders"]:
+        for u in o["units"]:
+            u["name"] = names.get(u["uid"], u["name"])
+        orders.append({k: (_named(v, names) if k == "text" else v) for k, v in o.items() if k not in ("situation", "prompt")}
+                      | {"prompt": o["prompt"], "expect": expect})
+    opened = inc["events"][0]["payload"]
+    now_step = min(int(round(inc["at_min"] / g.dt_min)), sc.steps)
+    lost = {e["payload"]["slot"] for e in inc["events"] if e["kind"] == "unit_lost"}
+    track = runs[2]["track"][min(now_step, len(runs[2]["track"]) - 1)]
+    current = orders[-1] if orders else None
+    roster = []
+    for u in inc["units"]:
+        slot = u["slot"]
+        here = next((t for t in track if t[0] == slot), None)
+        held_until = max([arrive[slot] or 0] + [e["at_min"] + e["payload"]["minutes"] for e in inc["events"]
+                                                 if e["kind"] == "unit_delayed" and e["payload"]["slot"] == slot])
+        job = next((x for x in (current["units"] if current else []) if x["uid"] == slot), None)
+        status = ("withdrawn" if slot in lost else f"on its way, free at {held_until:.0f} min" if held_until > inc["at_min"]
+                  else _task(job) if job and job["jobs"] else "standing by")
+        roster.append({"slot": slot, "unit_id": u["unit_id"], "name": u["name"], "kind": u["kind"], "home_name": u["home_name"],
+                       "cell": [int(here[1]), int(here[2])] if here else None, "status": status,
+                       "free_at_min": None if slot in lost else max(held_until, 0) if held_until > inc["at_min"] else inc["at_min"]})
+    scenario = {"name": sc.name, **opened["place"], "condition": inc["request"]["condition"],
+                "condition_text": CONDITION_TEXT[inc["request"]["condition"]],
+                "steps": sc.steps, "dt_min": g.dt_min, "cell_m": g.cell_m, "cell_ha": g.cell_ha,
+                "dispatch_delay": sc.dispatch_delay, "ignition": list(sc.ignitions[0]), "station": None, "notes": notes,
+                "residence_steps": 3, "crews": sum(u["kind"] == "crew" for u in inc["units"]),
+                "helis": sum(u["kind"] == "heli" for u in inc["units"]),
+                "wind_speed": [round(float(v), 2) for v in sc.weather.wind_speed[:sc.steps + 1]],
+                "wind_from": [round(float(v), 1) for v in sc.weather.wind_from[:sc.steps + 1]],
+                "moisture_shift": [round(float(v), 4) for v in sc.weather.moisture_shift[:sc.steps + 1]],
+                "weather_len": len(sc.weather.wind_speed), "observed_weather": opened["weather_source"] == "observed",
+                "weather_source": opened["weather_source"], "forecast": opened.get("forecast"),
+                "dryness_text": opened.get("dryness_text"), "reported_cell": opened["ignition"],
+                "unit_names": {str(k): v for k, v in names.items()}}
+    for r in runs:
+        r.pop("orders", None)
+    out = {"scenario": scenario, "forecast": forecast_block(sc), "runs": runs, "orders": orders, "roster": roster,
+           "now_step": now_step, "expect": expect}
+    if len(_VIEWS) > 16:
+        _VIEWS.clear()
+    _VIEWS[key] = out
+    return out
+
+
+def _view(incident_id: int) -> dict:
+    try:
+        inc = store().incident(incident_id)
+    except incidents.Refused as e:
+        raise _refuse(e) from None
+    plan = _plan(inc)
+    return {"incident": {k: inc[k] for k in ("id", "name", "opened_at", "closed", "closed_at_min", "at_min", "events", "orders", "units")},
+            "request": inc["request"], "plan": {k: plan[k] for k in ("scenario", "forecast", "runs", "roster", "now_step", "expect")}}
+
+
+def _issue(incident_id: int, event_id: int) -> None:
+    """Re-plan from the record as it now stands, and write the order and what changed into the record."""
+    inc = store().incident(incident_id)
+    order = _plan(inc)["orders"][-1]
+    before = inc["orders"][-1]["body"] if inc["orders"] else None
+    store().add_order(incident_id, event_id, inc["at_min"], order, order_changes(before, order))
+
+
+class NewUnit(BaseModel):
+    name: str = Field(..., min_length=1, max_length=60)
+    kind: str = "crew"
+    home_name: str = Field("", max_length=60)
+    lat: float = Field(..., ge=-90, le=90)
+    lon: float = Field(..., ge=-180, le=180)
+
+
+def _roster() -> dict:
+    units = store().roster()
+    return {"units": units, "example": any(u["example"] for u in units),
+            "assumptions": f"A crew whose home is off the map sheet drives {ROAD_DETOUR:g} times the straight distance at "
+                           f"{CREW_ROAD_KMH:g} km/h; a helicopter flies straight at {HELI_KMH:g} km/h."}
+
+
+@app.get("/api/roster")
+def roster() -> dict:
+    """Every unit, and the open incident it is committed to."""
+    return _roster()
+
+
+@app.post("/api/roster")
+def roster_add(u: NewUnit) -> dict:
+    if district.have() and not district.inside(u.lat, u.lon):
+        raise HTTPException(422, "That home position is outside the region we hold.")
+    home = u.home_name or (place_text(u.lat, u.lon)[0] if district.have() else "")
+    try:
+        store().add_unit(u.name, u.kind, home, u.lat, u.lon)
+    except incidents.Refused as e:
+        raise _refuse(e) from None
+    return _roster()
+
+
+@app.post("/api/roster/{unit_id}/retire")
+def roster_retire(unit_id: int) -> dict:
+    try:
+        store().retire_unit(unit_id)
+    except incidents.Refused as e:
+        raise _refuse(e) from None
+    return _roster()
+
+
+class OpenIncident(BaseModel):
+    name: str = Field("", max_length=120)
+    request: RunRequest
+    unit_ids: list[int] = Field(default_factory=list, max_length=12)
+
+
+@app.get("/api/incidents")
+def incident_list() -> dict:
+    return {"incidents": store().incidents()}
+
+
+@app.post("/api/incidents")
+def incident_open(body: OpenIncident) -> dict:
+    """Open an incident: fix where the fire is and the weather as known now, commit the units, issue the first order."""
+    q = body.request.model_copy(update={"wind_shift_hour": 0, "lose_crew_hour": 0, "second_fire_hour": 0, "second_fire_cell": None})
+    sc, _ = build_scenario(q)
+    where = _where(q, sc)
+    source = "forecast" if q.forecast_start else "observed" if q.wind_speed is not None else "recorded"
+    site = district.nearest_site(q.lat, q.lon) if anywhere(q) else q.site
+    opened = {"ignition": [int(v) for v in sc.ignitions[0]], "place": where, "weather_source": source,
+              "wind_speed": [round(float(v), 3) for v in sc.weather.wind_speed],
+              "wind_from": [round(float(v), 2) for v in sc.weather.wind_from],
+              "moisture_shift": [round(float(v), 5) for v in sc.weather.moisture_shift],
+              "forecast": forecast_note(q, site) if q.forecast_start else None,
+              "dryness_text": DRYNESS[q.dryness][2] if source == "observed" else None}
+    name = body.name.strip() or (f"Fire {where['place_text']}" if where["place_text"] else f"{where['site_name']} fire")
+    try:
+        iid = store().open_incident(name, q.model_dump(), body.unit_ids, opened)
+    except incidents.Refused as e:
+        raise _refuse(e) from None
+    _issue(iid, store().incident(iid)["events"][0]["id"])
+    return _view(iid)
+
+
+@app.get("/api/incidents/{incident_id}")
+def incident_get(incident_id: int) -> dict:
+    return _view(incident_id)
+
+
+class Report(BaseModel):
+    kind: str
+    at_min: int = Field(..., ge=0, le=960)
+    slot: int | None = None
+    minutes: int | None = None
+    speed: float | None = None
+    wind_from: float | None = None
+    cell: tuple[int, int] | None = None
+    text: str = Field("", max_length=500)
+
+
+@app.post("/api/incidents/{incident_id}/reports")
+def incident_report(incident_id: int, r: Report) -> dict:
+    """Enter what the field reports. A report that changes the situation re-makes the order and records what changed."""
+    if r.kind == "closed":
+        raise HTTPException(422, "Close the incident with the close action.")
+    payload = {"text": r.text, "slot": r.slot, "minutes": r.minutes, "speed": r.speed, "from": r.wind_from,
+               "cell": list(r.cell) if r.cell else None}
+    try:
+        inc = store().incident(incident_id)
+        if r.kind == "fire_seen" and r.cell:
+            land = incident_scenario(inc)[0].land
+            if not (0 <= r.cell[0] < land.grid.rows and 0 <= r.cell[1] < land.grid.cols) or not land.burnable[tuple(r.cell)]:
+                raise incidents.Refused("Nothing at that point can burn. Mark the fire on ground that can.")
+        event_id = store().add_event(incident_id, r.kind, r.at_min, {k: v for k, v in payload.items() if v is not None})
+    except incidents.Refused as e:
+        raise _refuse(e) from None
+    if r.kind in SITUATION_KINDS:
+        _issue(incident_id, event_id)
+    return _view(incident_id)
+
+
+class Close(BaseModel):
+    at_min: int = Field(..., ge=0, le=960)
+    text: str = Field("", max_length=500)
+
+
+@app.post("/api/incidents/{incident_id}/close")
+def incident_close(incident_id: int, c: Close) -> dict:
+    """Close the incident. Its units are free again; the record stays."""
+    try:
+        store().add_event(incident_id, "closed", c.at_min, {"text": c.text})
+    except incidents.Refused as e:
+        raise _refuse(e) from None
+    return _view(incident_id)
 
 
 if WEB.exists():                                             # the built interface, served from this machine

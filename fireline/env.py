@@ -47,6 +47,7 @@ class Unit:
     pos: tuple[int, int]
     load: int
     cooldown: int = 0
+    held: int = 0                   # steps for which the unit can neither move nor act (delayed, or still on its way in)
     credit: float = 0.0             # unused movement carried to the next step
     travelled: float = 0.0          # cells
     actions: int = 0
@@ -70,7 +71,7 @@ class Scenario:
     steps: int = 72
     dispatch_delay: int = 0         # steps before units are allowed to act (detection + call-out)
     fuel: FuelBed = field(default_factory=FuelBed)
-    events: list = field(default_factory=list)   # [(step, "ignite", (r, c)) | (step, "lose_unit", uid)]
+    events: list = field(default_factory=list)   # [(step, "ignite", (r, c)) | (step, "lose_unit", uid) | (step, "hold_unit", (uid, steps))]
     spotting: Spotting | None = None             # ember spotting on or off
     seed: int = 0                                # fixes the ember random numbers
 
@@ -223,20 +224,36 @@ class FirelineEnv:
                 u.pos = new
                 self.retreats += 1
 
+    def hold(self, uid: int, steps: int) -> None:
+        """Keep a unit where it is for `steps` steps: it neither moves nor acts, and comes back with a full load.
+
+        The hold is also written into the cooldown, which is what the planners read to know when a unit is free.
+        """
+        for u in self.units:
+            if u.uid == uid and steps > 0:
+                u.held = max(u.held, int(steps))
+                u.cooldown = max(u.cooldown, int(steps))
+
+    def apply(self, kind: str, payload) -> None:
+        """Something reported from outside: a fire seen at a cell, a unit withdrawn, a unit delayed."""
+        if kind == "ignite":
+            self.sim.ignite(payload)
+        elif kind == "lose_unit":
+            self.units = [u for u in self.units if u.uid != payload]
+        elif kind == "hold_unit":
+            self.hold(*payload)
+
     # ---- one step ----------------------------------------------------------------------------
     def step(self, orders: dict) -> None:
         sim = self.sim
         for when, kind, payload in self.sc.events:
             if when == sim.step_index:
-                if kind == "ignite":
-                    sim.ignite(payload)
-                elif kind == "lose_unit":
-                    self.units = [u for u in self.units if u.uid != payload]
+                self.apply(kind, payload)
         if sim.step_index < self.sc.dispatch_delay:
             orders = {}
         for u in self.units:
             o = orders.get(u.uid)
-            if o is not None and (u.cooldown == 0 or u.spec.move_in_cooldown):
+            if o is not None and u.held == 0 and (u.cooldown == 0 or u.spec.move_in_cooldown):
                 self._move(u, o.target, o.treat)
         for u in self.units:
             o = orders.get(u.uid)
@@ -259,6 +276,8 @@ class FirelineEnv:
         self._retreat_from_fire()
         sim.step()
         for u in self.units:
+            if u.held > 0:
+                u.held -= 1
             if u.cooldown > 0:
                 u.cooldown -= 1
                 if u.cooldown == 0:

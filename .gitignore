@@ -29,3 +29,6 @@ data/organisers_mock/
 
 # Today's forecast: fetched on each machine, never committed
 data/live/
+
+# The record of incidents on this machine
+data/incidents.sqlite*
