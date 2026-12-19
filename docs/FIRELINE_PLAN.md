@@ -1519,6 +1519,48 @@ for training. Team name Volente Dynamics, team ID OTY167 (now on slides 1 and 16
 - Committed, tagged `frozen-before-organisers-data` and pushed at about 01:55 on 20 Dec. The tag's time on
   GitHub is the proof that the freeze came before the data.
 
+## 15k. A risk model that can run on somebody else's data (20 Dec, 02:05)
+
+**The problem.** The main risk model needs 29 inputs. Several exist only in our own data (how often each
+square burned before, distance to farmland, thirty-day rain). If the organisers' dataset has only plain
+fields, the main model cannot be run on it, and we may not train on theirs. We would have had no
+predictive-model result at all on their data.
+
+**What was built** (`fireline/portable.py`, `scripts/build_portable_risk_model.py`, 6 tests). Six small
+models trained on our own data from seven plain inputs: temperature, humidity, wind, rain, fuel moisture,
+slope, vegetation density. Which one is used is decided by which inputs a dataset has, in a fixed order,
+never by score.
+
+**Directions fixed before training.** Left free, the model learned that hotter days are safer: in the
+Nilgiris the cool highland grassland burns more than the warm lowland forest, so temperature stands in
+for altitude. That would point the wrong way elsewhere. Each physical input may now only push the risk
+the way physics says (LightGBM monotone constraints). Slope and vegetation density are free.
+
+**Scores (FACT, `docs/RISK_PORTABLE.md`).** Same test as the main model: 2,570,976 square-days from 2020
+to 2024, each year predicted from earlier years.
+
+| Model | Inputs | ROC AUC | With directions left free | Fires in riskiest 5 % |
+|---|---|---|---|---|
+| all seven | 7 | 0.778 | 0.785 | 25 % |
+| no rain | 6 | 0.775 | 0.787 | 23 % |
+| land three (fuel moisture, slope, vegetation) | 3 | 0.757 | 0.746 | 20 % |
+| land two (slope, vegetation) | 2 | 0.692 | 0.692 | 15 % |
+| weather four | 4 | 0.597 | 0.709 | 6 % |
+| weather three | 3 | 0.600 | 0.692 | 8 % |
+| rule: driest fuel first | 1 | 0.646 | | 11 % |
+| main model | 29 | 0.869 | | 53 % |
+
+With 12 km blocks of the map also held out, all seven scores 0.745.
+
+Reading it: fixing the directions costs the full model almost nothing (0.778 against 0.785). It costs the
+weather-only models a great deal (0.60 against 0.70), which says that most of what weather alone seemed
+to know was really altitude. Weather-only is now worse than the one-line rule "driest fuel first", and we
+say so. The portable model is clearly weaker than the main one; it exists so that there is something
+honest to run on a foreign dataset.
+
+**Frozen.** `FROZEN.json` rewritten at 02:05 with the six new model files; committed and tagged
+`frozen-before-organisers-data-2`. The first tag stays.
+
 ## 15a. Status at the first draft (about 17:15)
 
 | Item | State |

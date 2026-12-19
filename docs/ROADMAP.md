@@ -220,6 +220,12 @@ prove ours was not tuned on it.
   which fixed models and parameters, and what counts as a pass. Record the SHA-256 of every model file
   and every tuned parameter in `data/model/FROZEN.json`. Commit and tag `frozen-before-organisers-data`
   and push. The tag's time on GitHub is the proof.
+- **A1b. A risk model that can run on their data (done 20 Dec, before the data).** Our main model
+  needs 29 inputs, several of which exist only in our own data. If their dataset has only plain fields
+  (temperature, humidity, wind, rain, fuel moisture, slope, vegetation), the main model could not be
+  run on it, and we may not train on theirs. So `fireline/portable.py` holds six small models trained
+  on our data from those seven inputs, chosen by which inputs a dataset has. Frozen and tagged
+  `frozen-before-organisers-data-2`. Scores in [RISK_PORTABLE.md](RISK_PORTABLE.md).
 - **A2. Rehearse on a fake.** `scripts/make_mock_organisers_data.py` builds a stand-in dataset in
   several formats (CSV, JSON, GeoTIFF, NumPy) with planted faults: missing values, duplicates, mixed
   units, shifted timestamps, a transposed grid. `scripts/evaluate_on_organisers.py` must take it from

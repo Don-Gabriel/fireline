@@ -1,7 +1,7 @@
 {
  "rule": "The organisers' dataset is for testing only. Nothing in 'model_files' or 'parameters' may change after that dataset is opened. See docs/TEST_PROTOCOL.md.",
- "frozen_at": "2026-12-20 01:52:43 +0530",
- "code_commit_before_freeze": "aa733e5310317d4707476411f3513abde0c38c22",
+ "frozen_at": "2026-12-20 02:03:01 +0530",
+ "code_commit_before_freeze": "c4abf94b7cf14212acf3c43090528bd568c2453d",
  "model_files": {
   "data/model/risk_lgbm.txt": {
    "sha256": "144e8271e8228077f0534e57e03166cdfa3c879e1679d303f941543d85d0210b",
@@ -10,6 +10,34 @@
   "data/model/risk_map.npz": {
    "sha256": "e58c2edb6c81121e82bda23784af41704986fa7b2517cafb2b0444d4153305c1",
    "bytes": 62906
+  },
+  "data/model/risk_portable.json": {
+   "sha256": "b5a4a72085ec2b5156c4a91ff356a06d1523c0aafab72a67b6ad019d07ad1c06",
+   "bytes": 11909
+  },
+  "data/model/risk_portable_all_seven.txt": {
+   "sha256": "6a2429548970433771a7ded4f8d75cd7d743529eeee10221742ab46328e697f9",
+   "bytes": 531422
+  },
+  "data/model/risk_portable_land_three.txt": {
+   "sha256": "7db50099181aa9512b54296c55e699933e2e7725db548311bfef21a85a5510b1",
+   "bytes": 536249
+  },
+  "data/model/risk_portable_land_two.txt": {
+   "sha256": "6a87ceb8d0c16bf34a17de6bb176782af1f60ba759f1c1df8ab0f737d8929b10",
+   "bytes": 530341
+  },
+  "data/model/risk_portable_no_rain.txt": {
+   "sha256": "04d223a82e844fb9ff8883e7fced5cbe36bf4fc873782fb04c491982dfef0832",
+   "bytes": 531657
+  },
+  "data/model/risk_portable_weather_four.txt": {
+   "sha256": "893b55295294fb9261dbc3d0bc872c2301826228b101ca9f2eabcd048f31784c",
+   "bytes": 248233
+  },
+  "data/model/risk_portable_weather_three.txt": {
+   "sha256": "d92c319590c978f058d21b0f4f78a8799660f80537f2f2eadab6604c3d441285",
+   "bytes": 175836
   }
  },
  "parameters": {
@@ -204,6 +232,7 @@
   "fireline/mincut.py": "9423d02042d0dd69ce598897fff2e917784d98d255211ca3234180aa3cd25266",
   "fireline/physics.py": "83e6dad40e57023d1f96c344e653b9adfe4bb368a0da4064329448d7e89cfaf4",
   "fireline/policies.py": "966fcf9f8b366d1465816601d5bc13c593ce1a3ed8f91cddf5ce9d2e0389e7bd",
+  "fireline/portable.py": "fbad6e15884e61ae9cfa11fb7b80c3a8544f5ea607ae939cfc6bbb23889f0109",
   "fireline/realdata.py": "28c82336046717d41ef5cc2c1b5c6958aa27896edf47e9b151d0df0cad946dba",
   "fireline/region.py": "4999a60b9b1e7f4b9a41846ea17d6c20ad45f6ee3cf36c784a3c12b75b8e55ce",
   "fireline/risk.py": "ff6e1b94975ff55f95a32ef61d40f11913438f47887fef38276f1597077b3fa5",

@@ -16,6 +16,7 @@ between any two versions of any of them.
 | Frozen | Where |
 |---|---|
 | The trained fire-risk model and its risk maps | `data/model/risk_lgbm.txt`, `data/model/risk_map.npz` |
+| The portable fire-risk models (seven plain inputs), for a dataset that lacks our own inputs | `data/model/risk_portable_*.txt`, `data/model/risk_portable.json`; see [RISK_PORTABLE.md](RISK_PORTABLE.md) |
 | The simulator's values: base spread rate, wind and canopy factors, moisture of extinction, ember rules | `fireline/config.py` (`FuelBed`, `Spotting`) |
 | The planner's settings | defaults of `MinCutContainment` in `fireline/mincut.py` |
 | Land cover to fuel density, moisture and value | `fireline/realdata.py` |
@@ -28,8 +29,10 @@ trained on and of the code, for the record.
 
 Three ways to check us:
 
-1. **The tag.** The freeze is committed and tagged `frozen-before-organisers-data`. GitHub shows when
-   that tag was pushed. Compare it with the time the dataset was released.
+1. **The tags.** The first freeze is committed and tagged `frozen-before-organisers-data` (pushed
+   20 December, 01:55 IST). The portable models were added an hour later, still before the dataset was
+   released, and that state is tagged `frozen-before-organisers-data-2`. GitHub shows when each tag was
+   pushed. Compare with the time the dataset was released.
 2. **The test.** `tests/test_frozen.py` fails if a model file or a frozen value differs from
    `FROZEN.json`. It runs with every other test, on every push.
 3. **By hand.** `python scripts/freeze_models.py` prints every difference between the working tree and
@@ -44,7 +47,7 @@ in the dataset" and why.
 | Evaluation parameter | Measure | How |
 |---|---|---|
 | Data quality and preprocessing | Count of every fault found, by kind and column; what was done to each; rows in and out | `fireline/dataquality.py`, rules as committed at the tag |
-| Predictive model | ROC AUC, average precision, share of fires in the riskiest 1 %, 5 % and 10 %, against chance and against the simple rules already in `docs/RISK_MODEL.md` | frozen model, no refit |
+| Predictive model | ROC AUC, average precision, share of fires in the riskiest 1 %, 5 % and 10 %, against chance and against the simple rules already in `docs/RISK_MODEL.md` | frozen model, no refit. If their data lacks the main model's inputs, the portable model is used instead. Which portable model is fixed by which inputs their data has (`fireline.portable.choose`), and every one their data can feed is reported |
 | Simulation | Where their data has observed fire progression: overlap of simulated and observed burned area at matching times, and error in arrival time. Otherwise: consistency checks only | frozen simulator |
 | Allocation and coordination | Area saved per action; idle unit-minutes; units sent to the same cell | frozen planner against the baselines |
 | Burned area and containment time | Hectares burned; minutes to containment; share contained | every scenario they give, paired |
@@ -59,8 +62,10 @@ numbers. Differences are reported with 95 % intervals from resampling the scenar
 
 - The risk model was trained on the Nilgiris, 2017 to 2024. If their data is from another place or
   season, we expect it to do worse than the 0.869 ROC AUC it has on held-out Nilgiris years, and we do
-  not know by how much. If their data lacks inputs the model needs, the model cannot be run on it as
-  frozen, and we will say so.
+  not know by how much. If their data lacks inputs the main model needs, we run the portable model,
+  which is weaker on our own data (its scores are in [RISK_PORTABLE.md](RISK_PORTABLE.md)), and we expect
+  it to be weaker still on theirs. Its probabilities are for our setting; on their data we report the
+  ranking measures and do not claim the level.
 - The simulator's spread rate is not fitted to real fires. Against satellite records it was between
   0.4 and 1.8 times the real distance, depending on the year. We expect an error of that size on
   their data too.

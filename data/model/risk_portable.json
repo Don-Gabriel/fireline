@@ -1,0 +1,390 @@
+{
+ "written": "2026-12-20 02:02 +0530",
+ "trained_on": "Nilgiris, 1 km squares, dry-season days 2017 to 2024; our own data only",
+ "target": "a satellite fire detection (MODIS or VIIRS) in the square on that day",
+ "cell_days_tested": 2570976,
+ "fire_cell_days_tested": 879,
+ "test": "each year from 2020 predicted by models trained on the years before it",
+ "selection_rule": "the first variant in 'order' whose inputs are all present in the dataset; every applicable variant is reported",
+ "order": [
+  "all_seven",
+  "no_rain",
+  "weather_four",
+  "weather_three",
+  "land_three",
+  "land_two"
+ ],
+ "direction_fixed_before_training": {
+  "temperature_c": 1,
+  "humidity_pct": -1,
+  "wind_ms": 1,
+  "rain_mm": -1,
+  "fuel_moisture": -1,
+  "slope_deg": 0,
+  "vegetation_density": 0
+ },
+ "inputs": {
+  "temperature_c": {
+   "unit": "degrees Celsius",
+   "meaning": "highest air temperature of the day",
+   "trained_from": "tmax",
+   "p01": 16.799999237060547,
+   "p50": 26.899999618530273,
+   "p99": 36.29999923706055
+  },
+  "humidity_pct": {
+   "unit": "per cent",
+   "meaning": "lowest relative humidity of the day",
+   "trained_from": "rh_min",
+   "p01": 10.0,
+   "p50": 34.0,
+   "p99": 76.0
+  },
+  "wind_ms": {
+   "unit": "metres per second",
+   "meaning": "afternoon wind speed at 10 m",
+   "trained_from": "wind_afternoon",
+   "p01": 0.4620000123977661,
+   "p50": 2.7260000705718994,
+   "p99": 5.073999881744385
+  },
+  "rain_mm": {
+   "unit": "millimetres",
+   "meaning": "rain on the day",
+   "trained_from": "rain_today",
+   "p01": 0.0,
+   "p50": 0.0,
+   "p99": 16.399999618530273
+  },
+  "fuel_moisture": {
+   "unit": "fraction, 0 to 1",
+   "meaning": "lowest dead-fuel moisture of the day",
+   "trained_from": "fuel_moisture_min",
+   "p01": 0.08600252121686935,
+   "p50": 0.17034238576889038,
+   "p99": 0.43584832549095154
+  },
+  "slope_deg": {
+   "unit": "degrees",
+   "meaning": "slope of the ground",
+   "trained_from": "slope",
+   "p01": 0.7170261144638062,
+   "p50": 4.560910940170288,
+   "p99": 30.494443893432617
+  },
+  "vegetation_density": {
+   "unit": "fraction, 0 to 1",
+   "meaning": "how much burnable vegetation covers the cell",
+   "trained_from": "land-cover shares",
+   "p01": 0.3600000124424696,
+   "p50": 0.7675000438466668,
+   "p99": 0.8500000238418579
+  }
+ },
+ "variants": {
+  "all_seven": {
+   "inputs": [
+    "temperature_c",
+    "humidity_pct",
+    "wind_ms",
+    "rain_mm",
+    "fuel_moisture",
+    "slope_deg",
+    "vegetation_density"
+   ],
+   "negatives_kept_share": 0.04689619083558293,
+   "held_out_years": {
+    "cell_days": 2570976.0,
+    "fire_cell_days": 879.0,
+    "base_rate": 0.00034189350659049326,
+    "roc_auc": 0.7777683273967593,
+    "average_precision": 0.001244251683897716,
+    "lift_over_chance": 3.6392960378391517,
+    "fires_in_top_1pct": 0.06143344709897611,
+    "fires_in_top_5pct": 0.2502844141069397,
+    "fires_in_top_10pct": 0.3993174061433447
+   },
+   "held_out_years_without_fixed_directions": {
+    "cell_days": 2570976.0,
+    "fire_cell_days": 879.0,
+    "base_rate": 0.00034189350659049326,
+    "roc_auc": 0.784821333173384,
+    "average_precision": 0.0012308747209919364,
+    "lift_over_chance": 3.600169927960142,
+    "fires_in_top_1pct": 0.06143344709897611,
+    "fires_in_top_5pct": 0.2445961319681456,
+    "fires_in_top_10pct": 0.3720136518771331
+   },
+   "gain_share": {
+    "temperature_c": 0.05580767315397551,
+    "humidity_pct": 0.14090830968619295,
+    "wind_ms": 0.020706843192103197,
+    "rain_mm": 0.07973739766613923,
+    "fuel_moisture": 0.13350529094240823,
+    "slope_deg": 0.3014549870430646,
+    "vegetation_density": 0.2678794983161163
+   },
+   "held_out_years_and_blocks": {
+    "cell_days": 2570976.0,
+    "fire_cell_days": 879.0,
+    "base_rate": 0.00034189350659049326,
+    "roc_auc": 0.7445260231062412,
+    "average_precision": 0.0009610211179896732,
+    "lift_over_chance": 2.810878532246437,
+    "fires_in_top_1pct": 0.04436860068259386,
+    "fires_in_top_5pct": 0.18885096700796358,
+    "fires_in_top_10pct": 0.3242320819112628
+   }
+  },
+  "no_rain": {
+   "inputs": [
+    "temperature_c",
+    "humidity_pct",
+    "wind_ms",
+    "fuel_moisture",
+    "slope_deg",
+    "vegetation_density"
+   ],
+   "negatives_kept_share": 0.04689619083558293,
+   "held_out_years": {
+    "cell_days": 2570976.0,
+    "fire_cell_days": 879.0,
+    "base_rate": 0.00034189350659049326,
+    "roc_auc": 0.7749628224702052,
+    "average_precision": 0.001229351178107749,
+    "lift_over_chance": 3.595713736617461,
+    "fires_in_top_1pct": 0.06484641638225255,
+    "fires_in_top_5pct": 0.23094425483503983,
+    "fires_in_top_10pct": 0.3924914675767918
+   },
+   "held_out_years_without_fixed_directions": {
+    "cell_days": 2570976.0,
+    "fire_cell_days": 879.0,
+    "base_rate": 0.00034189350659049326,
+    "roc_auc": 0.7870822707110363,
+    "average_precision": 0.0012298158469082308,
+    "lift_over_chance": 3.597072840524159,
+    "fires_in_top_1pct": 0.07849829351535836,
+    "fires_in_top_5pct": 0.2354948805460751,
+    "fires_in_top_10pct": 0.3492605233219568
+   },
+   "gain_share": {
+    "temperature_c": 0.05275312412198244,
+    "humidity_pct": 0.1464136153304278,
+    "wind_ms": 0.019711040165497833,
+    "fuel_moisture": 0.18037472365306975,
+    "slope_deg": 0.3331429539259573,
+    "vegetation_density": 0.2676045428030649
+   }
+  },
+  "weather_four": {
+   "inputs": [
+    "temperature_c",
+    "humidity_pct",
+    "wind_ms",
+    "rain_mm"
+   ],
+   "negatives_kept_share": 0.04689619083558293,
+   "held_out_years": {
+    "cell_days": 2570976.0,
+    "fire_cell_days": 879.0,
+    "base_rate": 0.00034189350659049326,
+    "roc_auc": 0.5974495624927305,
+    "average_precision": 0.00046189779601156505,
+    "lift_over_chance": 1.3509990307151645,
+    "fires_in_top_1pct": 0.027303754266211604,
+    "fires_in_top_5pct": 0.05915813424345848,
+    "fires_in_top_10pct": 0.12741751990898748
+   },
+   "held_out_years_without_fixed_directions": {
+    "cell_days": 2570976.0,
+    "fire_cell_days": 879.0,
+    "base_rate": 0.00034189350659049326,
+    "roc_auc": 0.7085161814074291,
+    "average_precision": 0.0008077572853947544,
+    "lift_over_chance": 2.3625990837031443,
+    "fires_in_top_1pct": 0.04550625711035267,
+    "fires_in_top_5pct": 0.14562002275312855,
+    "fires_in_top_10pct": 0.2684869169510808
+   },
+   "gain_share": {
+    "temperature_c": 0.09434107778591262,
+    "humidity_pct": 0.5680909180524674,
+    "wind_ms": 0.05289843090651692,
+    "rain_mm": 0.28466957325510317
+   }
+  },
+  "weather_three": {
+   "inputs": [
+    "temperature_c",
+    "humidity_pct",
+    "wind_ms"
+   ],
+   "negatives_kept_share": 0.04689619083558293,
+   "held_out_years": {
+    "cell_days": 2570976.0,
+    "fire_cell_days": 879.0,
+    "base_rate": 0.00034189350659049326,
+    "roc_auc": 0.600108694631045,
+    "average_precision": 0.00046333778802447377,
+    "lift_over_chance": 1.3552108451695215,
+    "fires_in_top_1pct": 0.027303754266211604,
+    "fires_in_top_5pct": 0.07963594994311718,
+    "fires_in_top_10pct": 0.13310580204778158
+   },
+   "held_out_years_without_fixed_directions": {
+    "cell_days": 2570976.0,
+    "fire_cell_days": 879.0,
+    "base_rate": 0.00034189350659049326,
+    "roc_auc": 0.6919724996342518,
+    "average_precision": 0.0007888204519413821,
+    "lift_over_chance": 2.3072109786694504,
+    "fires_in_top_1pct": 0.04550625711035267,
+    "fires_in_top_5pct": 0.13993174061433447,
+    "fires_in_top_10pct": 0.24232081911262798
+   },
+   "gain_share": {
+    "temperature_c": 0.13893756456312523,
+    "humidity_pct": 0.8103673490274967,
+    "wind_ms": 0.05069508640937806
+   }
+  },
+  "land_three": {
+   "inputs": [
+    "fuel_moisture",
+    "slope_deg",
+    "vegetation_density"
+   ],
+   "negatives_kept_share": 0.04689619083558293,
+   "held_out_years": {
+    "cell_days": 2570976.0,
+    "fire_cell_days": 879.0,
+    "base_rate": 0.00034189350659049326,
+    "roc_auc": 0.7572964511904146,
+    "average_precision": 0.0010381661243625705,
+    "lift_over_chance": 3.036518987200437,
+    "fires_in_top_1pct": 0.04436860068259386,
+    "fires_in_top_5pct": 0.19908987485779295,
+    "fires_in_top_10pct": 0.34015927189988626
+   },
+   "held_out_years_without_fixed_directions": {
+    "cell_days": 2570976.0,
+    "fire_cell_days": 879.0,
+    "base_rate": 0.00034189350659049326,
+    "roc_auc": 0.7460162735397358,
+    "average_precision": 0.000891618633112326,
+    "lift_over_chance": 2.6078840806423154,
+    "fires_in_top_1pct": 0.03640500568828214,
+    "fires_in_top_5pct": 0.161547212741752,
+    "fires_in_top_10pct": 0.31285551763367464
+   },
+   "gain_share": {
+    "fuel_moisture": 0.4298024150493354,
+    "slope_deg": 0.2755184412222103,
+    "vegetation_density": 0.2946791437284543
+   }
+  },
+  "land_two": {
+   "inputs": [
+    "slope_deg",
+    "vegetation_density"
+   ],
+   "negatives_kept_share": 0.04689619083558293,
+   "held_out_years": {
+    "cell_days": 2570976.0,
+    "fire_cell_days": 879.0,
+    "base_rate": 0.00034189350659049326,
+    "roc_auc": 0.692489504463146,
+    "average_precision": 0.000731693035750194,
+    "lift_over_chance": 2.140119720456076,
+    "fires_in_top_1pct": 0.027303754266211604,
+    "fires_in_top_5pct": 0.1547212741751991,
+    "fires_in_top_10pct": 0.2593856655290102
+   },
+   "held_out_years_without_fixed_directions": {
+    "cell_days": 2570976.0,
+    "fire_cell_days": 879.0,
+    "base_rate": 0.00034189350659049326,
+    "roc_auc": 0.692489504463146,
+    "average_precision": 0.000731693035750194,
+    "lift_over_chance": 2.140119720456076,
+    "fires_in_top_1pct": 0.027303754266211604,
+    "fires_in_top_5pct": 0.1547212741751991,
+    "fires_in_top_10pct": 0.2593856655290102
+   },
+   "gain_share": {
+    "slope_deg": 0.5337874807277186,
+    "vegetation_density": 0.46621251927228136
+   }
+  }
+ },
+ "baseline_driest_fuel_first": {
+  "cell_days": 2570976.0,
+  "fire_cell_days": 879.0,
+  "base_rate": 0.00034189350659049326,
+  "roc_auc": 0.6458603584318309,
+  "average_precision": 0.0005533623411159298,
+  "lift_over_chance": 1.618522523677894,
+  "fires_in_top_1pct": 0.027303754266211604,
+  "fires_in_top_5pct": 0.1080773606370876,
+  "fires_in_top_10pct": 0.15699658703071673
+ },
+ "direction_all_seven": {
+  "temperature_c": {
+   "low": 18.0,
+   "high": 34.20000076293945,
+   "risk_at_low": 0.007140426621931084,
+   "risk_at_high": 0.010485378776302066
+  },
+  "humidity_pct": {
+   "low": 14.0,
+   "high": 66.0,
+   "risk_at_low": 0.009905739215112112,
+   "risk_at_high": 0.004947338684772509
+  },
+  "wind_ms": {
+   "low": 0.7319999933242798,
+   "high": 4.561999797821045,
+   "risk_at_low": 0.008750723701693561,
+   "risk_at_high": 0.009799024772045953
+  },
+  "rain_mm": {
+   "low": 0.0,
+   "high": 6.900000095367432,
+   "risk_at_low": 0.010309446565298776,
+   "risk_at_high": 0.0026533670108499193
+  },
+  "fuel_moisture": {
+   "low": 0.09760180115699768,
+   "high": 0.3423846960067749,
+   "risk_at_low": 0.01311166584718976,
+   "risk_at_high": 0.003965697689265798
+  },
+  "slope_deg": {
+   "low": 1.0128825902938843,
+   "high": 23.427858352661133,
+   "risk_at_low": 0.005423684954062317,
+   "risk_at_high": 0.018934056024423083
+  },
+  "vegetation_density": {
+   "low": 0.3950000014156103,
+   "high": 0.8500000238418579,
+   "risk_at_low": 0.005005840520338321,
+   "risk_at_high": 0.009796708456290375
+  }
+ },
+ "lightgbm": {
+  "n_estimators": 300,
+  "learning_rate": 0.05,
+  "num_leaves": 15,
+  "min_child_samples": 40,
+  "subsample": 0.8,
+  "subsample_freq": 1,
+  "colsample_bytree": 0.8,
+  "reg_lambda": 1.0,
+  "verbose": -1,
+  "random_state": 0,
+  "deterministic": true,
+  "force_row_wise": true
+ }
+}

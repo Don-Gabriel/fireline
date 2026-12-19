@@ -34,6 +34,10 @@ seen by satellite, and we report what did not work.
   The riskiest 5 % of square-days hold 53 % of fires, against 40 % for "fire stays where it was last
   seen" and 38 % for logistic regression on the same inputs.
 - **What it loses on.** Average precision: 2.1 % against 4.4 % for the last-seen rule.
+- **A portable version.** Six small models from seven plain inputs (temperature, humidity, wind, rain,
+  fuel moisture, slope, vegetation), with the direction of each physical input fixed in advance, so that
+  a model can be run on a dataset that lacks our own inputs. ROC AUC 0.778 on the same held-out years.
+  See [RISK_PORTABLE.md](RISK_PORTABLE.md).
 - Where: [RISK_MODEL.md](RISK_MODEL.md), [fireline/risk.py](../fireline/risk.py),
   `scripts/build_risk_model.py`.
 
@@ -55,7 +59,7 @@ seen by satellite, and we report what did not work.
 - Units with speed, capacity and cooldown; a forecast solved as a shortest-path problem; an exact
   graph cut; paired experiments with bootstrap intervals; a data-quality pipeline with a
   fault-injection test; a local API and a web interface that run with no connection.
-- 71 automated tests. A 16-hour fire with the planner runs in 0.26 s.
+- 77 automated tests. A 16-hour fire with the planner runs in 0.26 s.
 - Where: [fireline/](../fireline), [tests/](../tests), plan sections 4, 5, 8 and 9.
 
 ### Research
