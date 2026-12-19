@@ -980,9 +980,13 @@ LOOPBACK = ("127.", "::1", "localhost", "testclient", "::ffff:127.")
 
 @app.middleware("http")
 async def other_devices_get_order_pages_only(request: Request, call_next):
-    """A phone on the same network may read an order page and nothing else: not the desk, not the record."""
+    """A phone on the same network may read an order page and nothing else: not the desk, not the record.
+
+    FIRELINE_SHARE_DESK=1 lifts this, for a container or a hosted copy where every browser is another device.
+    """
     client = request.client.host if request.client else "127.0.0.1"
-    if not client.startswith(LOOPBACK) and not (request.method == "GET" and request.url.path.startswith("/order/")):
+    shared = os.environ.get("FIRELINE_SHARE_DESK") == "1"
+    if not shared and not client.startswith(LOOPBACK) and not (request.method == "GET" and request.url.path.startswith("/order/")):
         return PlainTextResponse("This desk shows other devices their order page only.", status_code=403)
     return await call_next(request)
 

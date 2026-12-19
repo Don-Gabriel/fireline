@@ -423,6 +423,13 @@ prove ours was not tuned on it.
 
 ### K. Anybody can run it — Must, 2 sessions; Should, 1 more
 
+- **K1, K3, K4 and K7 are done; K2 is written but not built (20 Dec, 05:09).** `run.bat` / `run.sh` make
+  an environment from `requirements-run.txt` (20 libraries, no GPU stack) and start the desk;
+  `python -m fireline` is the same by hand. Tests, the freeze check and a start of the desk run on GitHub
+  for every push, with a badge on the front page. A clean clone was followed word for word and timed
+  (plan section 15s). `CHANGELOG.md` and `VERSION` exist. Open: the container has not been built (Docker
+  was not running on the laptop); `run.sh` has not been run on Linux or macOS by hand; there is no
+  licence file, because which licence to use is the team's decision; K5 waits for decision D3.
 - **K1 (Must).** `run.bat` and `run.sh`: make the environment, install the small set of core
   packages, start the server, open the browser. A separate, short requirements file for running; the
   big one stays for training.
@@ -505,8 +512,8 @@ morning finishes them before anything else starts.
 | 09:00 | 11 | H2, H3 | Gap to the best possible; coordination measures |
 | 10:30 | 12 | G1, G2 | Robust plan; double-rate scorecard |
 | 12:30 | 13 | F1, F2 | Daily bulletin; calibration |
-| 14:30 | 14 | D5, D6, J3 | Incident report and exports |
-| 16:00 | 15 | K1–K4 | One-command run, container, automatic tests, clean-clone test |
+| 14:30 | 14 | J3 (D5 and D6 were done early, Sunday 04:35) | Hosted model writes the report and the Tamil order |
+| Sun 05:09 | 15 (done early, but for the container build) | K1–K4 | One-command run, container, automatic tests, clean-clone test |
 | 18:00 | 16 | J1 | Small model measured by our own check (needs D4) |
 | 19:30 | 17 | E2, K5 | Phone works offline; hosted link (needs D3) |
 | 21:00 | 18 ▶ | I (final), F3, G3 | Everything re-run overnight; the two experiments |

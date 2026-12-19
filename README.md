@@ -1,7 +1,10 @@
 # FIRELINE
 
+[![tests](https://github.com/Don-Gabriel/fireline/actions/workflows/tests.yml/badge.svg)](https://github.com/Don-Gabriel/fireline/actions/workflows/tests.yml)
+
 Wildfire simulation and containment planning for the Nilgiris, on real terrain and recorded weather.
-Built during Ooty Hacks 2026 ("The Summit Expedition"), Mission 01: The Fireline, 19–20 December 2026.
+Built during Ooty Hacks 2026 ("The Summit Expedition"), Mission 01: The Fireline, 19 to 22 December 2026,
+by team Volente Dynamics (OTY167). What was built when: [CHANGELOG.md](CHANGELOG.md).
 
 ![The same fire under three responses: left alone, nearest flame, and our minimum-cut planner](docs/img/compare.png)
 
@@ -122,7 +125,7 @@ Every claim above is on simulated fires, so we looked for ways it could be wrong
 - **The briefing writer.** On 40 incident states the hosted model's English passed the number check
   40 times out of 40, and its Tamil 39 out of 40. A failed answer, or no connection, leaves the
   template text.
-- **Tests.** 176 automated tests: fire runs faster downwind and upslope, a closed line holds, the same
+- **Tests.** 177 automated tests: fire runs faster downwind and upslope, a closed line holds, the same
   request gives the same answer.
 
 ![The evidence page: every comparison with its interval](docs/img/evidence.png)
@@ -157,19 +160,47 @@ We report these because they are results too.
 
 ## Run it
 
+You need Python 3.11 or newer. On Windows, in PowerShell or the command prompt (or double-click the file):
+
 ```
-python -m venv .venv
-.venv\Scripts\python -m pip install -c constraints.txt -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cu126
-.venv\Scripts\python -m pytest tests
-.venv\Scripts\python -m uvicorn fireline.server:app --port 8000
+.\run.bat
 ```
 
-Then open http://localhost:8000. The interface needs no Node and no connection.
+On Linux or macOS:
 
-To put each crew's order on its leader's phone, start the last line with `--host 0.0.0.0` and join the
-phones to the same Wi-Fi or hotspot. The incident screen then shows a code to scan for each unit.
-Another device is shown its order page and nothing else; the desk and the record answer only on this
-machine.
+```
+./run.sh
+```
+
+The first run makes its own environment in `.venv-run` and installs the libraries in
+[requirements-run.txt](requirements-run.txt) (no GPU, no deep-learning stack); that is the only step
+that needs a connection. It then starts the duty desk and opens http://localhost:8000. Everything the
+desk shows is already in the repository: terrain, weather record, models and the built interface. No
+Node is needed.
+
+The same by hand, with the tests:
+
+```
+python -m venv .venv-run
+.venv-run\Scripts\python -m pip install -r requirements-run.txt
+.venv-run\Scripts\python -m pytest tests
+.venv-run\Scripts\python -m fireline
+```
+
+In a container:
+
+```
+docker build -t fireline .
+docker run --rm -p 8000:8000 -v fireline-record:/record fireline
+```
+
+To put each crew's order on its leader's phone, start with `.\run.bat --lan` (or `./run.sh --lan`) and
+join the phones to the same Wi-Fi or hotspot. The incident screen then shows a code to scan for each
+unit. Another device is shown its order page and nothing else; the desk and the record answer only on
+this machine.
+
+`requirements.txt` with `constraints.txt` is the larger environment the models were trained in and the
+experiments below were run in; the desk does not need it.
 
 To reproduce the results:
 

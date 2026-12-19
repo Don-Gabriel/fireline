@@ -10,10 +10,11 @@ on the order sheet ask the Python server to call a hosted model, and do nothing 
 From the repository root, with no Node needed:
 
 ```
-.venv\Scripts\python -m uvicorn fireline.server:app --port 8000
+.\run.bat
 ```
 
-Then open http://localhost:8000.
+(or `./run.sh`, or `python -m fireline` in an environment that has `requirements-run.txt`). It opens
+http://localhost:8000.
 
 ## Change it
 
@@ -31,6 +32,9 @@ src/app/globals.css          design tokens (colours, type roles); no raw colours
 src/lib/api.ts               types and calls for the local API
 src/lib/mapdraw.ts           the map sheet: terrain, contours, fire, units, on a canvas
 src/components/incident-view the duty desk: mark a fire, enter weather and units, get an order sheet
+src/components/district-map  the region locator: click to move the map sheet anywhere in the region
+src/components/open-incident commit units from the roster and open an incident on the plan shown
+src/components/incidents-view the record: incidents, roster, order in force, field reports, phone codes
 src/components/response-view one fire under three responses, with the shared clock
 src/components/timeline      area burned over time, play and scrub
 src/components/ledger        end-of-fire table and the written dispatch

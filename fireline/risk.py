@@ -114,7 +114,7 @@ def daily_weather(hourly: pd.DataFrame) -> pd.DataFrame:
         y["tmax_3d"] = y["tmax"].rolling(3, min_periods=3).mean()
         out.append(y)
     d = pd.concat(out)
-    d["day_of_year"] = d.index.dayofyear
+    d["day_of_year"] = d.index.day_of_year
     md = d.index.month * 100 + d.index.day
     return d[md >= SEASON_START[0] * 100 + SEASON_START[1]].dropna()
 

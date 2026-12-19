@@ -61,7 +61,7 @@ not work.
 - Units with speed, capacity and cooldown; a forecast solved as a shortest-path problem; an exact
   graph cut; paired experiments with bootstrap intervals; a data-quality pipeline with a
   fault-injection test; a local API and a web interface that run with no connection.
-- 176 automated tests. A 16-hour fire with the planner runs in 0.26 s.
+- 177 automated tests. A 16-hour fire with the planner runs in 0.26 s.
 - Where: [fireline/](../fireline), [tests/](../tests), plan sections 4, 5, 8 and 9.
 
 ### Research
@@ -108,7 +108,8 @@ not work.
   which stretch of line, in which direction, starting when, with a briefing in English or Tamil.
 - It needs a laptop and no connection.
 - On the worst recorded days it holds a fire to 10.7 ha that would burn 157 ha left alone.
-- Where: `python -m uvicorn fireline.server:app --port 8000`, then http://localhost:8000.
+- Where: `.\run.bat` on Windows or `./run.sh` on Linux and macOS (the first run installs what it needs),
+  then http://localhost:8000.
 
 ## Use of Adaption
 

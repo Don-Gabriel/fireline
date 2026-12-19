@@ -146,6 +146,15 @@ def test_another_device_gets_its_order_page_and_nothing_else(desk):
 
 
 @api
+def test_a_container_or_hosted_copy_can_share_the_desk_on_purpose(desk, monkeypatch):
+    client, server = desk
+    far = TestClient(server.app, client=("172.17.0.1", 40000))
+    assert far.get("/api/roster").status_code == 403
+    monkeypatch.setenv("FIRELINE_SHARE_DESK", "1")
+    assert far.get("/api/roster").status_code == 200 and far.get("/api/meta").status_code == 200
+
+
+@api
 def test_the_code_is_offered_only_when_phones_can_reach_the_desk(desk, monkeypatch):
     client, server = desk
     iid = _open(client, "Coonoor crew", "Helicopter 1")

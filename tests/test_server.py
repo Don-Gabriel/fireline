@@ -124,7 +124,7 @@ def test_copilot_never_passes_an_unchecked_answer(monkeypatch):
                 raise TimeoutError("offline")
             return type("R", (), {"output_text": Fake.text, "usage": type("U", (), {"cost": 0.0001})()})()
 
-    import adaption
+    adaption = pytest.importorskip("adaption")        # the hosted-model client is optional; without it this check is skipped
     monkeypatch.setattr(copilot, "_key", lambda: "test-key")
     monkeypatch.setattr(adaption, "Adaption", Fake)
     Fake.text = "Wind is 8.0 m/s from the east. The fire has burned 9999 ha."      # 9999 is not in the state

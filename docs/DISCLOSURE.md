@@ -25,6 +25,10 @@ For the files that leave the desk: ReportLab and Pillow (the order as a one-page
 and Shapely with rasterio (the fire edge as an outline for map tools). The QR codes on the incident
 screen are made with the encoder that ships with ReportLab; a test reads one back with OpenCV.
 
+For reading a dataset we did not make (the organisers' test data): PyYAML, openpyxl and pyarrow. For
+timing: psutil. For automatic tests on every push: GitHub Actions. The container file starts from the
+official `python:3.11-slim` image. The full list needed to run is `requirements-run.txt`.
+
 The Tamil sentences on the phone order page (`fireline/fieldpage.py`) were written by Claude Code, the
 AI tool named above, and have not been read by a Tamil speaker.
 

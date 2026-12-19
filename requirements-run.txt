@@ -1,0 +1,30 @@
+# What Fireline needs to run: the duty desk, the simulator, the planner, the stored risk models,
+# the exports and the tests. Python 3.11 or newer. About 550 MB installed; no GPU, no deep-learning stack.
+#
+#   python -m pip install -r requirements-run.txt
+#
+# requirements.txt is the larger environment the models were trained and the experiments run in.
+# The versions in the comments are the ones everything was last tested with (20 Dec 2026).
+
+numpy>=2.1,<3              # 2.4.6
+scipy>=1.14,<2             # 1.17.1   shortest paths, maximum flow, filters
+pandas>=2.2,<4             # 3.0.3
+lightgbm>=4.5,<5           # 4.7.0    the stored fire-risk models
+scikit-learn>=1.5,<2       # 1.9.1    scoring the risk model
+pyproj>=3.6,<4             # 3.7.2    latitude and longitude to the regional grid
+rasterio>=1.4,<2           # 1.4.4    reading map layers; the fire edge as an outline
+shapely>=2.0,<3            # 2.2.0
+pillow>=10                 # 12.3.0   the map on the printed order and the phone page
+reportlab>=4.0             # 5.1.0    the order as a one-page PDF; QR codes
+requests>=2.31,<3          # 2.34.2   today's forecast, when there is a connection
+pyyaml>=6,<7               # 6.0.3    the mapping file for a dataset we did not make
+openpyxl>=3.1,<4           #          reading a dataset that comes as Excel sheets
+pyarrow>=15                #          reading a dataset that comes as Parquet files
+fastapi>=0.110,<1          # 0.168.3  the local API
+uvicorn>=0.29,<1           # 0.58.0
+
+# to run the tests and the scripts that draw figures
+pytest>=8                  # 9.1.1
+httpx>=0.27,<1             # 0.28.1
+matplotlib>=3.8,<4         # 3.11.1
+psutil>=5                  # 7.2.2

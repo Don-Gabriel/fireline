@@ -1915,3 +1915,60 @@ and many of them read Tamil before English. Roadmap package E.
 - "Fire at your line from" comes from one simulated run with no response. The margin for a fire
   that moves faster than forecast (package G) is not in it yet.
 - Readability in sunlight was measured as contrast, not tried outdoors.
+
+## 15s. Anybody can run it (20 Dec, 05:09)
+
+**Why.** Round 1 is judged from the repository. Until now the README told a judge to install
+`requirements.txt`, which is the environment we trained in: PyTorch for a GPU, transformers and some
+forty other packages, several gigabytes, none of which the duty desk uses. A judge who follows the
+front page should have the desk on screen in minutes. Roadmap package K.
+
+**What was built.**
+
+- **`requirements-run.txt`**: the 20 libraries the desk, the simulator, the planner, the stored risk
+  models, the exports and the tests need. No GPU and no deep-learning stack.
+- **`run.bat` and `run.sh`**: the first run makes an environment in `.venv-run`, installs that file,
+  and starts the desk; later runs start at once. `python -m fireline` is the same without the
+  bootstrap, with `--lan` for the crews' phones, `--port` and `--no-browser`.
+- **`Dockerfile`** and a `docker run` line, with the record of incidents kept in a volume. In a
+  container every browser is another device, so the rule of 15r (other devices get order pages only)
+  is lifted there by `FIRELINE_SHARE_DESK=1`, on purpose and in one place.
+- **Tests on every push** (`.github/workflows/tests.yml`): install the short file on Linux, run the
+  tests, check the freeze, start the desk and ask it for a plan. A badge on the front page shows the
+  result.
+- **`CHANGELOG.md`** (what was built when, from the commits) and **`VERSION`**.
+
+**Checked: a clean copy.** The repository was cloned into an empty folder (20.7 MB), a new
+environment was made with nothing in it, and the front page was followed.
+
+| Step | Time on this laptop |
+|---|---|
+| `.\run.bat`, from the command to the desk answering (environment made, 635 MB installed, server up) | 56 s |
+| The same two steps by hand on the first try: make the environment, install | 6 s, 75 s |
+| First plan asked of the desk (three responses to one fire) | 2.1 s |
+| The tests: 175 passed, 2 skipped because they need optional libraries | 174 s |
+| Freeze check | matches |
+
+**What the clean copy found, all fixed before this was pushed.**
+
+- The loader for a dataset we did not make reads Excel and Parquet files, and neither reader was in
+  the short requirements. Seven tests failed. On a judge's machine, and on ours with the organisers'
+  data, an Excel file would have stopped the test run. `openpyxl` and `pyarrow` are now listed.
+- One test imported the hosted-model client, which is optional. It now skips without it.
+- `run.bat` typed without `.\` is not found in PowerShell. The front page says `.\run.bat`.
+- pandas 3.1, which the clean install picked up, warns that one call in `fireline/risk.py` will be
+  removed in pandas 4. It was replaced by the current name for the same thing (`day_of_year`); the
+  requirements also stop below pandas 4.
+
+**Not done, and said so.**
+
+- **The container was written but not built.** Docker is installed on this laptop but was not
+  running, and starting it and pulling a base image was left for a moment when somebody is at the
+  machine. NOT TESTED.
+- `run.sh` was not run: there is no Linux or macOS here. The automatic tests on GitHub run the same
+  install and `python -m fireline` on Linux, which covers everything in it but the bootstrap lines.
+- The install time depends on the connection. pip's own cache on this laptop already held some of
+  the packages, so a machine that has never installed them will need longer, by the time it takes to
+  download a few hundred megabytes. NOT MEASURED on such a machine.
+- There is no licence file yet. Which licence to publish under is the team's decision, not a default.
+- A hosted copy with a public link (K5) waits for decision D3.
