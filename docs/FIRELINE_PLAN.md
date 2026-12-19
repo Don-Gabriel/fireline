@@ -1,0 +1,757 @@
+# FIRELINE — research and build plan
+
+Ooty Hacks 2026, Mission 01: Autonomous Wildfire Simulation & Containment Intelligence.
+Written 19 Dec 2026, 17:30 IST. Hackathon clock: 16:00 on 19 Dec to 16:00 on 20 Dec.
+
+This is a working plan, not a contract. Where the data, the released metrics or a measured
+result says something different, the plan changes and this file is updated.
+
+**How to read the labels used below**
+
+| Label | Meaning |
+|---|---|
+| FACT | Read directly in the problem statement, the kickoff notes, or a source opened today (linked in section 14) |
+| DESIGN | Our decision. Can be defended, can be changed |
+| ASSUMPTION | A number or rule we had to invent because nobody has given it to us yet. Replaced the moment the dataset spec arrives |
+| NOT BUILT | Planned, no code exists yet |
+
+Nothing in this document is a measured result. No experiment has been run yet. Every number
+that looks like a result will come from `scripts/scorecard.py` and will be reported with the
+command that produced it.
+
+---
+
+## 1. The mission in plain words
+
+Build software that (1) cleans messy multi-source data, (2) predicts where fire will start and
+where it will go, (3) simulates the fire with real physics on a 64 × 64 grid, (4) moves a
+limited set of firefighting units around under realistic constraints, (5) decides where those
+units should work, (6) shows all of it on an interactive map, and (7) proves with numbers that
+its decisions beat a baseline starting from the same conditions.
+
+### 1.1 What is fixed (FACT, from `PS1_1.pdf`)
+
+- Grid 64 × 64 cells, 100 m per cell (6.4 km × 6.4 km), one simulation step = 10 minutes.
+- Firefighting units have movement constraints, operational capacity and cooldown periods.
+- The core simulation datasets are mandatory. Supplementary historical wildfire datasets are optional.
+- The core simulation must work without continuous internet. Software only.
+- Baseline and optimised strategies must be compared under identical initial conditions.
+
+### 1.2 How it is judged (FACT)
+
+From the problem statement, eight evaluation parameters:
+
+1. Data quality and preprocessing effectiveness
+2. Predictive model performance and validation
+3. Accuracy and consistency of simulation logic
+4. Resource allocation and coordination efficiency
+5. Total burned area and containment time
+6. Resource consumption and unit travel distance
+7. Adaptability to changing environmental conditions
+8. Functional implementation and technical understanding
+
+From the kickoff briefing (team notes): round 1 is judged through the official evaluation
+portal and leans on the AI/ML model, innovation, technical complexity, research, relevance to
+the problem statement, dataset work and impact. Top 40 teams go to round 2 and present. Git
+and research data are submitted through the portal with the team ID. The hour-12 mission is a
+side quest that a well-aligned design should already be able to solve. 1,250 Adaption credits
+are provided, must be used, and carry a special track prize.
+
+From the team lead, after the briefing: **efficiency is what the organisers care about most**,
+and the exact metrics will be released.
+
+### 1.3 What we still do not know
+
+| Unknown | Why it matters | What we do meanwhile |
+|---|---|---|
+| The datasets and their specification | Decide the model inputs, the cleaning work, and whether pretrained models apply | Build against a stand-in terrain generator behind the same interface |
+| The released evaluation metrics | Decide what the optimiser's objective weights should be | Track every candidate metric so any weighting can be reported |
+| Unit rules: how many, speed, capacity, cooldown | Decide the whole coordination problem | Units are data-driven; our numbers are placeholders in one config |
+| Round 1 deadline and upload format | Decides when we freeze | Target a submittable package by 06:00 |
+| Adaption credit prices | Decide how large a fine-tune we can afford | Every paid call is priced first with `estimate=True` |
+
+---
+
+## 2. What "efficiency" means here, and how we design for it
+
+The word has three possible meanings in this problem. Until the metrics are released we design
+for all three, because they do not conflict.
+
+**Resource efficiency (evaluation parameters 4, 5, 6).** Less burned area and faster
+containment using fewer actions and less travel. We will report, for every strategy:
+
+- burned area (ha), value lost (weighted by what is in the cell), containment time, share of runs contained
+- actions used, kilometres travelled, unit-hours deployed
+- **hectares saved per action** and **hectares saved per unit-kilometre**, measured against the no-intervention run from the same start
+- an **efficiency frontier**: the same scenario solved with 2, 3, 4, 6, 8 units, so a judge can see what each extra unit buys and where returns flatten
+
+**Computational efficiency.** The platform must run offline on a laptop and respond while a
+person is looking at it. Targets (to be measured, not yet measured): one simulation step in
+about a millisecond, a full re-plan in well under a second, the whole 24-hour scenario faster
+than a judge can ask the next question. The design choices that make this possible are in
+sections 5 and 8: vectorised NumPy, compiled shortest-path and max-flow solvers from SciPy, no
+neural network in the control loop.
+
+**Model and data efficiency.** Small models that train in minutes on the data provided,
+validated honestly, instead of a large network that cannot be defended. See section 6.
+
+---
+
+## 3. What makes this entry different
+
+Most teams will build a cellular automaton with made-up probabilities, a classifier, and units
+that chase the nearest flame. Four things separate FIRELINE from that. All four are DESIGN and
+NOT BUILT; they are the reason for the architecture.
+
+1. **One currency for everything: the fire arrival time.** The simulator, the forecast, the
+   risk map and the optimiser all speak in "minutes until fire reaches this cell". That makes
+   the system consistent by construction, and lets us test the simulator against the forecast.
+
+2. **Containment as a race, solved as a minimum cut.** A containment line is a wall of treated
+   cells that separates the fire from everything else. Finding the cheapest wall is a classic
+   minimum-cut problem that a computer solves exactly in milliseconds. We add the part that
+   makes it a firefighting problem: a cell can only be part of the wall if a unit can get
+   there and finish before the fire does. Details in section 8.
+
+3. **Decisions that hold under uncertainty.** The planner does not trust one forecast. It runs
+   an ensemble with perturbed wind and plans against the pessimistic arrival time, then
+   re-plans every few steps. A wind shift is not a special case; it is the normal loop.
+
+4. **Proof, not a demo run.** Every claim comes from many paired scenarios with confidence
+   intervals, and from an ablation that removes one idea at a time to show what each one
+   contributes.
+
+We do not claim the min-cut formulation is new to science. A quick literature search today
+found graph-theoretic firefighting (the Firefighter and Firebreak problems) and reinforcement
+learning approaches, and did not find this exact race-constrained cut used for unit dispatch.
+A quick search is not proof of novelty, and the pitch must say "our formulation", not "first ever".
+
+---
+
+## 4. Architecture
+
+```
+ core datasets ─┐
+ historical     ├─► 1 DATA PIPELINE ─► clean 64×64 layers + weather series + data-quality report
+ fire data ─────┘            │
+                             ├─► 2 RISK MODEL ─────────► ignition probability per cell
+                             │
+                             ▼
+                    3 FIRE PHYSICS ──► spread rate in 8 directions per cell
+                             │
+              ┌──────────────┼──────────────────────┐
+              ▼              ▼                      ▼
+      4 SIMULATOR     5 FORECAST + ENSEMBLE   (calibration against
+      (ground truth    (arrival time,           historical fires)
+       of the run)      burn probability)
+              │              │
+              ▼              ▼
+      6 UNITS  ◄──── 7 CONTAINMENT OPTIMISER ◄── risk + asset values
+              │
+              ▼
+      8 SCORECARD (baselines vs ours, paired, with confidence intervals)
+              │
+              ▼
+      9 INTERFACE (live map, timeline, what-if controls)   10 BRIEFING COPILOT (Adaption)
+```
+
+Planned repository layout:
+
+```
+fireline/            Python package: config, physics, landscape, sim, forecast, units, env,
+                     policies, mincut, data (loaders + cleaning), risk (models)
+scripts/             preprocess.py, train_risk.py, scorecard.py, serve.py
+tests/               physics, simulator consistency, units, optimiser
+app/                 the web interface
+docs/                this plan, references, disclosure, data-quality report
+data/                organisers' data (not committed if large), outputs/ for results
+```
+
+---
+
+## 5. The fire model
+
+### 5.1 Physics (FACT for the formulas, ASSUMPTION for the fuel values)
+
+Spread rate out of a cell follows the structure of Rothermel's 1972 surface-fire model:
+
+```
+R = R0 × (1 + φ_wind + φ_slope)
+φ_wind  = C × (β/β_op)^(−E) × U^B            U = midflame wind speed, ft/min
+          C = 7.47 exp(−0.133 σ^0.55)   B = 0.02526 σ^0.54   E = 0.715 exp(−3.59e−4 σ)
+φ_slope = 5.275 × β^(−0.3) × tan²(slope)
+β_op    = 3.348 × σ^(−0.8189)
+η_M     = 1 − 2.59 r + 5.11 r² − 3.52 r³     r = fuel moisture / moisture of extinction
+```
+
+Fire shape follows Anderson's 1983 ellipse, the one used by FARSITE:
+
+```
+length/breadth = 0.936 exp(0.2566 U) + 0.461 exp(−0.1548 U) − 0.397      U in mph
+rate at angle θ from the heading direction = R_head × (1 − e) / (1 − e cos θ)
+e = sqrt(LB² − 1) / LB
+```
+
+Wind and slope are added as vectors: wind pushes downwind, slope pushes uphill, and the fire
+heads along the combined direction. All seven constants above were checked today against the
+Wildfire Level-Set Solver documentation (the page saved in the project folder), which restates
+both models. We have not opened Rothermel's or Anderson's original reports.
+
+**What is not from the papers.** Rothermel computes the no-wind spread rate `R0` from a full
+fuel-bed description: fuel load, bed depth, heat content, particle density. The problem
+statement names vegetation density and moisture, not a fuel bed. So we use
+
+```
+R0 = r_ref × density^k × η_M(moisture)
+```
+
+where `r_ref` and `k` are fitted to the historical fire data. This is a deliberate
+simplification and the documentation will say so. If the dataset turns out to contain real
+fuel-model codes or fuel loads, we switch to the full Rothermel `R0` (the saved page has every
+equation needed: reaction intensity, propagating flux ratio, heat of preignition).
+
+**One-line defence for a judge:** "Wind and slope effects use the published Rothermel
+equations, fire shape uses Anderson's ellipse as FARSITE does, and the one thing we fit to
+data is the base spread rate, because the data does not describe the fuel bed."
+
+### 5.2 Simulation: an arrival-time model (DESIGN)
+
+The usual hackathon simulator is a probabilistic cellular automaton: each burning cell ignites
+each neighbour with some probability every step. That has two problems on this grid. A fire
+can never move more than one cell (100 m) per 10-minute step, which caps spread at 10 m/min,
+slower than a wind-driven grass fire. And its probabilities are not physical quantities, so
+they cannot be checked against anything.
+
+FIRELINE stores, for every cell, the exact minute it ignited. Travel time between two
+neighbouring cells is distance divided by spread rate (half the distance at the source cell's
+rate, half at the target's). Inside one 10-minute step, fire can cross several cells if it is
+fast, or a fraction of one cell if it is slow; the fraction is remembered and carried into the
+next step. When the wind changes, the distance already travelled is kept and the rest is
+travelled at the new rate.
+
+This is the Minimum Travel Time idea used in operational fire modelling. The saved
+documentation notes MTT's standard limitation: the spread field is frozen at the start, so
+changing wind is not captured. Carrying edge progress between steps is how we avoid that.
+
+Properties we get, each of which becomes a test:
+
+| Property | Test |
+|---|---|
+| Under constant weather the stepped simulator equals the shortest-path forecast | cell-by-cell comparison, tolerance of floating-point error |
+| No wind, flat, uniform fuel gives a symmetric fire | arrival time equal in all four axis directions |
+| Downwind is faster than upwind, uphill faster than downhill | ordering of arrival times |
+| Wetter fuel is slower, fuel at extinction moisture does not burn | monotonicity |
+| Head-fire speed along the wind axis equals the analytic rate | distance / time against the formula |
+| Water, rock and treated cells never ignite | mask check |
+| Same seed, same result | bit-identical rerun |
+
+**Known limitation, stated up front.** Fire moves between 8 neighbours, so a "circle" is
+really an octagon. Geometry gives the worst case: 8.2 % too slow at 22.5° off the grid axes.
+If the scorecard shows it matters, the fix is a 16-neighbour stencil.
+
+**Not modelled unless the data supports it:** crown fire, spotting (embers jumping ahead),
+fire-generated wind. Spotting is the most likely one to add because it is what defeats
+containment lines in reality; the saved page has a probability-based spotting model we can
+adapt. It goes in only with a test and a flag in the scorecard.
+
+### 5.3 Calibration (NOT BUILT, needs the historical data)
+
+Fit `r_ref`, `k`, the moisture of extinction and the wind adjustment factor so that simulated
+perimeters match observed ones. Measure with intersection-over-union of burned area and with
+arrival-time error where timestamps exist. Fit on some fires, report on others. If the
+historical data is daily fire masks at coarse resolution, calibration is limited to spread
+direction and overall rate, and the documentation will say that.
+
+---
+
+## 6. Predictive intelligence
+
+The problem statement asks for three predictions. Each gets the smallest model that does the job.
+
+### 6.1 Ignition probability (NOT BUILT, needs data)
+
+- **Target:** did a fire start in this cell in this time window.
+- **Features:** terrain (elevation, slope, aspect), vegetation density, moisture, weather at
+  the time (wind, temperature, humidity, rain, days since rain), distance to roads or
+  settlements if given, neighbourhood averages, time of day and season.
+- **Models, compared on the same split:** logistic regression (the floor), LightGBM (the
+  workhorse), and TabPFN (a pretrained model, see 6.4).
+- **Validation that cannot be accused of leakage:** neighbouring cells are near-copies of each
+  other, so a random split inflates every score. We split by spatial block and by time: train
+  on some regions and earlier dates, test on others.
+- **Metrics:** area under the precision-recall curve (ignitions are rare, so accuracy and
+  ROC-AUC flatter the model), Brier score and a reliability curve (a probability must mean
+  what it says), recall at the top 5 % of cells by risk (what a patrol planner needs).
+- **Explanation:** SHAP values, shown per cell in the interface.
+
+### 6.2 Propagation (physics first, learning second)
+
+The forecast is the physics model run forward: a shortest-travel-time solve from the current
+fire gives minutes-to-arrival for every cell. An ensemble of 12 to 20 members with perturbed
+wind speed and direction gives a burn probability per cell and a cautious arrival time (the
+20th percentile across members).
+
+If the historical data has enough paired before/after fire maps, we add a learned correction:
+a small convolutional network that takes the physics forecast plus the input layers and
+predicts where the physics is wrong. Physics stays in charge of the control loop; the network
+is an accuracy upgrade that is switched on only if it beats physics alone on held-out fires.
+
+### 6.3 Vulnerable regions
+
+```
+risk(cell) = P(ignition) × P(burns | fire nearby, from the ensemble) × value(cell)
+```
+
+Shown as a map layer and used by the optimiser as the cost of letting a cell burn.
+
+### 6.4 Pretrained models: what fits this problem and what does not
+
+The rules allow pretrained models if disclosed. A pretrained model only helps if its input
+matches our data. Verdicts:
+
+| Model | What it is | Fits? | Plan |
+|---|---|---|---|
+| **TabPFN v2** | Pretrained transformer for tabular data; predicts in one forward pass with no training. Published in Nature, January 2025. Built for up to 10,000 rows, 500 features, 10 classes | **Yes** for ignition probability if the training table is small, or on a 10,000-row sample | Benchmark against LightGBM. Use v2 weights (Apache 2.0 with attribution). Later versions are non-commercial licensed; avoid |
+| **Chronos-Bolt small** | Pretrained time-series forecaster from Amazon, 48 M parameters, Apache 2.0, zero-shot | **Yes** if the dataset includes weather time series | Forecast wind, temperature and humidity for the planner. Compare with persistence ("tomorrow = today"), which is hard to beat at short range |
+| Small U-Net on Next Day Wildfire Spread | Not pretrained; we would train it. The dataset is 18,545 fire events, 11 variables, 64 km × 64 km at 1 km | **Maybe.** The 64 × 64 shape matches our grid, the 1 km scale does not | Only if the organisers' historical data looks like it. No confirmed downloadable checkpoint was found |
+| YOLO11 (already cached) | Object detection in photos | **No.** There are no images in this problem | Not used. Would only matter if camera or satellite imagery appears |
+| Prithvi burn-scar model, other satellite models | Segment burn scars from multi-band satellite images | **No**, unless satellite bands are in the dataset | Not used |
+| DINOv2, CLIP, BioCLIP, CLAP (already cached) | Image and audio encoders | **No** | Not used (those were for Mission 02) |
+| **Qwen 3.5 0.8B via Adaption** | Small language model we fine-tune | **Yes**, for the briefing copilot | Section 10 |
+
+Decision rule: a pretrained model enters the product only if it beats the simple alternative
+on held-out data. Using one that loses, just to say we used one, would cost marks on
+"predictive model performance and validation" and on "technical understanding".
+
+A strong hint, not a fact: the organisers' "supplementary historical wildfire datasets" may be
+derived from Next Day Wildfire Spread. Its patches are exactly 64 × 64 and its variable list
+(elevation, wind direction, wind speed, temperature, humidity, precipitation, drought index,
+vegetation, population density, energy release component, previous fire mask) lines up with
+the problem statement. If that is what arrives, we already know its structure and its quirks
+(uncertain-label pixels, fires centred in the patch).
+
+---
+
+## 7. Data pipeline (NOT BUILT, needs data)
+
+One command, `python scripts/preprocess.py`, from raw files to model-ready layers. It writes
+a data-quality report that is itself a deliverable.
+
+| Problem named in the PS | What we do | What the report shows |
+|---|---|---|
+| Missing values | Spatial layers: fill from neighbouring cells, and keep a "was missing" mask. Time series: interpolate short gaps, flag long ones. Never fill a target label | Count and map of filled cells per layer |
+| Duplicate records | Exact duplicates dropped. Near-duplicates (same place and time, different values) resolved by a stated rule: most recent, or median | Rows removed, rule used |
+| Inconsistent measurements | Detect units from value ranges (m/s against km/h, °C against K or °F, percent against fraction, degrees against radians, wind "from" against "to"). Convert to one standard. Range checks against physical limits | Before/after histograms, list of conversions |
+| Heterogeneous formats | One loader per format (CSV, JSON, GeoTIFF, NetCDF, Excel), all producing the same in-memory structure | Schema table |
+| Spatial integration | Reproject and resample everything onto the 64 × 64, 100 m grid. Continuous layers by averaging, categories by majority | Alignment check image |
+| Temporal integration | Align everything to the 10-minute clock; interpolate hourly weather; never use future information | Timeline coverage chart |
+| Feature engineering | Slope and aspect from elevation, wind-slope alignment, moisture deficit, neighbourhood statistics, distance transforms | Feature list with definitions |
+
+Reproducibility: fixed random seeds, a hash of the raw inputs and of the outputs in the
+report, pinned package versions (`requirements.txt`, `constraints.txt`).
+
+Until the data arrives, the simulator runs on `synthetic_landscape(seed)`: hills, patchy
+vegetation, drier ridges, a river with a gap, one settlement. It exists so everything else can
+be built and tested. No result from it will be presented as a result about the mission data.
+
+---
+
+## 8. Firefighting units and the containment optimiser
+
+### 8.1 Units (DESIGN, with ASSUMPTION numbers)
+
+Each unit has a type, a speed (cells per step), a capacity (actions before it must stop), a
+cooldown (steps out of action while it rests or refills), and a position. Placeholder fleet
+until the spec arrives:
+
+| Type | Speed | Capacity | Cooldown | Notes |
+|---|---|---|---|---|
+| Ground crew | 3 cells/step (1.8 km/h) | 12 actions | 2 steps | Walks around flames and water; can retreat while cooling down |
+| Helicopter | 15 cells/step | 2 drops | 4 steps | Flies straight; cooldown stands for the refill trip |
+
+One action treats one 100 m cell. On an unburned cell it creates fireline (the cell can no
+longer ignite). On a burning cell it extinguishes (the cell stops spreading fire). Ground
+units cannot enter flaming cells; a unit caught by fire is recorded as a burnover, which every
+strategy is scored on. Movement uses shortest paths on the grid, recomputed each step because
+the fire changes what is passable.
+
+All of this lives in one config object. When the organisers' rules arrive, we change numbers,
+not code.
+
+### 8.2 Why this is hard, and what others do
+
+Deciding where to place defenders against a spreading fire on a graph is the Firefighter
+problem, introduced by Hartnell in 1995. It is NP-hard even on trees where every node has at
+most three neighbours, and hard to approximate. The related Firebreak problem is NP-complete
+on bipartite graphs. So no method finds the perfect dispatch on a 4,096-cell grid in real time.
+
+Published approaches we looked at today: cell-based fire simulators built for planning
+(Cell2Fire), and reinforcement learning with single or multiple agents (SimFire/SimHarness, a
+graph-network multi-agent method, WARP-CA). Reinforcement learning needs long training, is
+hard to explain to a judge, and tends to break when rules change at hour 12. We are not using
+it for the main controller.
+
+### 8.3 Our method: race-constrained minimum cut (DESIGN, NOT BUILT)
+
+**Step 1 — Forecast the fire.** From the current fire and current wind, compute
+minutes-to-arrival for every cell, using the cautious ensemble value.
+
+**Step 2 — Forecast the units.** For every unit, compute minutes to reach every cell,
+including any cooldown it is serving.
+
+**Step 3 — Mark where a wall can be built.** A cell is eligible if some unit can reach it and
+treat it before the fire arrives, with a safety margin.
+
+**Step 4 — Find the best wall.** Build a network: the fire is the source, every cell that
+could burn is a node, neighbours are connected. Cutting an eligible cell (treating it) costs
+`λ`. Letting a cell burn costs its value. The minimum cut of this network is the set of cells
+to treat that minimises
+
+```
+value of everything that burns  +  λ × number of cells treated
+```
+
+It automatically uses rivers, roads, the map edge and line already built, because those cost
+nothing. It automatically closes diagonal gaps, because fire spreads diagonally in the network.
+`λ` is the exchange rate between effort and area: how many hectares we accept losing to save
+one cell of work. That is the efficiency dial, and it will be set from the released metrics.
+
+**Step 5 — Check the crews can actually build it.** Eligibility in step 3 treats each cell on
+its own. A wall of 60 cells cannot be built by four crews if they are all needed at once. So
+we schedule it: cells in order of how soon the fire arrives, each given to the unit that can
+finish it earliest, tracking travel, capacity and cooldown. If any cell would be finished too
+late, the wall is infeasible.
+
+**Step 6 — Step back until it is feasible.** We solve steps 3 to 5 for a series of stand-off
+times: give up everything the fire reaches in the next 20 minutes, then 40, 60, 90, 120 and so
+on. A larger stand-off means a longer wall but more time to build it. We take the tightest
+wall the schedule says can be finished. If none can, we take the one that protects the most
+value and keep re-planning.
+
+**Step 7 — Re-plan.** Every three steps (30 minutes), and immediately if the wind changes or a
+target cell burns, the whole procedure runs again from the true current state. Line already
+built is reused because it is free in the cut.
+
+**One-line defence for a judge:** "We forecast where the fire will be, forecast where our
+crews can be, and solve for the cheapest wall they can finish before the fire gets there. When
+the wind shifts, we solve it again."
+
+Implementation notes: shortest paths with `scipy.sparse.csgraph.dijkstra`, minimum cut with
+`scipy.sparse.csgraph.maximum_flow`, both compiled. Planned upgrade if travel distance needs
+improving: hand the chosen wall to OR-Tools as a vehicle-routing problem with time windows.
+
+### 8.4 What could go wrong with it
+
+| Risk | Sign | Response |
+|---|---|---|
+| Plans flip between re-plans and waste work | High share of line cells that end up not on the final wall | Discount cells from the previous plan; reuse of built line is already free |
+| Wall hugs the fire too tightly and gets overrun | Burnovers, breached line | Larger safety margin; plan against a more pessimistic ensemble quantile |
+| The greedy schedule says infeasible when a better order exists | Stand-off larger than needed | OR-Tools routing |
+| Fire too fast to enclose at all | No feasible wall | Fall back to protecting high-value cells and attacking the slow flanks |
+| Spare units stand idle after the wall is done | Low utilisation | Use them to extinguish slow-moving edges inside the wall, which reduces burned area further |
+
+### 8.5 Baselines (same units, same rules, same scenarios)
+
+- **No intervention.** What the fire does alone. The reference for "hectares saved".
+- **Nearest flame.** Every unit goes to the closest burning edge cell and puts it out. This is
+  what a simple reactive agent does and what most teams will build.
+- **Ours.**
+
+If Nearest Flame beats us on some scenario class, that goes in the report, and we find out why.
+
+---
+
+## 9. Evaluation protocol
+
+- **Paired runs.** Every strategy sees the same terrain, ignition point, weather and units,
+  from the same random seed. Differences are computed per scenario, then averaged.
+- **Many scenarios.** At least 30 seeds per condition to start. Confidence intervals by
+  bootstrap over scenarios.
+- **Conditions.** Calm, steady wind, wind shift mid-run, second ignition mid-run, a unit lost
+  mid-run, dry against moist fuel.
+- **Metrics per run.** Burned area, value lost, contained yes/no, containment time, actions
+  used, travel distance, unit-hours, burnovers, hectares saved per action, hectares saved per
+  kilometre, planning time per step.
+- **Uncontained runs.** If a fire is still spreading at the end, containment time is reported
+  as "not contained", never silently averaged in as the end time.
+- **Ablations.** Ours without the ensemble; without re-planning; without the feasibility
+  check; with λ at several values. Each row shows what that idea is worth.
+- **Efficiency frontier.** Burned area against number of units, for each strategy.
+- **Model validation.** Section 6.1 metrics on spatially and temporally held-out data.
+- **Simulator validation.** Section 5.2 tests, plus calibration error against historical fires.
+- **Runtime.** Measured on this laptop, CPU model stated.
+
+Everything comes from one command and lands in `outputs/` as a table and charts, so a judge
+can rerun it.
+
+---
+
+## 10. Adaption credits
+
+### 10.1 What the platform is (FACT, from docs.adaptionlabs.ai and the logged-in dashboard)
+
+Adaption is a data and training platform for **language models**. It has two products:
+
+- **Adaptive Data** takes a dataset (CSV, JSON, Parquet, or documents such as PDF and HTML),
+  maps prompt and completion columns, optionally deduplicates, rephrases, adds reasoning
+  traces, augments or translates, and then scores quality before and after on a 0–10 scale.
+  It can also invent a dataset from a text description (up to 5,000 rows per request on the
+  free plan).
+- **AutoScientist** fine-tunes a model on that dataset in a loop of up to 5 iterations and
+  lets us download the best checkpoint as a LoRA adapter. Supported base models include
+  Qwen 3.5 0.8B, Gemma 3 4B and Mistral 7B. An instruction fine-tune needs at least 1,000 rows.
+
+The dashboard is empty: no datasets, no runs. Credit prices are not in the pages read; the API
+has an `estimate=True` option that prices a request without running it. Adaption also offers
+a Claude plugin and an MCP server that sign in through the browser without an API key.
+
+It is not a tool for tabular or geospatial models. It cannot train our ignition model or our
+simulator. Using it well means finding the part of this problem that is a language task.
+
+### 10.2 Our use: the Incident Briefing Copilot (DESIGN, NOT BUILT)
+
+A decision-support platform is only useful if a commander can understand why it recommends
+something. The optimiser outputs cells and numbers. A briefing turns that into words:
+
+> "Fire is 3.1 km west of the settlement, heading east at 4 m/min under a 5 m/s westerly.
+> Crews 1 and 2 are building 1.4 km of line along the ridge, 55 minutes ahead of the front.
+> Helicopter holds the northern flank. If the wind backs to the north-west, the line is
+> flanked in about 40 minutes; Crew 3 is positioned for that."
+
+Pipeline:
+
+1. **Generate the dataset from our own simulator.** Run a few thousand scenarios. At sampled
+   moments, write the situation as structured text (fire position, speed, wind, units, the
+   plan, forecast risks) and a reference briefing produced by a deterministic template from
+   the true numbers. Every number in every briefing is therefore correct by construction.
+2. **Adaptive Data.** Upload the pairs. Use it to deduplicate, diversify the wording and add
+   reasoning traces, with a Blueprint instruction that forbids any number not in the prompt.
+   Record the before/after quality score it reports.
+3. **AutoScientist.** Fine-tune Qwen 3.5 0.8B (the smallest supported model; 0.8 billion
+   parameters is about 1.6 GB at half precision, which fits the laptop's 4 GB GPU). Price the
+   run first.
+4. **Run it offline.** Download the adapter, load it locally with the base model, generate the
+   briefing for the current state in the interface.
+5. **Guardrail.** Every number in a generated briefing is checked against the simulator state.
+   If any number does not match, the interface shows the template briefing instead. The model
+   never gets to state a figure the simulator did not produce.
+
+Why this is a good use of the credits: it is a real language task inside the problem, the
+training data is something only our simulator can produce, the result runs offline, and there
+is a measurable before/after (the platform's quality score, plus our own number-accuracy check
+on held-out situations).
+
+What it does not do: it makes no decisions. Remove it and the platform still works. That
+matters for the offline requirement and for the demo.
+
+### 10.2a Second pass through the platform (19 Dec, about 17:50) — FACT unless marked
+
+Read in the logged-in app and the documentation:
+
+- **Balance: 1,000 credits, free plan, 1 credit = $1, credits do not expire.** The briefing said
+  1,250; the extra 250 are not on the account yet.
+- Free plan includes every feature but lists "public export"; the paid plan adds "private
+  export" and "data not used for training". Treat anything uploaded as non-private. Our
+  simulator-generated data is fine; nothing personal goes up.
+- A third product, **Inference Stacks**: hosted models behind an API, with file search over
+  our datasets, web search, code execution, memory and connectors. A stack is created in the
+  app and called from code. Some models accept images. Prices are per million tokens, for
+  example `qwen4-35b-a3b` at 0.06 credits in and 0.36 out, `gemma-4-31b-it` at 0.09 and 0.34.
+  At those prices text generation is close to free against a 1,000-credit balance.
+- **Expand**: augment from a curated pool, generate similar rows, translate, localise.
+- **Documents to dataset**: PDFs, HTML, spreadsheets and slide decks are extracted into rows.
+- **Visualize Data**: charts from a dataset through chat.
+- **MCP server and Claude plugin**: lets an assistant run datasets and training directly,
+  signing in through the browser.
+- Not priced anywhere we read: an adaptation run and a fine-tune. Both support `estimate=True`.
+
+What this adds to the plan (DESIGN):
+
+1. Use a hosted model as the **teacher** that writes varied briefings from the simulator's
+   structured state. Cheap, and it gives the fine-tune better targets than a template.
+2. **Tamil and Hindi briefings** through translate/localise, for field crews in the Nilgiris.
+   Supported languages not yet checked.
+3. An online **"ask the copilot"** panel backed by a stack with file search over our own
+   documentation and results. Online only, so it is an extra, never part of the core.
+4. Turn the problem statement and fire-behaviour reference pages into a small question-answer
+   dataset so the copilot knows the doctrine.
+
+### 10.3 What is needed and what could stop it
+
+- A way for the tools to reach the account. Two options: the team lead creates an API key in
+  the Adaption app and sets it as the `ADAPTION_API_KEY` environment variable in their own
+  terminal (it must not be pasted into chat or committed), or installs the Adaption plugin in
+  Claude and signs in.
+- Training time is unknown. Fine-tunes can take from minutes to hours. The dataset should go
+  up **tonight**, as soon as the simulator and optimiser can generate it, so training runs
+  while we build the interface.
+- The base model must be downloaded while we have internet. Its exact size is not verified.
+- If the credits do not cover a fine-tune, the fallback is Adaptive Data alone: the improved
+  dataset and its quality report, with the template briefing in the product.
+
+---
+
+## 11. Interface (NOT BUILT)
+
+A local web application; nothing loads from the internet at run time.
+
+- **Map.** Terrain, vegetation, fire (burning, burned out), predicted arrival contours,
+  burn-probability cone, risk layer, built line, planned line, units with their paths.
+- **Timeline.** Play, pause, scrub through the run.
+- **What-if controls.** Change wind speed and direction, drop a new ignition, remove a unit,
+  then watch the re-plan. This is the adaptability evidence a judge can trigger by hand.
+- **Compare.** The same scenario under baseline and under our strategy, side by side, with
+  the metric gap counting up.
+- **Explain.** Click a cell: why is it risky (SHAP), when does fire arrive, who is assigned to
+  it and by when. The briefing panel.
+- **Scorecard.** The aggregate results table and efficiency frontier.
+
+Stack: Python core and FastAPI server; React front end built once and served locally. A
+visual direction and design tokens are set before any interface code is written.
+
+---
+
+## 12. Schedule
+
+Hour 12 of the hackathon is 04:00. The side quest lands then, so the system must be stable
+before it, not after.
+
+| When | What | Done means |
+|---|---|---|
+| 17:30 – 19:30 | Simulator, forecast, units, baselines, tests | Tests pass; no-intervention and nearest-flame runs complete |
+| 19:30 – 21:30 | Min-cut optimiser, scorecard | First paired comparison table on stand-in terrain |
+| as soon as data lands | Data pipeline, risk model, calibration | Quality report; held-out model metrics |
+| 21:30 – 22:30 | Generate briefing dataset, upload to Adaption, price and start the fine-tune | Run started, credits spent recorded |
+| 22:30 – 02:30 | Interface | Live map, timeline, what-if, compare |
+| 02:30 – 04:00 | Hardening, full offline run with Wi-Fi off | End-to-end demo with no network |
+| 04:00 – 06:00 | Side quest | Solved inside the existing architecture |
+| 06:00 – 08:00 | Round 1 package: repository, documentation, results, research data | Submitted through the portal |
+| 08:00 – 13:00 | Polish, ablations, slides, rehearsal | Presentation run twice with a timer |
+| 14:00 | Feature freeze | Only fixes after this |
+| 15:30 | Final submission | 30 minutes of slack before 16:00 |
+
+If the data arrives late, the data work takes priority over the interface, because four of the
+eight evaluation parameters depend on it.
+
+---
+
+## 13. Rules, disclosure and risks
+
+**Rules.** The project is built during the event; the git history starts at 16:50 on 19 Dec.
+Open-source libraries, public datasets, pretrained models and AI tools are allowed if
+disclosed. `docs/DISCLOSURE.md` will list all of them.
+
+**Disclosure list so far.**
+- AI development tool: Claude Code (Anthropic), used for research, code and documentation.
+- Libraries: NumPy, SciPy, pandas, scikit-learn, LightGBM, SHAP, OR-Tools, FastAPI, and
+  others as they are used.
+- Pretrained models: none in use yet. Candidates are in section 6.4.
+- Platforms: Adaption (sponsor credits).
+- Reference material: Wildfire Level-Set Solver documentation (equations cross-checked).
+
+**Project risks.**
+
+| Risk | Mitigation |
+|---|---|
+| Dataset arrives late or in an unexpected shape | Everything upstream of the loader is behind one interface; stand-in terrain keeps work moving |
+| Unit rules differ from our placeholders | Units are configuration |
+| The optimiser does not beat the baseline | We find out at 21:30, not at 15:00. Fallbacks in 8.4 |
+| Side quest needs something we did not build | The what-if controls already cover wind shift, new ignition and lost unit |
+| Demo fails live | Offline rehearsal at 02:30; a recorded run as backup |
+| Team cannot explain a part | One-line defences in this file; nothing ships that is not understood |
+
+---
+
+## 14. Sources
+
+Opened and read today (19 Dec 2026):
+
+- Problem statement `PS1_1.pdf` and team kickoff notes (in the project folder).
+- Wildfire Level-Set Solver, Mathematical Models (Rothermel, Anderson, MTT, Byram, spotting):
+  https://hgopalan.github.io/wildfire_levelset/mathematical_models.html — also saved locally by the team.
+- Adaption documentation: https://docs.adaptionlabs.ai/ (overview, Adaptive Data,
+  AutoScientist, supported models, FAQ, Claude plugin, getting started).
+- Next Day Wildfire Spread, Huot et al., IEEE TGRS 2022: https://ar5iv.labs.arxiv.org/html/2112.02447
+
+From search-result summaries today (the original was not opened; treat as leads and re-check
+before quoting in the presentation):
+
+- TabPFN v2, Nature 637, 319–326 (2025): https://pubmed.ncbi.nlm.nih.gov/39780007/ — licence notes: https://pypi.org/project/tabpfn
+- Chronos-Bolt small model card: https://huggingface.co/amazon/chronos-bolt-small
+- Firefighter problem complexity: https://arxiv.org/pdf/1310.2322 — Firebreak problem: https://ar5iv.labs.arxiv.org/html/1901.07842
+- Cell2Fire: https://arxiv.org/abs/1905.09317
+- SimFire and SimHarness: https://arxiv.org/abs/2311.15925
+- Multi-agent RL for wildfire resources: https://arxiv.org/abs/2204.11350 — WARP-CA: https://arxiv.org/abs/2407.02613
+
+Looked for and not confirmed:
+
+- A downloadable pretrained checkpoint for next-day wildfire spread. Leads exist; none verified.
+- Constants of the Alexandridis et al. (2008) cellular-automaton model. Not used.
+- Finney's (2002) minimum travel time paper. The method is described in the level-set
+  documentation; the original paper was not found by search.
+- Suppression limits by flame length (the "hauling chart"). Known from general knowledge, not
+  checked today, and needs fuel load we may not have. Not used unless verified.
+
+---
+
+## 15. Build log and measured results (19 Dec, 18:20)
+
+Everything in this section was measured on **generated stand-in terrain with placeholder unit
+rules**. It shows the method works; it is not a result about the mission data.
+
+**Built and tested (17 tests pass, `python -m pytest tests`):** physics, arrival-time
+simulator, shortest-path forecast and wind ensemble, units and environment, two baselines, the
+min-cut planner, briefing generator and its number check, ember spotting, safety retreat.
+
+**Changes made while building, and why:**
+
+- *Direct attack has a limit.* One action instantly putting out the head of a fire made the
+  reactive baseline unbeatable and is not realistic. A unit can now extinguish a burning edge
+  cell only if that edge is advancing slower than the unit's limit (crew 1.5 m/min, helicopter
+  4 m/min; ASSUMPTION). Intensity is proportional to spread rate, so heads are too hot and
+  flanks and rear are workable.
+- *The cut mixes both tactics.* Burning edge cells that are weak enough and close enough are
+  cuttable too, so one optimisation decides where to extinguish and where to build line.
+- *"Contained" means enclosed.* A fire is contained once it can reach at most 20 more cells
+  however long it burns. Final area counts what is sealed inside the line as lost.
+- *Extinguished cells pass no fire* in the forecast (a bug found by a failing run, now a test).
+- *Ember spotting.* Intense cells throw embers downwind (Albini lofting form). A 100 m line no
+  longer stops a head fire in strong wind. The planner adds the ember jumps to its network, so
+  the cut builds thicker line where it is needed.
+- *Safety retreat,* applied to every strategy alike: a ground unit standing where the fire
+  will be this step moves to the safest cell within one move.
+
+**Scorecard v2** (`python scripts/scorecard.py --seeds 20 --conditions steady windshift
+second_ignition severe`; 240 paired runs, 4 crews + 1 helicopter, spotting on; mean final area):
+
+| Condition | No intervention | Nearest flame | Min-cut | Min-cut vs nearest flame (95 % CI) | Better / worse |
+|---|---|---|---|---|---|
+| Steady wind | 181.8 ha | 10.6 ha | 6.4 ha | 4.2 ha less (0.9 to 8.3) | 6 / 0 of 20 |
+| Wind shift | 305.2 ha | 16.2 ha | 4.8 ha | 11.3 ha less (1.1 to 27.1) | 6 / 1 |
+| Second ignition | 282.2 ha | 21.0 ha | 10.0 ha | 11.1 ha less (3.3 to 20.1) | 8 / 0 |
+| Strong wind, late call-out | 200.0 ha | 29.8 ha | 19.1 ha | 10.7 ha less (−0.1 to 25.9) | 8 / 7 |
+
+Planning takes 23 to 36 ms per re-plan; a full run takes under a second.
+
+**Known weaknesses (not fixed):**
+
+- Strong wind: the interval touches zero. Six of the seven losses are 1 to 9 ha on small fires
+  where plain direct attack is slightly cheaper; one is a real loss (92 against 66 ha, with
+  nine spot fires).
+- One strong-wind scenario still has a crew caught by fire: a head moving more than a
+  kilometre per step outruns a one-move retreat. The planner needs to keep working crews
+  further from a fast head.
+- The reactive baseline also contains nearly every fire, so the scenarios are still too easy
+  to separate the strategies sharply. Harder cases are needed.
+- Our planner uses more actions than the baseline in two of four conditions.
+
+## 15a. Status at the first draft (about 17:15)
+
+| Item | State |
+|---|---|
+| Environment: Python 3.11, GPU stack, solvers, 13 cached models | Ready, verified offline on 19 Dec |
+| Git repository | Initialised, nothing committed yet |
+| `fireline/config.py`, `fireline/physics.py` | Written, not yet tested |
+| Simulator, forecast, units, optimiser, scorecard | Designed (this file), not built |
+| Data pipeline, risk model | Waiting for data |
+| Interface, briefing copilot | Not started |

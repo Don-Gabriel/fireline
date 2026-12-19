@@ -1,0 +1,10 @@
+# The project venv carries its own GPU build of PyTorch; the global Python keeps torch 2.5.1+cu121.
+# transformers 5.x needs torch >= 2.6, and gradio 6 / datasets 5 need the hub versions that only
+# transformers 5.x accepts - so the venv uses torch 2.8.0 (CUDA 12.6) instead of the global 2.5.1.
+# These pins stop pip from swapping in a CPU-only or mismatched build.
+#
+#   .venv\Scripts\python -m pip install -c constraints.txt -r requirements.txt ^
+#       --extra-index-url https://download.pytorch.org/whl/cu126
+torch==2.8.0+cu126
+torchvision==0.23.0+cu126
+torchaudio==2.8.0+cu126

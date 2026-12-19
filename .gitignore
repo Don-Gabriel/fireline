@@ -1,0 +1,19 @@
+.venv/
+models/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.env
+
+# third-party reference page saved for offline reading, and personal notes
+Mathematical Models*
+Mission 1 The fireline.txt
+outputs/
+data/raw/
+
+# organisers' document and machine-specific helper scripts stay local
+PS1_1.pdf
+tools/*.ps1
+# upload copies of the generated dataset (data/briefings.csv is the source)
+data/briefings_upload.*
+.pytest_cache/

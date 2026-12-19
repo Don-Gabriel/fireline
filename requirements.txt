@@ -1,0 +1,56 @@
+# Ooty Hacks 2026 — environment prep (installed 18 Dec 2026, before kickoff).
+# Tooling only: no project code. Everything here is open source and must be
+# listed in the "tools / libraries used" disclosure at submission.
+#
+# The venv is created with --system-site-packages, so it reuses the global
+# ultralytics / opencv / pandas / numpy / rasterio, and adds its own PyTorch
+# (see constraints.txt for why).
+#
+#   python -m venv .venv --system-site-packages
+#   .venv\Scripts\python -m pip install -c constraints.txt -r requirements.txt ^
+#       --extra-index-url https://download.pytorch.org/whl/cu126
+
+# --- GPU stack (pinned in constraints.txt) ---
+torch
+torchvision
+torchaudio
+
+# --- audio (Mission 02: acoustic analysis) ---
+librosa
+soundfile
+
+# --- vision / multimodal / self-supervised / open-set (Mission 02) ---
+transformers
+accelerate
+safetensors
+timm
+open_clip_torch
+supervision
+scikit-image
+
+# --- classical ML, embeddings, explainability (both missions) ---
+scikit-learn
+xgboost
+lightgbm
+umap-learn
+faiss-cpu
+shap
+grad-cam
+datasets
+
+# --- simulation, optimisation, geospatial (Mission 01) ---
+ortools
+mesa
+geopandas
+folium
+
+# --- demo UI and notebooks ---
+gradio
+streamlit
+streamlit-folium
+plotly
+seaborn
+python-multipart
+jupyterlab
+ipykernel
+tqdm

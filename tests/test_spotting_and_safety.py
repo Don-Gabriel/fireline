@@ -1,0 +1,50 @@
+"""Ember spotting and the ground-unit safety retreat."""
+import numpy as np
+
+from fireline.config import Spotting
+from fireline.env import CREW, FirelineEnv, Scenario
+from fireline.landscape import Weather, flat_landscape
+from fireline.policies import NoIntervention
+from fireline.sim import FireSim
+
+
+def walled_fire(spotting):
+    land = flat_landscape(density=0.8, moisture=0.05)
+    sim = FireSim(land, Weather.constant(200, 12.0, 270.0), [(32, 10)], spotting=spotting, seed=1)
+    for r in range(64):
+        sim.treat((r, 30))                       # a control line one cell (100 m) thick
+    for _ in range(60):
+        sim.step()
+    return sim
+
+
+def test_thin_line_holds_without_spotting_and_is_jumped_with_it():
+    calm = walled_fire(None)
+    assert calm.burned[:, :30].sum() > 10
+    assert not calm.burned[:, 31:].any()
+    embers = walled_fire(Spotting())
+    assert embers.spots > 0
+    assert embers.burned[:, 31:].any()
+
+
+def test_weak_fire_throws_no_embers():
+    land = flat_landscape(density=0.4, moisture=0.15)
+    sim = FireSim(land, Weather.constant(200, 2.0, 270.0), [(32, 10)], spotting=Spotting(), seed=1)
+    for _ in range(80):
+        sim.step()
+    assert sim.spots == 0
+
+
+def test_spotting_is_repeatable():
+    a, b = walled_fire(Spotting()), walled_fire(Spotting())
+    assert np.array_equal(a.ign, b.ign)
+
+
+def test_ground_unit_steps_out_of_the_fire_path():
+    land = flat_landscape()
+    sc = Scenario("retreat", land, Weather.constant(60, 6.0, 270.0), [(32, 20)], [(CREW, (32, 24))], steps=40)
+    env = FirelineEnv(sc)
+    m = env.run(NoIntervention())
+    assert env.sim.burned[32, 24]                # the fire did pass through where the crew stood
+    assert m["retreats"] > 0
+    assert m["burnovers"] == 0

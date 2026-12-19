@@ -1,0 +1,306 @@
+"""Firefighting units and the environment that moves them against the fire.
+
+Every strategy (baseline or ours) acts through the same interface: once per 10-minute step it
+gives each unit an Order, the environment moves the unit, applies the action, then advances
+the fire. Unit numbers below are PLACEHOLDERS until the organisers publish the real rules.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import numpy as np
+from scipy.sparse import csr_matrix
+from scipy.sparse.csgraph import dijkstra
+
+from .config import FuelBed, Spotting
+from .landscape import Landscape, Weather
+from .forecast import arrival_times
+from .physics import DIRS, DIST_FACTOR, edge_times, shift
+from .sim import FireSim
+
+
+@dataclass(frozen=True)
+class UnitSpec:
+    kind: str
+    speed: float                    # cells per step
+    capacity: int                   # actions before a cooldown is forced
+    cooldown_steps: int
+    actions_per_step: int = 1
+    air: bool = False               # flies straight, ignores terrain and flames
+    move_in_cooldown: bool = True   # a resting crew can still walk; a refilling aircraft is away
+    # Direct attack only works on fire that is not too intense. Intensity is proportional to
+    # spread rate (Byram), so the limit is the fastest spread rate (m/min) a unit can put out.
+    attack_max_rate: float = 1.5
+
+
+CREW = UnitSpec("crew", speed=3.0, capacity=12, cooldown_steps=2, attack_max_rate=1.5)
+HELI = UnitSpec("heli", speed=15.0, capacity=2, cooldown_steps=4, actions_per_step=2, air=True,
+                move_in_cooldown=False, attack_max_rate=4.0)
+CONTAINED_TOL_CELLS = 20            # "contained" = fire can reach at most this many more cells, ever
+
+
+@dataclass
+class Unit:
+    uid: int
+    spec: UnitSpec
+    pos: tuple[int, int]
+    load: int
+    cooldown: int = 0
+    credit: float = 0.0             # unused movement carried to the next step
+    travelled: float = 0.0          # cells
+    actions: int = 0
+    burnovers: int = 0
+
+
+@dataclass
+class Order:
+    target: tuple[int, int]
+    treat: bool = True              # True: get within one cell and act on it. False: just go there.
+    extra: tuple = ()               # more cells to act on in the same step if capacity allows
+
+
+@dataclass
+class Scenario:
+    name: str
+    land: Landscape
+    weather: Weather
+    ignitions: list
+    units: list                     # [(UnitSpec, (row, col)), ...]
+    steps: int = 72
+    dispatch_delay: int = 0         # steps before units are allowed to act (detection + call-out)
+    fuel: FuelBed = field(default_factory=FuelBed)
+    events: list = field(default_factory=list)   # [(step, "ignite", (r, c)) | (step, "lose_unit", uid)]
+    spotting: Spotting | None = None             # ember spotting on or off
+    seed: int = 0                                # fixes the ember random numbers
+
+
+def cheb(a, b) -> int:
+    return max(abs(a[0] - b[0]), abs(a[1] - b[1]))
+
+
+class FirelineEnv:
+    def __init__(self, sc: Scenario) -> None:
+        self.sc = sc
+        self.grid = sc.land.grid
+        self.sim = FireSim(sc.land, sc.weather, sc.ignitions, sc.fuel, spotting=sc.spotting, seed=sc.seed)
+        self.retreats = 0
+        self.units = [Unit(i, spec, tuple(pos), load=spec.capacity) for i, (spec, pos) in enumerate(sc.units)]
+        h, w = self.grid.shape
+        idx = np.arange(h * w).reshape(h, w)
+        src, dst, length = [], [], []
+        for d, (dr, dc) in enumerate(DIRS):
+            ok = shift(np.ones((h, w), bool), d, False)        # cells that have a neighbour behind them
+            dst.append(idx[ok])
+            src.append(idx[ok] - (int(dr) * w + int(dc)))
+            length.append(np.full(int(ok.sum()), DIST_FACTOR[d]))
+        self._src, self._dst, self._len = map(np.concatenate, (src, dst, length))
+        self.last_spread_step = 0
+        self.contained_step = None
+        self.remaining = 0
+        self.counts = {"line": 0, "extinguish": 0, "failed_attack": 0}
+        self.track: list = []
+        self.refresh()
+
+    # ---- navigation --------------------------------------------------------------------------
+    def refresh(self) -> None:
+        """Recompute fire travel times and each unit's distance-to-everywhere for this step."""
+        h, w = self.grid.shape
+        rates = self.sim.rates()
+        self.te = edge_times(rates, self.grid.cell_m)
+        # How fast each burning edge cell is actually pushing into unburned ground (m/min).
+        # The head of a fire scores high, its flanks and rear score low: that is what decides
+        # whether a unit can attack it directly.
+        edges = self.sim.spreading_edges(self.te)
+        self.front_rate = np.zeros((h, w))
+        for d in range(8):
+            from_here = shift(edges[d], (d + 4) % 8, False)
+            np.maximum(self.front_rate, np.where(from_here, rates[d], 0.0), out=self.front_rate)
+        self.front = self.front_rate > 0
+        self.spreading = bool(edges.any())
+        self.dist: dict[int, np.ndarray] = {}
+        self.pred: dict[int, np.ndarray] = {}
+        ground = [u for u in self.units if not u.spec.air]
+        if ground:
+            ok = (~self.sim.flaming & self.sc.land.passable).ravel().copy()
+            starts = np.array([u.pos[0] * w + u.pos[1] for u in ground])
+            ok[starts] = True
+            keep = ok[self._src] & ok[self._dst]
+            graph = csr_matrix((self._len[keep], (self._src[keep], self._dst[keep])), shape=(h * w, h * w))
+            dist, pred = dijkstra(graph, directed=True, indices=starts, return_predecessors=True)
+            for k, u in enumerate(ground):
+                self.dist[u.uid] = dist[k].reshape(h, w)
+                self.pred[u.uid] = pred[k]
+        rr, cc = np.mgrid[0:h, 0:w]
+        for u in self.units:
+            if u.spec.air:
+                self.dist[u.uid] = np.hypot(rr - u.pos[0], cc - u.pos[1])
+
+    def approach(self, uid: int) -> np.ndarray:
+        """Cells of travel needed before the unit is within one cell of each target."""
+        d = self.dist[uid]
+        out = d.copy()
+        for k in range(8):
+            np.minimum(out, shift(d, k, np.inf), out=out)
+        return out
+
+    def _move(self, u: Unit, target, near: bool) -> None:
+        if near and cheb(u.pos, target) <= 1:
+            return
+        budget = u.spec.speed + u.credit
+        h, w = self.grid.shape
+        if u.spec.air:
+            vec = np.array(target, float) - np.array(u.pos, float)
+            dist = float(np.hypot(*vec))
+            go = min(max(dist - (1.0 if near else 0.0), 0.0), budget)
+            new = tuple(int(round(v)) for v in np.array(u.pos) + vec / max(dist, 1e-9) * go)
+            new = (min(max(new[0], 0), h - 1), min(max(new[1], 0), w - 1))
+            u.travelled += float(np.hypot(new[0] - u.pos[0], new[1] - u.pos[1]))
+            u.pos, u.credit = new, 0.0
+            return
+        d = self.dist[u.uid]
+        goal = tuple(target)
+        if near or not np.isfinite(d[goal]):
+            r0, r1 = max(target[0] - 1, 0), min(target[0] + 2, h)
+            c0, c1 = max(target[1] - 1, 0), min(target[1] + 2, w)
+            window = d[r0:r1, c0:c1]
+            if not np.isfinite(window).any():
+                return
+            k = np.unravel_index(np.argmin(window), window.shape)
+            goal = (r0 + int(k[0]), c0 + int(k[1]))
+        path, node, start = [], goal[0] * w + goal[1], u.pos[0] * w + u.pos[1]
+        pred = self.pred[u.uid]
+        while node != start:
+            path.append(node)
+            node = int(pred[node])
+            if node < 0:
+                return
+        pos, used = u.pos, 0.0
+        for node in reversed(path):
+            nxt = (node // w, node % w)
+            step = float(np.hypot(nxt[0] - pos[0], nxt[1] - pos[1]))
+            if used + step > budget + 1e-9:
+                break
+            pos, used = nxt, used + step
+        u.travelled += used
+        u.credit = 0.0 if pos == goal else min(budget - used, 0.99)
+        u.pos = pos
+
+    def _retreat_from_fire(self) -> None:
+        """Safety rule applied to every strategy alike: a ground unit standing where the fire
+        will arrive during this step moves to the safest cell it can reach in one move."""
+        sim, dt = self.sim, self.grid.dt_min
+        ground = [u for u in self.units if not u.spec.air]
+        if not ground:
+            return
+        ahead = sim.copy()
+        ahead.step()                                             # exactly what the fire will do this step
+        will_burn = ahead.burned & ~sim.burned
+        if not any(will_burn[u.pos] for u in ground):
+            return
+        arrive = arrival_times(sim, sim.edge_times())            # after this step's treatments
+        h, w = self.grid.shape
+        ok = self.sc.land.passable & ~sim.flaming & ~will_burn
+        for u in ground:
+            if not will_burn[u.pos]:
+                continue
+            reach = int(u.spec.speed)
+            r0, r1 = max(u.pos[0] - reach, 0), min(u.pos[0] + reach + 1, h)
+            c0, c1 = max(u.pos[1] - reach, 0), min(u.pos[1] + reach + 1, w)
+            score = np.where(ok[r0:r1, c0:c1], np.minimum(arrive[r0:r1, c0:c1], 1e6), -1.0)
+            k = np.unravel_index(int(np.argmax(score)), score.shape)
+            new = (r0 + int(k[0]), c0 + int(k[1]))
+            if score[k] >= 0:
+                u.travelled += float(np.hypot(new[0] - u.pos[0], new[1] - u.pos[1]))
+                u.pos = new
+                self.retreats += 1
+
+    # ---- one step ----------------------------------------------------------------------------
+    def step(self, orders: dict) -> None:
+        sim = self.sim
+        for when, kind, payload in self.sc.events:
+            if when == sim.step_index:
+                if kind == "ignite":
+                    sim.ignite(payload)
+                elif kind == "lose_unit":
+                    self.units = [u for u in self.units if u.uid != payload]
+        if sim.step_index < self.sc.dispatch_delay:
+            orders = {}
+        for u in self.units:
+            o = orders.get(u.uid)
+            if o is not None and (u.cooldown == 0 or u.spec.move_in_cooldown):
+                self._move(u, o.target, o.treat)
+        for u in self.units:
+            o = orders.get(u.uid)
+            if o is None or not o.treat or u.cooldown > 0:
+                continue
+            done = 0
+            for cell in (o.target, *o.extra):
+                if done >= u.spec.actions_per_step or u.load <= 0:
+                    break
+                if cheb(u.pos, cell) <= 1:
+                    if sim.burned[cell] and sim.active[cell] and self.front_rate[cell] > u.spec.attack_max_rate:
+                        self.counts["failed_attack"] += 1     # too intense for this unit: nothing happens
+                        continue
+                    what = sim.treat(cell)
+                    if what:
+                        self.counts[what] += 1
+                        u.load -= 1
+                        u.actions += 1
+                        done += 1
+        self._retreat_from_fire()
+        sim.step()
+        for u in self.units:
+            if u.cooldown > 0:
+                u.cooldown -= 1
+                if u.cooldown == 0:
+                    u.load = u.spec.capacity
+            elif u.load <= 0:
+                u.cooldown = u.spec.cooldown_steps
+            if not u.spec.air and sim.flaming[u.pos]:
+                u.burnovers += 1
+        self.refresh()
+        if self.spreading:
+            self.last_spread_step = sim.step_index
+        self.remaining = int((np.isfinite(arrival_times(sim, self.te)) & ~sim.burned).sum())
+        if self.remaining <= CONTAINED_TOL_CELLS:
+            if self.contained_step is None:
+                self.contained_step = sim.step_index
+        else:
+            self.contained_step = None
+        self.track.append([(u.uid, u.pos, u.load, u.cooldown) for u in self.units])
+
+    def run(self, policy) -> dict:
+        policy.reset(self)
+        last_event = max([e[0] for e in self.sc.events], default=-1)
+        while self.sim.step_index < self.sc.steps:
+            if self.sim.step_index > last_event and not self.spreading:
+                break
+            self.step(policy.act(self))
+        return self.metrics()
+
+    def metrics(self) -> dict:
+        sim, g = self.sim, self.grid
+        burned = sim.burned
+        contained = self.contained_step is not None
+        # Final footprint: what has burned, plus anything sealed inside the control line that
+        # will still burn. For an uncontained fire this is only what burned before time ran out.
+        doomed = np.isfinite(arrival_times(sim, self.te)) & ~burned if contained else np.zeros_like(burned)
+        final = burned | doomed
+        travel_cells = sum(u.travelled for u in self.units)
+        return {
+            "burned_cells": int(burned.sum()),
+            "burned_ha": float(burned.sum() * g.cell_ha),
+            "final_ha": float(final.sum() * g.cell_ha),
+            "value_lost": float(self.sc.land.value[final].sum()),
+            "contained": bool(contained),
+            "containment_min": float(self.contained_step * g.dt_min) if contained else float("nan"),
+            "failed_attacks": int(self.counts["failed_attack"]),
+            "travel_km": float(travel_cells * g.cell_m / 1000.0),
+            "actions": int(sum(u.actions for u in self.units)),
+            "line_cells": int(self.counts["line"]),
+            "extinguished_cells": int(self.counts["extinguish"]),
+            "burnovers": int(sum(u.burnovers for u in self.units)),
+            "retreats": int(self.retreats),
+            "spot_fires": int(sim.spots),
+            "steps_run": int(sim.step_index),
+        }
