@@ -317,7 +317,7 @@ matches our data. Verdicts:
 | YOLO11 (already cached) | Object detection in photos | **No.** There are no images in this problem | Not used. Would only matter if camera or satellite imagery appears |
 | Prithvi burn-scar model, other satellite models | Segment burn scars from multi-band satellite images | **No**, unless satellite bands are in the dataset | Not used |
 | DINOv2, CLIP, BioCLIP, CLAP (already cached) | Image and audio encoders | **No** | Not used (those were for Mission 02) |
-| **Qwen 3.5 0.8B via Adaption** | Small language model we fine-tune | **Yes**, for the briefing copilot | Section 10 |
+| **Qwen 3.5 2B via Adaption** (0.8B is not offered by the live API) | Small language model we fine-tune | **Yes**, for the briefing copilot | Section 10 |
 
 Decision rule: a pretrained model enters the product only if it beats the simple alternative
 on held-out data. Using one that loses, just to say we used one, would cost marks on
@@ -499,7 +499,8 @@ Adaption is a data and training platform for **language models**. It has two pro
   free plan).
 - **AutoScientist** fine-tunes a model on that dataset in a loop of up to 5 iterations and
   lets us download the best checkpoint as a LoRA adapter. Supported base models include
-  Qwen 3.5 0.8B, Gemma 3 4B and Mistral 7B. An instruction fine-tune needs at least 1,000 rows.
+  Qwen 3.5 0.8B, Gemma 3 4B and Mistral 7B according to the documentation (the live API list
+  differs, see 10.2). An instruction fine-tune needs at least 1,000 rows.
 
 The dashboard is empty: no datasets, no runs. Credit prices are not in the pages read; the API
 has an `estimate=True` option that prices a request without running it. Adaption also offers
@@ -508,7 +509,13 @@ a Claude plugin and an MCP server that sign in through the browser without an AP
 It is not a tool for tabular or geospatial models. It cannot train our ignition model or our
 simulator. Using it well means finding the part of this problem that is a language task.
 
-### 10.2 Our use: the Incident Briefing Copilot (DESIGN, NOT BUILT)
+### 10.2 Our use: the Incident Briefing Copilot (steps 1 and 5 built; step 2 running; 3 and 4 not started)
+
+Status at 19:20 on 19 Dec: 2,513 situation-and-briefing pairs generated and uploaded; the
+Adaptive Data run was launched at about 18:32 for an estimated 26 credits and 42 minutes and
+had not reported any processed rows 50 minutes later. The number check (step 5) is built and
+tested. The dataset in the repository was generated before the later planner and scenario
+fixes, so re-running the generator now gives different rows.
 
 A decision-support platform is only useful if a commander can understand why it recommends
 something. The optimiser outputs cells and numbers. A briefing turns that into words:
@@ -527,9 +534,11 @@ Pipeline:
 2. **Adaptive Data.** Upload the pairs. Use it to deduplicate, diversify the wording and add
    reasoning traces, with a Blueprint instruction that forbids any number not in the prompt.
    Record the before/after quality score it reports.
-3. **AutoScientist.** Fine-tune Qwen 3.5 0.8B (the smallest supported model; 0.8 billion
-   parameters is about 1.6 GB at half precision, which fits the laptop's 4 GB GPU). Price the
-   run first.
+3. **AutoScientist.** Fine-tune the smallest model the live API offers. The documentation
+   lists Qwen 3.5 0.8B, but the account's model list does not: the smallest trainable model
+   is `Qwen/Qwen3.5-2B`. Two billion parameters is about 4 GB at half precision, which does
+   not fit the laptop's 4 GB GPU comfortably, so offline use needs 4-bit quantisation or the
+   CPU. NOT TESTED yet. Price the run first.
 4. **Run it offline.** Download the adapter, load it locally with the base model, generate the
    briefing for the current state in the interface.
 5. **Guardrail.** Every number in a generated briefing is checked against the simulator state.
@@ -732,6 +741,10 @@ min-cut planner, briefing generator and its number check, ember spotting, safety
   - Scenario bug: one seed ignited the fire on the cell where the units are stationed, which
     was being counted as crews caught by fire. Ignitions are now at least 600 m from the station.
 
+*The two tables below were measured at 18:45, before the audit in section 15b changed the
+safety rule, the ember draw and the containment test. They are kept as the record of that
+stage. The current numbers are in section 15b.*
+
 **Scorecard v3** (`python scripts/scorecard.py --seeds 20 --conditions steady windshift
 second_ignition severe`; 240 paired runs, 4 crews + 1 helicopter, spotting on, after the
 strong-wind fixes; mean final area):
@@ -766,7 +779,37 @@ With 60 scenarios every interval excludes zero. Min-cut also uses fewer actions 
 Area saved per action against no intervention: 18.8, 38.6, 18.4, 7.3 ha for min-cut and 15.5,
 16.6, 12.5, 4.6 ha for nearest flame.
 
-**Known weaknesses (not fixed):**
+### Real Nilgiris data (19 Dec, 19:05)
+
+Fetched once with `python scripts/fetch_real_data.py`, cached in `data/real/` (4.2 MB), read
+offline from then on. Four sites of 64 x 64 cells at 100 m:
+
+| Site (centre) | Elevation | Mean slope | Land cover (largest shares) | Afternoon wind, median / max | Afternoon humidity, median |
+|---|---|---|---|---|---|
+| Masinagudi (11.570 N, 76.640 E) | 683 to 1,050 m | 4° | grass 54 %, tree 40 %, shrub 4 % | 3.3 / 5.9 m/s | 31 % |
+| Ooty (11.405 N, 76.725 E) | 1,945 to 2,629 m | 14° | tree 55 %, grass 28 %, built-up 12 % | 2.6 / 6.0 m/s | 48 % |
+| Coonoor (11.345 N, 76.795 E) | 975 to 2,118 m | 15° | tree 66 %, grass 22 %, built-up 11 % | 2.6 / 4.5 m/s | 54 % |
+| Mukurthi (11.380 N, 76.530 E) | 1,300 to 2,540 m | 19° | tree 53 %, grass 43 %, water 4 % | 1.2 / 3.9 m/s | 58 % |
+
+- FACT (providers' data): elevation from Copernicus DEM GLO-30; land-cover class per 10 m
+  pixel from ESA WorldCover 2021; hourly weather for January to April 2017 to 2024 from the
+  Open-Meteo archive (ERA5), 23,088 rows per site with no missing values.
+- ASSUMPTION (our mapping, `fireline/realdata.py`): vegetation density and fuel moisture per
+  land-cover class, extra drying on slopes facing the afternoon sun, a fully built-up cell
+  worth 25 ordinary cells, water impassable, units stationed in the most built-up block.
+- Fuel moisture responds to humidity through the Nelson (2000) form given in the level-set
+  documentation. Its absolute level looked too wet to us and we could not check the original
+  paper, so only the difference from each site's typical afternoon is used.
+- Limits: the weather grid is tens of kilometres wide, so it does not see valley and ridge
+  winds; recorded winds are light (afternoon maximum 6 m/s), far below the 9 to 13 m/s used
+  in the generated strong-wind scenarios. The site centres were picked by us without a map check
+  of the area; the data confirms the terrain (the Ooty site reaches 2,629 m, Doddabetta is
+  2,637 m) but the place names are labels, not surveyed boundaries.
+- Still missing: historical fire records. NASA FIRMS needs an account key, which we do not have.
+
+Results on these sites are in section 15b.
+
+**Known weaknesses as listed at 18:45 (the current list is in section 15b):**
 
 - Strong wind is where we are weakest: worse than nearest flame in 9 of 60 scenarios, and the
   interval is wide (3.1 to 26.4 ha) because the gain is carried by a few large fires.
@@ -779,6 +822,118 @@ Area saved per action against no intervention: 18.8, 38.6, 18.4, 7.3 ha for min-
   to separate the strategies sharply. Harder cases are needed.
 - On the 20-scenario set our planner uses more actions than the baseline in steady wind (12.3
   against 9.6); on the 60-scenario set it uses fewer (9.8 against 11.4).
+## 15b. Audit of our own work (19 Dec, 19:30)
+
+A review of everything built so far, looking for mistakes, shortcuts and waste.
+
+**Defects found and fixed in this audit**
+
+| # | Defect | Effect | Fix |
+|---|---|---|---|
+| 1 | The safety retreat looked one step ahead with the simulator's own ember random numbers, so units knew where embers would land | Unrealistic, and it hid a real hazard | The look-ahead now ignores embers; a unit standing in flames steps out |
+| 2 | Real-weather windows starting on 30 April ran past the end of the season table into 1 January of the next year | About 2 % of candidate start hours used spliced weather | A window must be 18 unbroken hours |
+| 3 | "Contained" was judged in the current weather | A fire lying down in damp night air could be counted as contained, and the run ended early | Judged under the driest conditions seen so far in the run |
+| 4 | Whether an ember caught depended on a random number tied to the landing cell | A cell that failed to catch once could never catch from any later ember | The number belongs to the ember |
+| 5 | The planner itself had no tests | A broken cut could have gone unnoticed | Three planner tests: the cut seals the fire, runs are repeatable, end-to-end result |
+| 6 | The retreat check stepped a copy of the simulator every step for every run | Wasted about half the simulation time | Only done when a ground unit is within 600 m of flames |
+| 7 | The scorecard ran one scenario at a time | 6 minutes per 720 runs | `--jobs N` runs scenarios in parallel (timings are only valid with `--jobs 1`) |
+| 8 | Plan sections still named a 0.8B model the live API does not offer | Document disagreed with reality | Corrected in sections 6.4 and 10 |
+| 9 | The wind ensemble was on by default without ever being tested against the plain forecast | It cost burned area and planning time | Ablation run, then switched off by default (see below) |
+
+**Known shortcomings, not fixed (with the intended fix)**
+
+1. *Forest burns faster than grass in our model.* Spread rate rises with vegetation density,
+   and we map tree cover to the highest density. Real surface fire runs faster in grass than
+   under closed canopy. Fix: a spread-rate parameter per land-cover class (standard fuel
+   models), fitted to the organisers' fire records.
+2. *The base spread rate is not calibrated.* `r_ref`, the moisture of extinction, the ember
+   parameters and every unit rule are our assumptions. Fix: fit to the hour-12 dataset.
+3. *The baseline is simple.* Nearest flame is a fair reactive baseline but not a strong one.
+   Fix: add a second baseline (line built at a fixed stand-off) so the comparison has two
+   reference points.
+4. *Delayed direct attack is planned optimistically.* The cut counts today's edge cells as
+   cut although the edge will have moved when a travelling unit arrives. Re-planning every
+   step corrects it, but the predicted loss is too low until then. Fix: a short forward
+   simulation of the candidate plan before committing.
+5. *Weather is coarse.* One reanalysis grid cell covers each whole site and winds are light
+   (afternoon maximum 6 m/s). Elevation is a surface model, so tree canopy is included in it.
+6. *The fuel-moisture formula is unverified* in absolute level (see `fireline/realdata.py`).
+7. *The planner assumes today's wind persists.* It hedges with an ensemble but does not use
+   a forecast of the daily cycle. Fix: feed it the recorded next hours as a forecast.
+8. *The briefing dataset in the repository predates the later fixes*, and the paid Adaption
+   run on it had not reported progress when this was written.
+9. *Not started:* data-cleaning pipeline and data-quality report, the predictive risk model
+   and its validation, the interface, the unit-loss adaptability test, slides.
+
+**Decision taken from the ablations: the wind ensemble is switched off by default.** We had
+listed it as a strength. Measured on 240 generated and 240 real-terrain pairs, the planner
+without it burned less (1.8 ha, 95 % CI 0.6 to 3.4, on generated terrain; 0.7 ha, CI 0.3 to
+1.0, on real terrain) and planned four times faster. The reason is plain once seen: in every
+scenario the planner already knows the current wind exactly, so insurance against wind error
+only costs ground. It stays in the code as an option for the day forecasts carry real error.
+The stand-off feasibility sweep makes no measurable difference to area (tie on both sets); it
+is kept because fewer units were caught by fire with it on real terrain (2 runs against 6).
+
+**Current results (audited code, plain forecast).** Commands:
+`python scripts/scorecard.py --seeds 60 --conditions steady windshift second_ignition severe --ablations --jobs 12`
+and `python scripts/scorecard.py --sites masinagudi ooty coonoor mukurthi --seeds 20 --ablations --jobs 12`.
+4 crews + 1 helicopter, ember spotting on, mean final area.
+
+Generated terrain, 60 scenarios per condition:
+
+| Condition | No intervention | Nearest flame | Min-cut | Min-cut vs nearest flame (95 % CI) | Better / worse | Actions | Travel | Time to contain | Area saved per action |
+|---|---|---|---|---|---|---|---|---|---|
+| Steady wind | 187.9 ha | 10.8 ha | 5.3 ha | 5.6 ha less (2.9 to 8.9) | 19 / 0 | 10.8 → 9.6 | 9.4 → 5.2 km | 205 → 137 min | 16.3 → 18.9 ha |
+| Wind shift | 307.7 ha | 19.4 ha | 4.0 ha | 15.4 ha less (7.3 to 25.0) | 17 / 1 | 17.1 → 7.2 | 11.1 → 3.9 km | 228 → 124 min | 16.8 → 41.9 ha |
+| Second ignition | 276.8 ha | 20.3 ha | 7.8 ha | 12.6 ha less (6.9 to 19.1) | 22 / 3 | 20.1 → 14.4 | 17.8 → 8.4 km | 389 → 310 min | 12.8 → 18.7 ha |
+| Strong wind, late call-out | 231.2 ha | 53.9 ha | 27.7 ha | 26.2 ha less (12.3 to 43.0) | 37 / 4 | 43.5 → 26.4 | 19.2 → 16.4 km | 332 → 283 min | 4.1 → 7.7 ha |
+
+Real Nilgiris terrain and recorded weather, 4 sites x 20 scenarios per condition:
+
+| Condition | No intervention | Nearest flame | Min-cut | Min-cut vs nearest flame (95 % CI) | Better / worse of 80 | Actions | Travel | Time to contain | Area saved per action |
+|---|---|---|---|---|---|---|---|---|---|
+| Afternoon drier than typical | 117.1 ha | 11.2 ha | 6.2 ha | 5.0 ha less (2.3 to 8.4) | 31 / 8 | 10.6 → 7.2 | 11.3 → 7.2 km | 192 → 147 min | 10.0 → 15.4 ha |
+| Worst 5 % of recorded afternoons | 224.0 ha | 41.8 ha | 19.3 ha | 22.5 ha less (17.0 to 28.6) | 64 / 8 | 34.3 → 20.2 | 20.8 → 15.7 km | 335 → 213 min | 5.3 → 10.1 ha |
+| Two fires | 161.1 ha | 15.3 ha | 7.7 ha | 7.5 ha less (3.3 to 12.9) | 33 / 9 | 14.2 → 9.0 | 17.6 → 10.5 km | 320 → 292 min | 10.3 → 17.1 ha |
+
+In the columns with an arrow the first number is nearest flame and the second is min-cut.
+Value lost on real terrain (settlements weighted) averages 30.0 for nearest flame and 13.2
+for min-cut. By site the gain is largest at Masinagudi and smallest at Mukurthi; at Ooty on
+ordinary dry afternoons the two strategies are level.
+
+Fleet size (generated terrain, 30 scenarios, strong wind; mean final area):
+
+| Crews (+1 helicopter) | Nearest flame | Min-cut | Difference (95 % CI) |
+|---|---|---|---|
+| 2 | 53.6 ha | 50.3 ha | 3.3 ha (−16.6 to 23.5), not distinguishable |
+| 4 | 40.6 ha | 21.6 ha | 19.0 ha (4.3 to 39.9) |
+| 6 | 36.5 ha | 18.8 ha | 17.7 ha (8.6 to 28.2) |
+| 8 | 33.3 ha | 17.7 ha | 15.7 ha (7.1 to 25.9) |
+
+Min-cut with 4 crews (21.6 ha) burns less on average than nearest flame with 8 (33.3 ha);
+this compares means across runs and has no interval of its own yet. With only 2 crews in
+strong wind we have no advantage and contain fewer fires (90 % against 97 %).
+
+Components (difference in favour of the default planner, 240 pairs each):
+
+| Variant | Generated terrain | Real terrain |
+|---|---|---|
+| With the wind ensemble | default better by 1.8 ha (0.6 to 3.4) | default better by 0.7 ha (0.3 to 1.0) |
+| Without the stand-off sweep | 0.4 ha worse (−1.7 to 0.4), a tie | 0.0 ha (−0.5 to 0.6), a tie |
+| Planning once, never re-planning | default better by 214 ha | default better by 129 ha |
+
+The last row is not a fair test of re-planning: the single plan is made before the units are
+dispatched, so it mostly shows that a plan made too early is useless.
+
+Speed, measured one run at a time: 7.5 ms per re-plan on average (worst 51.5 ms); a full
+16-hour scenario with the planner runs in 0.26 s.
+
+Safety: with embers no longer foreseen, a unit ends a step on a burning cell in 5 of 240
+min-cut runs on generated terrain (nearest flame 4, no intervention 3) and in 2 of 240 on
+real terrain (nearest flame 0). These are mostly embers landing on a crew working ahead of
+an intense head, which is where our planner sends crews. Not fixed. Intended fix: keep ground
+crews out of the ember throw zone of intense edge cells and give those cells to the helicopter.
+
 ## 15a. Status at the first draft (about 17:15)
 
 | Item | State |

@@ -1,0 +1,29 @@
+{
+ "site": "coonoor",
+ "source": "https://archive-api.open-meteo.com/v1/archive",
+ "model_grid_lat": 11.353251,
+ "model_grid_lon": 76.77649,
+ "model_grid_elevation_m": 1711.0,
+ "units": {
+  "time": "iso8601",
+  "temperature_2m": "\u00b0C",
+  "relative_humidity_2m": "%",
+  "wind_speed_10m": "m/s",
+  "wind_direction_10m": "\u00b0",
+  "wind_gusts_10m": "m/s",
+  "precipitation": "mm"
+ },
+ "timezone": "Asia/Kolkata",
+ "years": [
+  2017,
+  2024
+ ],
+ "months_kept": [
+  1,
+  2,
+  3,
+  4
+ ],
+ "response_bytes": 3225140,
+ "fetched_utc": "2026-12-19T13:29Z"
+}

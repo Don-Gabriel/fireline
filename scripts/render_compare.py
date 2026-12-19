@@ -19,19 +19,23 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from fireline.env import FirelineEnv                      # noqa: E402
 from fireline.mincut import MinCutContainment             # noqa: E402
 from fireline.policies import NearestFlame, NoIntervention  # noqa: E402
-from fireline.scenarios import CONDITIONS, make_scenario  # noqa: E402
+from fireline.realdata import SITES                       # noqa: E402
+from fireline.scenarios import CONDITIONS, REAL_CONDITIONS, make_real_scenario, make_scenario  # noqa: E402
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, default=3)
-    ap.add_argument("--condition", default="severe", choices=CONDITIONS)
+    ap.add_argument("--condition", default=None, choices=CONDITIONS + REAL_CONDITIONS)
+    ap.add_argument("--site", default=None, choices=list(SITES), help="real Nilgiris site instead of generated terrain")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
+    args.condition = args.condition or ("worst_days" if args.site else "severe")
 
     fig, axes = plt.subplots(1, 3, figsize=(16.5, 6.2), constrained_layout=True)
     for ax, pol in zip(axes, (NoIntervention(), NearestFlame(), MinCutContainment())):
-        sc = make_scenario(args.seed, args.condition)
+        sc = (make_real_scenario(args.site, args.seed, args.condition) if args.site
+              else make_scenario(args.seed, args.condition))
         env = FirelineEnv(sc)
         m = env.run(pol)
         land, sim = sc.land, env.sim
@@ -47,7 +51,7 @@ def main() -> None:
             if rr.size:
                 ax.scatter(cc, rr, c=colour, marker=marker, s=16, linewidths=0.9, label=label,
                            edgecolors="k" if marker == "s" else None)
-        vr, vc = np.nonzero(land.value > 1)
+        vr, vc = np.nonzero(land.value > (5 if args.site else 1))
         ax.scatter(vc, vr, c="none", edgecolors="magenta", marker="s", s=30, linewidths=1.0, label="settlement")
         ir, ic = sc.ignitions[0]
         ax.scatter([ic], [ir], c="red", marker="*", s=130, edgecolors="k", label="ignition")
@@ -62,9 +66,10 @@ def main() -> None:
         ax.set_xticks([]); ax.set_yticks([])
         ax.set_xlim(-0.5, land.grid.cols - 0.5); ax.set_ylim(land.grid.rows - 0.5, -0.5)
     axes[0].legend(loc="lower right", fontsize=7, framealpha=0.9)
-    fig.suptitle(f"Scenario {args.condition}-{args.seed} (stand-in terrain): wind {ws:.1f} m/s from {wf:.0f} deg, "
+    where = f"real terrain, {args.site}" if args.site else "stand-in terrain"
+    fig.suptitle(f"Scenario {sc.name} ({where}): wind {ws:.1f} m/s from {wf:.0f} deg, "
                  f"dispatch after {sc.dispatch_delay * 10} min", fontsize=11)
-    out = Path(args.out or f"outputs/compare_{args.condition}_{args.seed}.png")
+    out = Path(args.out or f"outputs/compare_{args.site + chr(95) if args.site else chr(0)[:0]}{args.condition}_{args.seed}.png")
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out, dpi=110)
     print(out)

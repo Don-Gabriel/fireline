@@ -151,7 +151,9 @@ class FireSim:
             if not (0 <= rr < h and 0 <= cc < w) or self.burned[rr, cc] or not self.can_burn[rr, cc]:
                 continue
             # a drier landing spot is more likely to catch (assumption: uses the same moisture damping)
-            if self._u_light[rr, cc] < float(moisture_damping(land.moisture[rr, cc] + ms, self.fuel.m_ext)):
+            # the draw belongs to the ember (its source cell), so a landing cell that one ember
+            # failed to light can still be lit by another
+            if self._u_light[r, c] < float(moisture_damping(land.moisture[rr, cc] + ms, self.fuel.m_ext)):
                 self.ign[rr, cc] = when
                 self.active[rr, cc] = True
                 self.spots += 1

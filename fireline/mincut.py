@@ -1,6 +1,8 @@
 """Race-constrained minimum-cut containment (our strategy).
 
-1. Forecast minutes-until-fire for every cell (cautious value from a wind ensemble).
+1. Forecast minutes-until-fire for every cell from the current wind. (A wind ensemble that
+   gives a cautious forecast is available with members > 1. It is off by default because the
+   ablation showed it costs burned area when the current wind is known; see the plan, 15b.)
 2. Work out when each unit could act on each cell.
 3. An unburned cell may be part of the wall only if a unit can treat it before the fire
    arrives. A burning edge cell may be put out only if it is weak enough for some unit and
@@ -32,7 +34,7 @@ class MinCutContainment:
     name = "min-cut containment"
 
     def __init__(self, replan_every: int = 3, lam: float = 2.0, margin_min: float = 10.0,
-                 standoffs=(0, 20, 40, 60, 90, 120, 180, 240, 360, 480, 720), members: int = 12,
+                 standoffs=(0, 20, 40, 60, 90, 120, 180, 240, 360, 480, 720), members: int = 1,
                  quantile: float = 0.2, stability: float = 0.7, seed: int = 0,
                  feasibility: bool = True, replan: bool = True, direct_attack: bool = True,
                  attack_window: int = 6, horizon_min: float | None = None) -> None:

@@ -37,6 +37,7 @@ CREW = UnitSpec("crew", speed=3.0, capacity=12, cooldown_steps=2, attack_max_rat
 HELI = UnitSpec("heli", speed=15.0, capacity=2, cooldown_steps=4, actions_per_step=2, air=True,
                 move_in_cooldown=False, attack_max_rate=4.0)
 CONTAINED_TOL_CELLS = 20            # "contained" = fire can reach at most this many more cells, ever
+NEAR_FIRE_CELLS = 6                 # a ground unit this close to flames checks whether it must step back
 
 
 @dataclass
@@ -84,6 +85,8 @@ class FirelineEnv:
         self.grid = sc.land.grid
         self.sim = FireSim(sc.land, sc.weather, sc.ignitions, sc.fuel, spotting=sc.spotting, seed=sc.seed)
         self.retreats = 0
+        self.driest = float("inf")
+        self.remaining = self.grid.rows * self.grid.cols      # cells the fire could still reach; set each step
         self.units = [Unit(i, spec, tuple(pos), load=spec.capacity) for i, (spec, pos) in enumerate(sc.units)]
         h, w = self.grid.shape
         idx = np.arange(h * w).reshape(h, w)
@@ -96,7 +99,6 @@ class FirelineEnv:
         self._src, self._dst, self._len = map(np.concatenate, (src, dst, length))
         self.last_spread_step = 0
         self.contained_step = None
-        self.remaining = 0
         self.counts = {"line": 0, "extinguish": 0, "failed_attack": 0}
         self.track: list = []
         self.refresh()
@@ -192,16 +194,23 @@ class FirelineEnv:
         ground = [u for u in self.units if not u.spec.air]
         if not ground:
             return
+        fire = np.argwhere(sim.flaming)
+        if not fire.size:
+            return
+        near = [u for u in ground if np.abs(fire - np.array(u.pos)).max(axis=1).min() <= NEAR_FIRE_CELLS]
+        if not near:
+            return                                               # nobody is close enough to be caught this step
         ahead = sim.copy()
-        ahead.step()                                             # exactly what the fire will do this step
+        ahead.spotting = None                                    # crews can see the front coming, not where embers will land
+        ahead.step()
         will_burn = ahead.burned & ~sim.burned
-        if not any(will_burn[u.pos] for u in ground):
+        if not any(will_burn[u.pos] or sim.flaming[u.pos] for u in near):
             return
         arrive = arrival_times(sim, sim.edge_times())            # after this step's treatments
         h, w = self.grid.shape
         ok = self.sc.land.passable & ~sim.flaming & ~will_burn
-        for u in ground:
-            if not will_burn[u.pos]:
+        for u in near:
+            if not (will_burn[u.pos] or sim.flaming[u.pos]):
                 continue
             reach = int(u.spec.speed)
             r0, r1 = max(u.pos[0] - reach, 0), min(u.pos[0] + reach + 1, h)
@@ -261,7 +270,12 @@ class FirelineEnv:
         self.refresh()
         if self.spreading:
             self.last_spread_step = sim.step_index
-        self.remaining = int((np.isfinite(arrival_times(sim, self.te)) & ~sim.burned).sum())
+        # Containment is judged under the driest conditions seen so far, so a fire that merely
+        # lies down in damp night air is not counted as contained.
+        shift = sim.weather.at(sim.step_index)[2]
+        self.driest = min(self.driest, shift)
+        te_dry = self.te if shift <= self.driest + 1e-9 else sim.edge_times(moisture_shift=self.driest)
+        self.remaining = int((np.isfinite(arrival_times(sim, te_dry)) & ~sim.burned).sum())
         if self.remaining <= CONTAINED_TOL_CELLS:
             if self.contained_step is None:
                 self.contained_step = sim.step_index
@@ -273,7 +287,9 @@ class FirelineEnv:
         policy.reset(self)
         last_event = max([e[0] for e in self.sc.events], default=-1)
         while self.sim.step_index < self.sc.steps:
-            if self.sim.step_index > last_event and not self.spreading:
+            # Stop once nothing more can burn even if the driest conditions seen so far return.
+            # (A fire that only pauses in damp night air keeps the run going.)
+            if self.sim.step_index > last_event and self.remaining == 0:
                 break
             self.step(policy.act(self))
         return self.metrics()
@@ -284,7 +300,8 @@ class FirelineEnv:
         contained = self.contained_step is not None
         # Final footprint: what has burned, plus anything sealed inside the control line that
         # will still burn. For an uncontained fire this is only what burned before time ran out.
-        doomed = np.isfinite(arrival_times(sim, self.te)) & ~burned if contained else np.zeros_like(burned)
+        te_dry = sim.edge_times(moisture_shift=self.driest) if np.isfinite(self.driest) else self.te
+        doomed = np.isfinite(arrival_times(sim, te_dry)) & ~burned if contained else np.zeros_like(burned)
         final = burned | doomed
         travel_cells = sum(u.travelled for u in self.units)
         return {

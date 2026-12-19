@@ -54,3 +54,8 @@ python-multipart
 jupyterlab
 ipykernel
 tqdm
+
+# one-off fetch of real terrain and weather (scripts/fetch_real_data.py); not needed to run the simulator
+rasterio>=1.4
+pyproj>=3.6
+requests>=2.31

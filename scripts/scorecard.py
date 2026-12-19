@@ -7,6 +7,7 @@ Writes outputs/scorecard.csv and prints a summary with bootstrap confidence inte
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import sys
 import time
 from pathlib import Path
@@ -19,19 +20,35 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from fireline.env import FirelineEnv                      # noqa: E402
 from fireline.mincut import MinCutContainment             # noqa: E402
 from fireline.policies import NearestFlame, NoIntervention  # noqa: E402
-from fireline.scenarios import CONDITIONS, make_scenario  # noqa: E402
+from fireline.realdata import SITES                       # noqa: E402
+from fireline.scenarios import CONDITIONS, REAL_CONDITIONS, make_real_scenario, make_scenario  # noqa: E402
 
 
 def strategies(ablations: bool):
     out = [NoIntervention(), NearestFlame(), MinCutContainment()]
     if ablations:
-        extra = [("no ensemble", MinCutContainment(members=1)),
+        extra = [("with wind ensemble", MinCutContainment(members=12)),
                  ("no re-plan", MinCutContainment(replan=False)),
                  ("no feasibility check", MinCutContainment(feasibility=False))]
         for label, pol in extra:
             pol.name = f"min-cut: {label}"
             out.append(pol)
     return out
+
+
+def run_one(job) -> dict:
+    """One strategy on one scenario. Top-level so that it can run in a worker process."""
+    condition, site, kind, seed, k, crews, helis, ablations = job
+    pol = strategies(ablations)[k]
+    sc = (make_real_scenario(site, seed, kind, n_crews=crews, n_helis=helis) if site
+          else make_scenario(seed, kind, n_crews=crews, n_helis=helis))
+    env = FirelineEnv(sc)
+    t0 = time.perf_counter()
+    m = env.run(pol)
+    m.update(condition=condition, seed=seed, strategy=pol.name, scenario=sc.name, run_s=time.perf_counter() - t0,
+             plan_ms=float(np.mean(getattr(pol, "plan_ms", []) or [np.nan])),
+             plan_ms_max=float(np.max(getattr(pol, "plan_ms", []) or [np.nan])))
+    return m
 
 
 def boot_ci(x: np.ndarray, rng, n: int = 2000):
@@ -43,26 +60,31 @@ def boot_ci(x: np.ndarray, rng, n: int = 2000):
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seeds", type=int, default=10)
-    ap.add_argument("--conditions", nargs="+", default=["steady"], choices=CONDITIONS)
+    ap.add_argument("--conditions", nargs="+", default=None, choices=CONDITIONS + REAL_CONDITIONS)
+    ap.add_argument("--sites", nargs="+", default=None, choices=list(SITES),
+                    help="run on real Nilgiris terrain and recorded weather (data/real/)")
     ap.add_argument("--crews", type=int, default=4)
     ap.add_argument("--helis", type=int, default=1)
     ap.add_argument("--ablations", action="store_true")
     ap.add_argument("--out", default="outputs/scorecard.csv")
+    ap.add_argument("--jobs", type=int, default=1,
+                    help="worker processes; timings (plan_ms, run_s) are only trustworthy with 1")
     args = ap.parse_args()
+    if args.conditions is None:
+        args.conditions = list(REAL_CONDITIONS) if args.sites else ["steady"]
 
-    rows = []
+    # With --sites the scenarios use real terrain and recorded weather; otherwise generated terrain.
+    cases = ([(f"{site}/{c}", site, c) for site in args.sites for c in args.conditions] if args.sites
+             else [(c, None, c) for c in args.conditions])
+    jobs = [(condition, site, kind, seed, k, args.crews, args.helis, args.ablations)
+            for condition, site, kind in cases for seed in range(args.seeds)
+            for k in range(len(strategies(args.ablations)))]
     t_start = time.perf_counter()
-    for condition in args.conditions:
-        for seed in range(args.seeds):
-            for pol in strategies(args.ablations):
-                sc = make_scenario(seed, condition, n_crews=args.crews, n_helis=args.helis)
-                env = FirelineEnv(sc)
-                t0 = time.perf_counter()
-                m = env.run(pol)
-                m.update(condition=condition, seed=seed, strategy=pol.name, run_s=time.perf_counter() - t0,
-                         plan_ms=float(np.mean(getattr(pol, "plan_ms", []) or [np.nan])),
-                         plan_ms_max=float(np.max(getattr(pol, "plan_ms", []) or [np.nan])))
-                rows.append(m)
+    if args.jobs > 1:
+        with ProcessPoolExecutor(max_workers=args.jobs) as pool:
+            rows = list(pool.map(run_one, jobs, chunksize=4))
+    else:
+        rows = [run_one(job) for job in jobs]
     df = pd.DataFrame(rows)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
