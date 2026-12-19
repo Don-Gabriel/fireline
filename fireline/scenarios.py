@@ -85,15 +85,17 @@ def _site(site: str):
     usable = np.flatnonzero(afternoon & dry_ahead & unbroken)
     dry = usable[fm[usable] < reference]                        # drier than a typical afternoon
     worst = usable[danger[usable] >= np.quantile(danger[usable], 0.95)]
-    # The station: the most built-up 300 m block, or the middle of the south edge where there is no settlement.
+    return land, df, reference, dry, worst, default_station(land)
+
+
+def default_station(land) -> tuple[int, int]:
+    """Where units wait: the most built-up 300 m block, or the middle of the south edge where there is no settlement."""
     built = uniform_filter(land.value, size=3, mode="nearest")
     if built.max() > 2.0:
-        base = tuple(int(v) for v in np.unravel_index(int(np.argmax(built)), built.shape))
-    else:
-        rr, cc = np.nonzero(land.passable)
-        k = int(np.argmin(np.hypot(rr - (land.grid.rows - 6), cc - land.grid.cols // 2)))
-        base = (int(rr[k]), int(cc[k]))
-    return land, df, reference, dry, worst, base
+        return tuple(int(v) for v in np.unravel_index(int(np.argmax(built)), built.shape))
+    rr, cc = np.nonzero(land.passable)
+    k = int(np.argmin(np.hypot(rr - (land.grid.rows - 6), cc - land.grid.cols // 2)))
+    return (int(rr[k]), int(cc[k]))
 
 
 STATIONS = ("built", "risk", "even")

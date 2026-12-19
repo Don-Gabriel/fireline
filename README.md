@@ -44,6 +44,7 @@ which a script builds from the raw runs.
 | Baselines | Four responses the planner is compared with: nearest flame, head attack, protect values, greedy line. | [policies.py](fireline/policies.py) |
 | Fire-risk model | Chance of a detected fire per 1 km square per day, from weather, terrain, land cover and satellite records. Each year is predicted from earlier years only. | [risk.py](fireline/risk.py), [RISK_MODEL.md](docs/RISK_MODEL.md) |
 | Data-quality pipeline | Checks every table and map layer before use and writes down what it found and did. | [dataquality.py](fireline/dataquality.py), [DATA_QUALITY.md](docs/DATA_QUALITY.md) |
+| The whole region | Elevation, land cover, roads, water and 464 named places for 79 × 72 km at 100 m. A fire can be planned at any point in it. | [district.py](fireline/district.py), [DISTRICT_DATA.md](docs/DISTRICT_DATA.md) |
 | Check against real fires | Runs 393 fires the satellite saw twice and compares how far they moved. | [growth.py](fireline/growth.py), plan section 15i |
 | Duty-desk interface | Mark a fire, get an order sheet: who builds what, where, starting when. Runs offline. | [server.py](fireline/server.py), [web/](web/README.md) |
 | Briefing writer | A hosted language model rewrites the order in English or Tamil. Every number is checked against the simulator state. | [copilot.py](fireline/copilot.py), [briefing.py](fireline/briefing.py) |
@@ -108,7 +109,7 @@ Every claim above is on simulated fires, so we looked for ways it could be wrong
 - **The briefing writer.** On 40 incident states the hosted model's English passed the number check
   40 times out of 40, and its Tamil 39 out of 40. A failed answer, or no connection, leaves the
   template text.
-- **Tests.** 97 automated tests: fire runs faster downwind and upslope, a closed line holds, the same
+- **Tests.** 107 automated tests: fire runs faster downwind and upslope, a closed line holds, the same
   request gives the same answer.
 
 ![The evidence page: every comparison with its interval](docs/img/evidence.png)
@@ -166,8 +167,8 @@ To reproduce the results:
 .venv\Scripts\python scripts\render_sites.py
 ```
 
-Everything above runs offline. `scripts\fetch_real_data.py` and `scripts\fetch_fire_records.py`
-go online once and their output is already cached in `data/real/`. `scripts\copilot_eval.py`,
+Everything above runs offline. `scripts\fetch_real_data.py`, `scripts\fetch_fire_records.py` and
+`scripts\fetch_district_data.py` go online once and their output is already cached in `data/real/`. `scripts\copilot_eval.py`,
 `scripts\adaption_tools.py`, `scripts\make_teacher_dataset.py`, `scripts\finetune_briefing_model.py`
 and the two hosted-model buttons in the interface need a connection and an Adaption key; nothing
 else does. The core needs only NumPy, SciPy, pandas and matplotlib.
@@ -182,13 +183,15 @@ All public, all cached in the repository, all disclosed in [DISCLOSURE.md](docs/
 | ESA WorldCover 2021 | fuel type from land cover |
 | Open-Meteo ERA5, hourly, January to April 2017–2024 | wind, humidity, temperature, fuel dryness |
 | NASA FIRMS, MODIS and VIIRS | where and when fires were detected |
+| OpenStreetMap (© OpenStreetMap contributors, ODbL) | roads, water bodies, streams and named places for the whole region |
 | Our own simulator | 2,513 situation-to-briefing pairs; 1,200 rewritten by a hosted model and number-checked |
 
 ## Layout
 
 ```
 fireline/   physics, landscape, realdata, sim, forecast, env (units), policies, mincut, scenarios,
-            dataquality, ingest (reads a dataset we did not make), region, risk,
+            dataquality, ingest (reads a dataset we did not make), region,
+            district (a working sheet anywhere in the 79 x 72 km region), risk,
             portable (risk model from seven plain inputs), risklink,
             growth (check against satellite records), briefing,
             server (local API), copilot (optional hosted model)
@@ -196,7 +199,8 @@ web/        the interface (Next.js); web/out is the built site the Python server
 scripts/    scorecard, render_compare, render_sites, build_risk_model, risk_link_experiment, fetch_real_data,
             fetch_fire_records, make_briefing_dataset, adaption_tools, build_evidence, copilot_eval,
             make_teacher_dataset, finetune_briefing_model, validate_growth, freeze_models,
-            build_portable_risk_model, make_mock_organisers_data, evaluate_on_organisers
+            build_portable_risk_model, make_mock_organisers_data, evaluate_on_organisers,
+            fetch_district_data
 tests/      physics and simulator consistency, spotting and safety, planner, real data,
             data quality and risk features, risk link, growth check, briefing number check, the local API
 docs/       FIRELINE_PLAN.md (research, design, results, audit), ROADMAP.md (plan to the deadline),

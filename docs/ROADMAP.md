@@ -250,6 +250,15 @@ prove ours was not tuned on it.
 
 ### B. The whole district, not four sheets — Must, 2 sessions
 
+- **B1, B2 and B3 are done (20 Dec, 03:30; decision D1 answered yes).** The store is 2.8 MB, 790 × 720
+  cells, with road class, water, streams and 464 named places from OpenStreetMap. The fetch received
+  about 54 MB. `fireline/district.py` cuts a sheet around any point and builds a fire there; 20 random
+  points ran without error. Two things differ from what is written below. The four original sheets are
+  not reproduced exactly: they differ by 0.02 to 0.31 m in mean elevation, because the re-projection
+  rounds differently in one piece than in four, so they keep their own files and no earlier number
+  moves. And weather is still held for four places only; a fire elsewhere uses the nearest. Report:
+  [DISTRICT_DATA.md](DISTRICT_DATA.md). Roads are stored but units do not yet move faster on them (H4).
+  Still to do: B4, the map in the interface.
 - **B1.** Fetch elevation and land cover at 100 m for the whole 79 × 72 km region once and store them
   in `data/real/district_100m.npz`. (A download: decision D1.)
 - **B2.** `fireline/district.py`: given any point, cut the 64 × 64 sheet around it, with weather from
@@ -593,7 +602,7 @@ Never cut: A (the test on their data), H1 (stronger baselines), K1–K4 (anyone 
 
 | # | Decision | My choice | Why |
 |---|---|---|---|
-| D1 | May I download public terrain, land cover and OpenStreetMap roads, villages and water for the whole district? Estimated under 300 MB to fetch, under 20 MB kept | **Yes** | Without it the system knows four sheets |
+| D1 (answered yes, 20 Dec; done: 54 MB fetched, 2.8 MB kept) | May I download public terrain, land cover and OpenStreetMap roads, villages and water for the whole district? Estimated under 300 MB to fetch, under 20 MB kept | **Yes** | Without it the system knows four sheets |
 | D2 | Live satellite detections: get a FIRMS key, or leave it to clicking the map? | **Get the key** | It is the real-world trigger for an incident |
 | D3 | A hosted public copy for judges? It means you create a free account on a hosting service | **Yes, on Monday** | Round 1 is judged remotely. Falls back to the video |
 | D4 | Download the small model (about 4 GB) to measure it ourselves? | **Yes, on a good connection** | It turns "our fine-tune failed" into a measured answer |

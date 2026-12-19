@@ -70,6 +70,13 @@ None in use. Candidates under evaluation are listed in `docs/FIRELINE_PLAN.md`, 
     `scripts/fetch_fire_records.py`. We acknowledge the use of data from NASA's Fire
     Information for Resource Management System (FIRMS), part of NASA's Earth Science Data and
     Information System (ESDIS). Wording to be confirmed against NASA's citation page.
+  - The whole region at 100 m (`data/real/district_100m.npz`, `data/real/district_places.json`), fetched
+    once by `scripts/fetch_district_data.py` on 20 December 2026: the same elevation and land-cover
+    sources as above for a 79 by 72 km rectangle, and roads, water bodies, streams and named places
+    from OpenStreetMap through a public Overpass server. © OpenStreetMap contributors; the data is
+    available under the Open Database Licence (ODbL), and the layers we derive from it are offered
+    under the same licence. What was fetched and what the checks found:
+    [DISTRICT_DATA.md](DISTRICT_DATA.md).
   - What is measured and what is ours: elevation, land-cover class and weather are the
     providers' data. Vegetation density, fuel moisture, settlement value and the station
     position are derived by our own mapping in `fireline/realdata.py`, which is an assumption.

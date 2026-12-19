@@ -1648,6 +1648,39 @@ baseline that burned least; on the stand-in dataset that takes about 40 seconds.
 **Not done yet.** The evidence page and the deck still show three strategies. The half-rate and
 double-rate runs have not been repeated with the new baselines.
 
+## 15n. The whole region at 100 m (20 Dec, 03:30)
+
+**Why.** The system knew four 6.4 km sheets. A duty officer's fire will not be on one of them.
+
+**What was fetched** (`scripts/fetch_district_data.py`, decision D1 answered yes). FACT, from
+`docs/DISTRICT_DATA.md`:
+
+- Elevation (Copernicus DEM) and land-cover shares (ESA WorldCover) for 790 × 720 cells of 100 m, on
+  the grid the 1 km risk map already uses. Highest cell 2,629 m (Doddabetta is 2,637 m).
+- From OpenStreetMap: 8,827 km of roads and paths in three classes, water bodies, streams, and 464
+  named places (8 towns, 386 villages, 61 hamlets). All 8 towns sit on built-up ground in the
+  land-cover layer, which is an independent source.
+- About 54 MB received; 2.8 MB kept in the repository. The main Overpass server was at capacity and
+  two mirrors were broken, so the answer came from the French community server.
+- The rectangle also covers parts of Wayanad and Nilambur (Kerala) and Bandipur (Karnataka).
+
+**What was built** (`fireline/district.py`, 10 tests; 107 pass in all). A sheet around any latitude and
+longitude, moved inward at the edge; the roads, water and places on it; the nearest named place with
+distance and bearing; a fire scenario at the point under recorded weather.
+
+**Checked.**
+
+- Cut around the four original centres, the store gives sheets in exactly the old positions. The
+  ground is close and not identical: mean elevation differs by 0.02 to 0.31 m and at most 2.5 m,
+  land-cover share by 0.0003 on average. The cause is the re-projection, done in one piece here and
+  in four there. The four sheets keep their own files; 72 earlier runs were repeated and none moved.
+- A fire planned at 20 random points on a worst day: every one contained. Left alone 146 ha, nearest
+  flame 18.8 ha, minimum cut 8.4 ha on average. These 20 are a smoke test, not a result: one fire
+  per point, weather borrowed from the nearest of four places.
+
+**Limits.** Weather for four places only. Roads are stored and not yet used for movement. OpenStreetMap
+is volunteer-drawn; forest tracks and hamlets will be missing in places.
+
 ## 15a. Status at the first draft (about 17:15)
 
 | Item | State |
