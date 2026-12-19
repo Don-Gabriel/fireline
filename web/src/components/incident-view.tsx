@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Copy, Languages, Printer, RotateCcw, Sparkles } from "lucide-react";
+import { DistrictMap } from "@/components/district-map";
 import { FireMap } from "@/components/fire-map";
 import { Ledger } from "@/components/ledger";
 import { Dial, Pick } from "@/components/scenario-form";
@@ -9,8 +10,8 @@ import { Timeline } from "@/components/timeline";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
-  compass, getSite, ha, postCopilot, postRun,
-  type CopilotAnswer, type Meta, type Order, type RunRequest, type RunResult, type SiteLayers,
+  compass, getDistrict, getSheet, getSite, ha, postCopilot, postRun,
+  type CopilotAnswer, type District, type Meta, type Order, type RunRequest, type RunResult, type SiteLayers,
 } from "@/lib/api";
 
 const WIND_FROM = [0, 45, 90, 135, 180, 225, 270, 315].map((d) => ({ id: String(d), name: compass(d).replace(/^./, (c) => c.toUpperCase()) }));
@@ -194,6 +195,9 @@ export function IncidentView({ meta, active }: { meta: Meta; active: boolean }) 
   const [showChance, setShowChance] = useState(true);
   const [horizon, setHorizon] = useState(2);
   const [closeUp, setCloseUp] = useState(true);
+  const [district, setDistrict] = useState<District | null>(null);
+  const [latText, setLatText] = useState("");
+  const [lonText, setLonText] = useState("");
   const started = useRef(false);
   const wide = useSyncExternalStore(
     (notify) => {
@@ -214,7 +218,8 @@ export function IncidentView({ meta, active }: { meta: Meta; active: boolean }) 
     setBusy(true);
     setError(null);
     try {
-      const [res, lay] = await Promise.all([postRun(send), getSite(send.site)]);
+      const anywhere = send.lat != null && send.lon != null;
+      const [res, lay] = await Promise.all([postRun(send), anywhere ? getSheet(send.lat!, send.lon!) : getSite(send.site)]);
       setLayers(lay);
       setResult(res);
       setRan(JSON.stringify(send));
@@ -232,6 +237,13 @@ export function IncidentView({ meta, active }: { meta: Meta; active: boolean }) 
     started.current = true;
     void run(q, observed);
   }, [run, q, observed]);
+
+  useEffect(() => {
+    if (!meta.district) return;
+    let live = true;
+    getDistrict().then((d) => { if (live) setDistrict(d); }).catch(() => { /* the four sheets still work without the region map */ });
+    return () => { live = false; };
+  }, [meta.district]);
 
   useEffect(() => {
     if (!playing || !result) return;
@@ -258,6 +270,30 @@ export function IncidentView({ meta, active }: { meta: Meta; active: boolean }) 
   }, [active, result, maxStep]);
 
   const change = (patch: Partial<RunRequest>) => setQ((v) => ({ ...v, ...patch }));
+
+  // A fire marked anywhere in the region: the sheet is cut around the point and the fire starts there.
+  const goTo = (lat: number, lon: number) => {
+    const v = { ...q, lat: Number(lat.toFixed(5)), lon: Number(lon.toFixed(5)), ignition_cell: null };
+    setLatText(v.lat.toFixed(4));
+    setLonText(v.lon.toFixed(4));
+    setQ(v);
+    void run(v, observed);
+  };
+  const anywhere = q.lat != null && q.lon != null;
+
+  // Where the sheet and the fire sit on the region map.
+  const onRegion = useMemo(() => {
+    if (!district || !layers) return { box: null, fire: null };
+    const k = 64 / district.sheet_cells;                    // 100 m cells per overview cell
+    const known = district.sites[layers.site];
+    const row = layers.r0 != null ? layers.r0 / k : known?.row, col = layers.c0 != null ? layers.c0 / k : known?.col;
+    if (row == null || col == null) return { box: null, fire: null };
+    const ign = result?.scenario.ignition;
+    return {
+      box: { row, col, size: district.sheet_cells },
+      fire: ign ? { row: row + (ign[0] + 0.5) / k, col: col + (ign[1] + 0.5) / k } : null,
+    };
+  }, [district, layers, result]);
   const marks = useMemo(() => ({
     chance: showChance && result ? result.forecast.burn_chance_pct[horizon] : null,
     pending: busy || dirty ? q.ignition_cell : null,
@@ -295,9 +331,56 @@ export function IncidentView({ meta, active }: { meta: Meta; active: boolean }) 
     <form className="flex flex-col gap-5 print:hidden" onSubmit={(e) => { e.preventDefault(); void run(q, observed); }}>
       <fieldset className="flex min-w-0 flex-col gap-3">
         <legend className="t-label mb-2 text-base">Where</legend>
-        <Pick id="inc-site" label="Map sheet" options={meta.sites} value={q.site} onChange={(site) => { const v = { ...q, site, ignition_cell: null }; setQ(v); void run(v, observed); }} />
+        {district && <DistrictMap district={district} box={onRegion.box} fire={onRegion.fire} onPick={goTo} />}
+        {district && (
+          <div>
+            <span id="inc-pos-label" className="t-label mb-1 block text-[13px] text-ink-soft">Or type a position</span>
+            <div className="flex gap-2" role="group" aria-labelledby="inc-pos-label">
+              <input
+                inputMode="decimal" placeholder="Lat" aria-label="Latitude, degrees north" value={latText}
+                onChange={(e) => setLatText(e.target.value)}
+                className="t-num h-9 w-0 min-w-0 flex-1 rounded-sm border border-input bg-paper px-2 text-sm"
+              />
+              <input
+                inputMode="decimal" placeholder="Lon" aria-label="Longitude, degrees east" value={lonText}
+                onChange={(e) => setLonText(e.target.value)}
+                className="t-num h-9 w-0 min-w-0 flex-1 rounded-sm border border-input bg-paper px-2 text-sm"
+              />
+              <Button
+                type="button" variant="outline" className="h-9 shrink-0 rounded-sm px-3"
+                onClick={() => {
+                  const lat = Number(latText), lon = Number(lonText);
+                  if (!latText.trim() || !lonText.trim() || !Number.isFinite(lat) || !Number.isFinite(lon)) {
+                    setError("Type the latitude and the longitude as numbers, for example 11.41 and 76.70.");
+                    return;
+                  }
+                  goTo(lat, lon);
+                }}
+              >
+                Go
+              </Button>
+            </div>
+          </div>
+        )}
+        <Pick
+          id="inc-site" label="Map sheet"
+          options={anywhere ? [{ id: "district", name: "Marked on the region map" }, ...meta.sites] : meta.sites}
+          value={anywhere ? "district" : q.site}
+          onChange={(site) => {
+            if (site === "district") return;
+            const v = { ...q, site, lat: null, lon: null, ignition_cell: null };
+            setLatText("");
+            setLonText("");
+            setQ(v);
+            void run(v, observed);
+          }}
+        />
         <p className="text-[13px] leading-snug text-ink-soft">
-          {q.ignition_cell ? "Fire marked on the map. Click again to move it." : "Click the map where the fire is. Until you do, an example fire is shown."}
+          {district
+            ? (anywhere || q.ignition_cell
+              ? "Fire marked. Click the large map to place it more exactly, or the region map to go somewhere else."
+              : "Click the region map, or type a position, to plan a fire anywhere. Until you do, an example fire is shown.")
+            : (q.ignition_cell ? "Fire marked on the map. Click again to move it." : "Click the map where the fire is. Until you do, an example fire is shown.")}
         </p>
       </fieldset>
 
@@ -323,7 +406,9 @@ export function IncidentView({ meta, active }: { meta: Meta; active: boolean }) 
         <Dial label="Ground crews" value={q.crews} min={0} max={8} text={String(q.crews)} onChange={(crews) => change({ crews })} />
         <Dial label="Helicopters" value={q.helis} min={0} max={3} text={String(q.helis)} onChange={(helis) => change({ helis })} />
         <Dial label="Set out after" value={q.dispatch_min} min={0} max={120} step={10} text={`${q.dispatch_min} min`} onChange={(dispatch_min) => change({ dispatch_min })} />
-        <Pick id="inc-station" label="Waiting at" options={meta.stations} value={q.station} onChange={(station) => change({ station })} />
+        {anywhere
+          ? <p className="text-[13px] leading-snug text-ink-soft">Units wait at the most built-up block on the sheet, or at its south edge where nothing is built.</p>
+          : <Pick id="inc-station" label="Waiting at" options={meta.stations} value={q.station} onChange={(station) => change({ station })} />}
       </fieldset>
 
       <Button type="submit" disabled={busy} className="h-10 rounded-sm text-[15px]">
@@ -337,7 +422,7 @@ export function IncidentView({ meta, active }: { meta: Meta; active: boolean }) 
       <aside className="xl:border-r xl:border-rule xl:pr-7 print:hidden">
         {wide ? form : (
           <details>
-            <summary className="t-label flex min-h-11 cursor-pointer items-center text-base">Weather and units</summary>
+            <summary className="t-label flex min-h-11 cursor-pointer items-center text-base">Place, weather and units</summary>
             <div className="mt-3 max-w-md">{form}</div>
           </details>
         )}
@@ -350,13 +435,16 @@ export function IncidentView({ meta, active }: { meta: Meta; active: boolean }) 
         ) : (
           <>
             <h2 className="t-title text-[clamp(1.1rem,1.5vw,1.4rem)]">
-              {result.scenario.site_name}: fire {result.scenario.reported_cell ? "reported" : "shown as an example"} {where}
+              {result.scenario.place_text
+                ? `Fire reported ${result.scenario.place_text}${where ? `, ${where}` : ""}`
+                : `${result.scenario.site_name}: fire ${result.scenario.reported_cell ? "reported" : "shown as an example"} ${where}`}
             </h2>
             <p className="mt-1.5 max-w-[78ch] text-sm text-ink-soft">
               {result.scenario.observed_weather
                 ? `Wind ${result.scenario.wind_speed[0].toFixed(1)} m/s from the ${compass(result.scenario.wind_from[0])}. Fuel ${result.scenario.dryness_text ?? ""}. Both assumed to hold.`
                 : `${result.scenario.condition_text}, on the recorded weather of ${result.scenario.weather_start.slice(6, 8)}.${result.scenario.weather_start.slice(4, 6)}.${result.scenario.weather_start.slice(0, 4)}.`}
               {" "}{result.scenario.crews} ground {result.scenario.crews === 1 ? "crew" : "crews"} and {result.scenario.helis} {result.scenario.helis === 1 ? "helicopter" : "helicopters"} set out after {result.scenario.dispatch_delay * result.scenario.dt_min} minutes.
+              {result.scenario.place_text && ` Weather record and dryness scale: ${result.scenario.weather_site_name}, ${result.scenario.weather_km.toFixed(0)} km away.`}
             </p>
 
             <div className={`mt-4 max-w-[min(100%,66vh)] ${busy ? "opacity-60" : ""}`}>

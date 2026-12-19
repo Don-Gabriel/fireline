@@ -26,7 +26,8 @@ from .landscape import Weather
 from .mincut import MinCutContainment
 from .policies import NearestFlame, NoIntervention
 from .realdata import COVER_NAMES, SITES, cover_summary, load_terrain
-from .scenarios import IGNITIONS, REAL_CONDITIONS, STATIONS, _site, make_real_scenario, site_stations, turn_wind
+from .scenarios import IGNITIONS, REAL_CONDITIONS, STATIONS, _site, default_station, make_real_scenario, site_stations, turn_wind
+from . import district
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web" / "out"
@@ -80,6 +81,26 @@ class RunRequest(BaseModel):
     wind_from: float | None = Field(None, ge=0, le=360)       # degrees the wind blows from
     dryness: str = "dry"                                      # used only with an observed wind
     dispatch_min: int = Field(60, ge=0, le=180)               # minutes before the units set out
+    # Anywhere in the region: with both set, the sheet is cut around this point and `site` is not used.
+    lat: float | None = Field(None, ge=-90, le=90)
+    lon: float | None = Field(None, ge=-180, le=180)
+
+
+def anywhere(q: "RunRequest") -> bool:
+    return q.lat is not None and q.lon is not None
+
+
+COMPASS = ("north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west")
+
+
+def place_text(lat: float, lon: float) -> tuple[str, dict | None]:
+    """Where a point is, in words a duty officer would use: distance and direction from the nearest named place."""
+    p = district.nearest_place(lat, lon)
+    if p is None:
+        return f"{lat:.4f}° N, {lon:.4f}° E", None
+    if p["km"] < 0.5:
+        return f"at {p['name']}", p
+    return f"{p['km']:.1f} km {COMPASS[int(round(p['bearing_deg'] / 45.0)) % 8]} of {p['name']}", p
 
 
 def _ints(a) -> list:
@@ -91,17 +112,33 @@ def build_scenario(q: RunRequest):
         raise HTTPException(422, "unknown site, condition, ignition or station")
     if q.dryness not in DRYNESS:
         raise HTTPException(422, "unknown dryness")
-    try:
-        sc = make_real_scenario(q.site, q.seed, q.condition, n_crews=q.crews, n_helis=q.helis, ignition=q.ignition,
-                                station=q.station, dispatch_delay=int(round(q.dispatch_min / 10)),
-                                ignition_cell=tuple(q.ignition_cell) if q.ignition_cell else None)
-    except ValueError:
-        raise HTTPException(422, "No fuel within 500 m of that point, or it is within 800 m of a station. "
-                                 "Mark the fire somewhere else.") from None
+    weather_site = q.site
+    if anywhere(q):
+        if not district.have():
+            raise HTTPException(404, "The region is not stored on this machine. Run scripts/fetch_district_data.py once.")
+        if not district.inside(q.lat, q.lon):
+            b = district.bounds()
+            raise HTTPException(422, f"That point is outside the region we hold: latitude {b['lat_min']:.2f} to {b['lat_max']:.2f}, "
+                                     f"longitude {b['lon_min']:.2f} to {b['lon_max']:.2f}.")
+        weather_site = district.nearest_site(q.lat, q.lon)
+        try:
+            sc = district.district_scenario(q.lat, q.lon, q.seed, q.condition, n_crews=q.crews, n_helis=q.helis,
+                                            dispatch_delay=int(round(q.dispatch_min / 10)),
+                                            ignition_cell=tuple(q.ignition_cell) if q.ignition_cell else None)
+        except ValueError:
+            raise HTTPException(422, "Nothing within 3 km of that point can carry a fire. Mark the fire somewhere else.") from None
+    else:
+        try:
+            sc = make_real_scenario(q.site, q.seed, q.condition, n_crews=q.crews, n_helis=q.helis, ignition=q.ignition,
+                                    station=q.station, dispatch_delay=int(round(q.dispatch_min / 10)),
+                                    ignition_cell=tuple(q.ignition_cell) if q.ignition_cell else None)
+        except ValueError:
+            raise HTTPException(422, "No fuel within 500 m of that point, or it is within 800 m of a station. "
+                                     "Mark the fire somewhere else.") from None
     events, weather, notes = list(sc.events), sc.weather, []
     if q.wind_speed is not None:                                           # the weather as observed, held constant
         n = len(weather.wind_speed)
-        weather = Weather.constant(n, q.wind_speed, q.wind_from or 0.0, dryness_shift(q.site, q.dryness))
+        weather = Weather.constant(n, q.wind_speed, q.wind_from or 0.0, dryness_shift(weather_site, q.dryness))
     for step, kind, payload in sc.events:                                  # surprises that are part of the condition
         if kind == "lose_unit":
             notes.append({"step": step, "kind": "unit", "text": f"Crew {payload + 1} is withdrawn"})
@@ -242,8 +279,21 @@ def _run_cached(payload: str) -> dict:
     sc, notes = build_scenario(q)
     g = sc.land.grid
     n = len(sc.weather.wind_speed)
-    out = {"scenario": {"name": sc.name, "site": q.site, "site_name": SITE_TEXT[q.site], "condition": q.condition,
-                        "condition_text": CONDITION_TEXT[q.condition], "weather_start": sc.name.split("-")[3],
+    where = {"site": q.site, "site_name": SITE_TEXT[q.site], "weather_start": sc.name.split("-")[3], "place_text": None,
+             "weather_site_name": SITE_TEXT[q.site], "weather_km": 0.0, "lat": None, "lon": None}
+    reported = list(q.ignition_cell) if q.ignition_cell else None
+    if anywhere(q):
+        text, _ = place_text(q.lat, q.lon)
+        sh = district.sheet(q.lat, q.lon)
+        ws = sh.weather_site
+        wr, wc = district.cell_of(SITES[ws]["lat"], SITES[ws]["lon"])
+        fr, fc = district.cell_of(q.lat, q.lon)
+        where = {"site": "district", "site_name": text[:1].upper() + text[1:], "weather_start": sc.name.rsplit("-", 1)[-1],
+                 "place_text": text, "weather_site_name": SITE_TEXT[ws], "weather_km": round(float(np.hypot(wr - fr, wc - fc)) / 10.0, 1),
+                 "lat": q.lat, "lon": q.lon}
+        reported = reported or [int(v) for v in sh.cell(q.lat, q.lon)]
+    out = {"scenario": {"name": sc.name, **where, "condition": q.condition,
+                        "condition_text": CONDITION_TEXT[q.condition],
                         "steps": sc.steps, "dt_min": g.dt_min, "cell_m": g.cell_m, "cell_ha": g.cell_ha,
                         "dispatch_delay": sc.dispatch_delay, "ignition": list(sc.ignitions[0]),
                         "station": list(sc.units[0][1]) if sc.units else None, "notes": notes,
@@ -253,7 +303,7 @@ def _run_cached(payload: str) -> dict:
                         "moisture_shift": [round(float(v), 4) for v in sc.weather.moisture_shift[:sc.steps + 1]],
                         "weather_len": n, "observed_weather": q.wind_speed is not None,
                         "dryness_text": DRYNESS[q.dryness][2] if q.wind_speed is not None else None,
-                        "reported_cell": list(q.ignition_cell) if q.ignition_cell else None},
+                        "reported_cell": reported},
            "forecast": forecast_block(sc),
            "runs": [run_strategy(sc, key) for key in STRATEGIES]}
     return out
@@ -274,6 +324,7 @@ def meta() -> dict:
             "strategies": [{"id": k, "name": v[0]} for k, v in STRATEGIES.items()],
             "cover_names": list(COVER_NAMES), "risk_map": risklink.have_risk_map(),
             "dryness": [{"id": k, "name": v[0]} for k, v in DRYNESS.items()], "copilot": copilot.configured(),
+            "district": district.have(),
             "copilot_model": copilot.MODEL,
             "defaults": RunRequest().model_dump()}
 
@@ -299,6 +350,73 @@ def site_layers(site: str) -> dict:
     if site not in SITES:
         raise HTTPException(404, "unknown site")
     return _site_layers(site)
+
+
+@lru_cache(maxsize=32)
+def _sheet_layers(r0: int, c0: int, lat: float, lon: float) -> dict:
+    sh = district.sheet(lat, lon)
+    land, d = sh.land, district.load()
+    cover = d["cover_pct"][:, sh.r0:sh.r0 + land.grid.rows, sh.c0:sh.c0 + land.grid.cols]
+    text, _ = place_text(*sh.latlon(land.grid.rows / 2 - 0.5, land.grid.cols / 2 - 0.5))
+    return {"site": "district", "name": text[:1].upper() + text[1:], "rows": land.grid.rows, "cols": land.grid.cols,
+            "elevation": _ints(np.round(land.elevation)), "cover": _ints(np.argmax(cover, axis=0)),
+            "density": [round(float(v), 2) for v in land.density.ravel()],
+            "built": [round(float(v) / 100.0, 2) for v in cover[4].ravel()], "burnable": _ints(land.burnable),
+            "water": _ints(~land.passable), "stations": {"built": list(default_station(land))},
+            "road": _ints(sh.road), "places": [{"name": p["name"], "kind": p["kind"], "row": p["row"], "col": p["col"]}
+                                               for p in sh.places if p["name"]],
+            "r0": sh.r0, "c0": sh.c0, "weather_site": sh.weather_site}
+
+
+@app.get("/api/sheet")
+def sheet_layers(lat: float, lon: float) -> dict:
+    """The working sheet around a point anywhere in the region, in the same form as /api/site."""
+    if not district.have():
+        raise HTTPException(404, "The region is not stored on this machine. Run scripts/fetch_district_data.py once.")
+    if not district.inside(lat, lon):
+        raise HTTPException(422, "That point is outside the region we hold.")
+    r0, c0 = district.sheet_origin(lat, lon)
+    return _sheet_layers(r0, c0, *district.latlon_of(r0 + 31.5, c0 + 31.5))
+
+
+OVERVIEW = 5            # district cells per overview cell: 500 m
+TOWN_SHORT = {"Udhagamandalam": "Ooty"}      # on the small map only: the name most people use, and it fits
+
+
+@lru_cache(maxsize=1)
+def _district() -> dict:
+    d = district.load()
+    rows, cols = district.shape()
+    k = OVERVIEW
+    R, C = rows // k, cols // k
+
+    def blocks(a):
+        return a[:R * k, :C * k].reshape(R, k, C, k)
+
+    cover = np.stack([blocks(layer.astype(float)).mean(axis=(1, 3)) for layer in d["cover_pct"]])
+    road = blocks(d["road"]).max(axis=(1, 3)) if "road" in d else np.zeros((R, C), int)
+    boxes = {}
+    for s in SITES:
+        r0, c0 = district.sheet_origin(SITES[s]["lat"], SITES[s]["lon"])
+        boxes[s] = {"name": SITE_TEXT[s], "row": r0 / k, "col": c0 / k, "size": 64 / k}
+    corner = {"nw": district.latlon_of(-0.5, -0.5), "ne": district.latlon_of(-0.5, cols - 0.5),
+              "sw": district.latlon_of(rows - 0.5, -0.5), "se": district.latlon_of(rows - 0.5, cols - 0.5)}
+    return {"rows": R, "cols": C, "cell_km": k / 10.0, "sheet_cells": 64 / k, "bounds": district.bounds(),
+            "corners": {name: [round(v, 6) for v in ll] for name, ll in corner.items()},
+            "elevation": _ints(np.round(blocks(d["elevation"].astype(float)).mean(axis=(1, 3)))),
+            "cover": _ints(np.argmax(cover, axis=0)), "built": [round(float(v) / 100.0, 2) for v in cover[4].ravel()],
+            "main_road": _ints(road == 3),
+            "towns": [{"name": TOWN_SHORT.get(p["name"], p["name"]), "row": p["row"] / k, "col": p["col"] / k}
+                      for p in d["places"] if p["kind"] in ("city", "town")],
+            "sites": boxes, "places": len(d["places"])}
+
+
+@app.get("/api/district")
+def district_overview() -> dict:
+    """The whole region at 500 m, for the map a fire is first marked on."""
+    if not district.have():
+        raise HTTPException(404, "The region is not stored on this machine. Run scripts/fetch_district_data.py once.")
+    return _district()
 
 
 @lru_cache(maxsize=None)

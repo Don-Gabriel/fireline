@@ -61,7 +61,7 @@ not work.
 - Units with speed, capacity and cooldown; a forecast solved as a shortest-path problem; an exact
   graph cut; paired experiments with bootstrap intervals; a data-quality pipeline with a
   fault-injection test; a local API and a web interface that run with no connection.
-- 107 automated tests. A 16-hour fire with the planner runs in 0.26 s.
+- 111 automated tests. A 16-hour fire with the planner runs in 0.26 s.
 - Where: [fireline/](../fireline), [tests/](../tests), plan sections 4, 5, 8 and 9.
 
 ### Research

@@ -1664,7 +1664,7 @@ double-rate runs have not been repeated with the new baselines.
   two mirrors were broken, so the answer came from the French community server.
 - The rectangle also covers parts of Wayanad and Nilambur (Kerala) and Bandipur (Karnataka).
 
-**What was built** (`fireline/district.py`, 10 tests; 107 pass in all). A sheet around any latitude and
+**What was built** (`fireline/district.py`, 10 tests; 107 passed in all at that time). A sheet around any latitude and
 longitude, moved inward at the edge; the roads, water and places on it; the nearest named place with
 distance and bearing; a fire scenario at the point under recorded weather.
 
@@ -1680,6 +1680,43 @@ distance and bearing; a fire scenario at the point under recorded weather.
 
 **Limits.** Weather for four places only. Roads are stored and not yet used for movement. OpenStreetMap
 is volunteer-drawn; forest tracks and hamlets will be missing in places.
+
+## 15o. The region map on the duty desk (20 Dec, 03:45)
+
+**Why.** Section 15n made a fire anywhere possible from Python. A duty officer does not write Python.
+
+**What was built.**
+
+- `GET /api/district`: the region at 500 m (158 × 144 cells): relief, land cover, built-up ground,
+  main roads, the 8 towns, the four original sheets, and the latitude and longitude of its corners.
+- `GET /api/sheet?lat=&lon=`: the working sheet around a point, in the same form as a named site, plus
+  road class and the named places on it.
+- `POST /api/run` takes an optional `lat` and `lon`. With both, the sheet is cut around the point and
+  the fire starts there (or at a cell then clicked on that sheet). The answer says where the fire is
+  in words, from the nearest named place: "3.0 km south-east of Gudalur".
+- On the desk: a small map of the region with the sheet in use outlined, two boxes for a typed
+  position, and the four named sheets kept as shortcuts. The large map draws roads (main firm, minor
+  light, tracks dashed) and place names.
+
+**Checked.** In a browser at 1440, 768 and 390 px: click on the region map, typed position, a point
+outside the region (refused with the limits stated), no console errors, no sideways scroll. 4 new API
+tests; 111 pass in all.
+
+**A mistake found by looking.** Roads were first stored as every cell a road touches. Drawn, they
+looked like circuit-board traces two cells thick. They are now stored as a chain one cell wide
+(9,852 main, 50,391 minor, 6,517 track cells; 11.7 % of cells have a road). Road lengths in km are
+unchanged, since they are measured from the lines and not the cells. Water bodies now take the cells
+whose centre they cover (3,507 cells) instead of every cell they touch.
+
+**Limits, stated on the screen where they bite.**
+
+- Weather and the dryness scale come from the nearest of four places, up to about 40 km away. The
+  desk prints which place and how far.
+- Units wait at the most built-up block of the sheet. A real station list is package D.
+- The fire-risk map and recorded fires are drawn only on the four original sheets.
+- The corners of the region are joined by straight lines to turn a click into latitude and
+  longitude. NOT MEASURED against the exact projection; over 79 km the error should be a few metres,
+  and the point is then snapped to a 100 m cell.
 
 ## 15a. Status at the first draft (about 17:15)
 

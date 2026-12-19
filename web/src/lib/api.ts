@@ -13,6 +13,8 @@ export type Meta = {
   dryness: Option[];
   copilot: boolean;
   copilot_model: string;
+  /** The whole region is stored, so a fire can be marked anywhere in it. */
+  district: boolean;
   defaults: RunRequest;
 };
 
@@ -35,6 +37,9 @@ export type RunRequest = {
   wind_from: number | null;
   dryness: string;
   dispatch_min: number;
+  /** Anywhere in the region: with both set, the sheet is cut around this point and `site` is not used. */
+  lat: number | null;
+  lon: number | null;
 };
 
 export type SiteLayers = {
@@ -51,6 +56,30 @@ export type SiteLayers = {
   stations: Record<string, [number, number]>;
   risk_per_1000_days?: number[];
   recorded_fires?: [number, number, string][];
+  /** Sheets cut from the region store also carry roads (0 none, 1 track, 2 minor, 3 main) and named places. */
+  road?: number[];
+  places?: { name: string; kind: string; row: number; col: number }[];
+  r0?: number;
+  c0?: number;
+  weather_site?: string;
+};
+
+/** The whole region at 500 m, for the map a fire is first marked on. */
+export type District = {
+  rows: number;
+  cols: number;
+  cell_km: number;
+  /** Side of a working sheet, in overview cells. */
+  sheet_cells: number;
+  bounds: { lat_min: number; lat_max: number; lon_min: number; lon_max: number };
+  corners: Record<"nw" | "ne" | "sw" | "se", [number, number]>;
+  elevation: number[];
+  cover: number[];
+  built: number[];
+  main_road: number[];
+  towns: { name: string; row: number; col: number }[];
+  sites: Record<string, { name: string; row: number; col: number; size: number }>;
+  places: number;
 };
 
 export type Metrics = {
@@ -160,6 +189,12 @@ export type Scenario = {
   observed_weather: boolean;
   dryness_text: string | null;
   reported_cell: [number, number] | null;
+  /** For a fire marked on the region map: where it is in words, and whose weather record is used. */
+  place_text: string | null;
+  weather_site_name: string;
+  weather_km: number;
+  lat: number | null;
+  lon: number | null;
 };
 
 export type RunResult = { scenario: Scenario; forecast: Forecast; runs: Run[] };
@@ -202,6 +237,8 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 export const getMeta = () => call<Meta>("/api/meta");
 export const getSite = (site: string) => call<SiteLayers>(`/api/site/${site}`);
 export const getRegion = () => call<Region>("/api/region");
+export const getDistrict = () => call<District>("/api/district");
+export const getSheet = (lat: number, lon: number) => call<SiteLayers>(`/api/sheet?lat=${lat}&lon=${lon}`);
 export const getEvidence = () => call<Evidence>("/api/evidence");
 export const postRun = (q: RunRequest) =>
   call<RunResult>("/api/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(q) });

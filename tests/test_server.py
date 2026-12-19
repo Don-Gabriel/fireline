@@ -136,3 +136,69 @@ def test_copilot_never_passes_an_unchecked_answer(monkeypatch):
     off = client.post("/api/copilot", json={"prompt": prompt}).json()
     assert off["ok"] is False and "TimeoutError" in off["reason"]
     assert client.post("/api/copilot", json={"prompt": prompt, "language": "xx"}).json()["ok"] is False
+
+
+# ---- a fire anywhere in the region -------------------------------------------------------------------------
+from fireline import district  # noqa: E402
+
+region = pytest.mark.skipif(not district.have(), reason="district store not fetched (scripts/fetch_district_data.py)")
+GUDALUR = {"lat": 11.4762, "lon": 76.5052}
+
+
+@region
+def test_the_region_overview_is_what_the_locator_draws():
+    d = client.get("/api/district").json()
+    n = d["rows"] * d["cols"]
+    assert client.get("/api/meta").json()["district"] is True
+    assert all(len(d[k]) == n for k in ("elevation", "cover", "built", "main_road"))
+    assert d["cell_km"] == 0.5 and d["sheet_cells"] == 12.8 and set(d["sites"]) == set(SITES)
+    names = {t["name"] for t in d["towns"]}
+    assert {"Ooty", "Coonoor", "Gudalur", "Kotagiri"} <= names
+    for t in d["towns"]:
+        assert 0 <= t["row"] < d["rows"] and 0 <= t["col"] < d["cols"]
+    # The corners bracket the bounds, north at the top and west at the left.
+    c, b = d["corners"], d["bounds"]
+    assert c["nw"][0] > c["sw"][0] and c["ne"][1] > c["nw"][1]
+    assert abs(max(c["nw"][0], c["ne"][0]) - b["lat_max"]) < 0.01 and abs(min(c["nw"][1], c["sw"][1]) - b["lon_min"]) < 0.01
+
+
+@region
+def test_a_sheet_anywhere_has_the_same_form_as_a_named_site_plus_roads_and_places():
+    s = client.get("/api/sheet", params=GUDALUR).json()
+    site = client.get("/api/site/ooty").json()
+    for k in ("rows", "cols", "elevation", "cover", "density", "built", "burnable", "water", "stations"):
+        assert k in s and (not isinstance(site[k], list) or len(s[k]) == len(site[k])), k
+    assert s["site"] == "district" and len(s["road"]) == 4096 and set(s["road"]) <= {0, 1, 2, 3} and any(s["road"])
+    assert any(p["name"] == "Gudalur" for p in s["places"])
+    assert all(0 <= p["row"] < 64 and 0 <= p["col"] < 64 for p in s["places"])
+    assert s["weather_site"] in SITES and 0 <= s["r0"] <= 790 - 64 and 0 <= s["c0"] <= 720 - 64
+    # Two points on the same sheet give the same sheet.
+    again = client.get("/api/sheet", params={"lat": GUDALUR["lat"] + 0.0002, "lon": GUDALUR["lon"]}).json()
+    assert (again["r0"], again["c0"]) == (s["r0"], s["c0"]) and again["elevation"] == s["elevation"]
+    assert client.get("/api/sheet", params={"lat": 12.5, "lon": 76.5}).status_code == 422
+
+
+@region
+def test_a_fire_marked_anywhere_is_planned_and_described_by_the_nearest_place():
+    d = client.post("/api/run", json={**INCIDENT, **GUDALUR}).json()
+    sc = d["scenario"]
+    assert sc["site"] == "district" and "Gudalur" in sc["place_text"] and " km " in sc["place_text"]
+    assert sc["weather_site_name"] in ("Masinagudi", "Ooty", "Coonoor", "Mukurthi") and sc["weather_km"] > 0
+    assert len(sc["weather_start"]) == 10 and sc["weather_start"].isdigit()
+    r, c = sc["ignition"]
+    assert max(abs(r - sc["reported_cell"][0]), abs(c - sc["reported_cell"][1])) <= 30
+    assert [x["key"] for x in d["runs"]] == ["none", "nearest", "mincut"]
+    assert all(x["burn_step"][r * 64 + c] == 0 for x in d["runs"])
+    assert d["runs"][2]["order"]["text"]
+    # The same request gives the same answer, and a cell clicked on that sheet moves the fire there.
+    assert client.post("/api/run", json={**INCIDENT, **GUDALUR}).json()["runs"][2]["burned_ha"] == d["runs"][2]["burned_ha"]
+    moved = client.post("/api/run", json={**INCIDENT, **GUDALUR, "ignition_cell": [20, 40]}).json()["scenario"]
+    assert moved["reported_cell"] == [20, 40] and max(abs(moved["ignition"][0] - 20), abs(moved["ignition"][1] - 40)) <= 30
+
+
+@region
+def test_a_point_outside_the_region_is_refused_in_plain_words():
+    bad = client.post("/api/run", json={**INCIDENT, "lat": 12.5, "lon": 76.5})
+    assert bad.status_code == 422 and "outside the region" in bad.json()["detail"] and "latitude" in bad.json()["detail"]
+    # Only one of the two given: the named sheet is used, as before.
+    assert client.post("/api/run", json={**INCIDENT, "lat": 11.5}).json()["scenario"]["site"] == INCIDENT.get("site", "masinagudi")

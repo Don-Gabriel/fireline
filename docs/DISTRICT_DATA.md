@@ -1,6 +1,6 @@
 # The district at 100 m: what was fetched and what the checks found
 
-Written by `scripts/fetch_district_data.py` on 2026-12-20 03:29 +0530. Nothing here is typed by hand.
+Written by `scripts/fetch_district_data.py` on 2026-12-20 03:39 +0530. Nothing here is typed by hand.
 
 ## What it is
 
@@ -60,15 +60,15 @@ Land cover over the whole district:
 
 18,003 road and path segments read; 47 were of a kind we do not use (construction, proposed, platforms and the like).
 
-| Road class | Length, km | Cells it touches |
+| Road class | Length, km | Cells it crosses |
 |---|---|---|
-| main road | 1,146 | 11,147 |
-| minor road | 6,863 | 55,308 |
-| track or path | 818 | 7,410 |
+| main road | 1,146 | 9,852 |
+| minor road | 6,863 | 50,391 |
+| track or path | 818 | 6,517 |
 
-13.0 % of cells have a road or path of some kind.
+11.7 % of cells have a road or path of some kind.
 
-Water: land cover marks 2,447 cells as mostly water; OpenStreetMap water bodies touch 7,139; 2,276 are in both. OpenStreetMap counts a cell if a water body touches it at all, so it marks more. Streams and rivers touch 17,208 cells.
+Water: land cover marks 2,447 cells as mostly water; OpenStreetMap water bodies cover 3,507; 2,199 are in both. The two sources were made independently, five years apart. Streams and rivers cross 14,479 cells.
 
 Named places: 8 town, 386 village, 61 hamlet, 4 suburb, 5 locality. 21 have no name in the data. Towns that sit on built-up ground in the land-cover layer (a cross-check between two independent sources): 8 of 8.
 

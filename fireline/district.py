@@ -177,10 +177,11 @@ def random_points(n: int, seed: int = 0) -> list[tuple[float, float]]:
 
 
 def district_scenario(lat: float, lon: float, seed: int = 0, condition: str = "dry_day", n_crews: int = 4, n_helis: int = 1,
-                      steps: int = 96, dispatch_delay: int = 6, spotting: bool = True) -> Scenario:
+                      steps: int = 96, dispatch_delay: int = 6, spotting: bool = True, ignition_cell=None) -> Scenario:
     """A fire at a point anywhere in the district, under a recorded stretch of dry-season weather.
 
-    The fire starts in the cell under the point, or in the nearest cell where a fire can take hold. Weather
+    The sheet is cut around the point. The fire starts in the cell under the point (or under `ignition_cell`,
+    a cell of that sheet, when the fire has been marked more exactly), or in the nearest cell where a fire can take hold. Weather
     and the choice of day follow make_real_scenario for the nearest place we hold weather for; so do the
     conditions (dry_day, worst_days, two_fires, wind_turn, crew_lost) and the rule for where units wait.
     """
@@ -198,7 +199,7 @@ def district_scenario(lat: float, lon: float, seed: int = 0, condition: str = "d
     if not ok.any():
         raise ValueError(f"nothing on the sheet around ({lat:.4f}, {lon:.4f}) can carry a fire")
     cells = np.argwhere(ok)
-    r, c = sh.cell(lat, lon)
+    r, c = ignition_cell if ignition_cell is not None else sh.cell(lat, lon)
     first = tuple(int(v) for v in cells[int(np.argmin(np.hypot(cells[:, 0] - r, cells[:, 1] - c)))])
     events = []
     if condition == "two_fires":

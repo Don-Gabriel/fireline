@@ -258,7 +258,11 @@ prove ours was not tuned on it.
   rounds differently in one piece than in four, so they keep their own files and no earlier number
   moves. And weather is still held for four places only; a fire elsewhere uses the nearest. Report:
   [DISTRICT_DATA.md](DISTRICT_DATA.md). Roads are stored but units do not yet move faster on them (H4).
-  Still to do: B4, the map in the interface.
+- **B4 is done (20 Dec, 03:45).** The duty desk has a map of the whole region. Click it, or type a
+  latitude and longitude, and the sheet is cut around that point, the fire is placed there and the
+  order comes back naming the place ("3.0 km south-east of Gudalur"). The sheet now shows roads and
+  place names. Checked in a browser at 1440, 768 and 390 px with no console errors; 4 new API tests.
+  Package B is complete.
 - **B1.** Fetch elevation and land cover at 100 m for the whole 79 × 72 km region once and store them
   in `data/real/district_100m.npz`. (A download: decision D1.)
 - **B2.** `fireline/district.py`: given any point, cut the 64 × 64 sheet around it, with weather from
@@ -441,7 +445,7 @@ have the result waiting.
 | 02:30 | 2 | A2 | Mock data set and one-command test run |
 | 03:30 | 3 ▶ | B1, B3 | Whole-district terrain, roads, villages fetched (needs D1) |
 | *sleep* | | | |
-| 10:00 | 4 | B2, B4 | Plan a fire anywhere in the district |
+| 03:45 | 4 ✓ | B2, B4 | Plan a fire anywhere in the district (done early) |
 | 11:30 | 5 | C | Live forecast and detections with offline fallback |
 | 13:30 | 6 | D1–D3 | Incident store, updates, re-plan, unit roster |
 | 15:30 | 7 | D4 | Duty-desk incident screen |

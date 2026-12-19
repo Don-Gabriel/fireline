@@ -185,9 +185,10 @@ def rasterise_osm(osm: dict) -> tuple[dict, list, dict]:
                 stats["water_areas"] += len(polys)
 
     def burn(shapes, dtype="uint8"):
+        # Lines become a chain of cells one cell wide; an area takes the cells whose centre lies in it.
         if not shapes:
             return np.zeros((rows, cols), dtype=dtype)
-        return features.rasterize(shapes, out_shape=(rows, cols), transform=transform, fill=0, all_touched=True, dtype=dtype)
+        return features.rasterize(shapes, out_shape=(rows, cols), transform=transform, fill=0, all_touched=False, dtype=dtype)
 
     road = burn([(mapping(g), k) for g, k in sorted(roads, key=lambda t: t[1])])        # the higher class is burned last
     stream = burn([(mapping(g), 1) for g in streams]).astype(bool)
@@ -286,13 +287,13 @@ def write_report(reports: list, facts: dict, meta: dict) -> None:
         md += ["", "## Roads, water and places", "",
                f"{o['highway_ways']:,} road and path segments read; {o['highway_ways_of_a_kind_we_ignore']:,} were of a kind we do not use "
                "(construction, proposed, platforms and the like).", "",
-               "| Road class | Length, km | Cells it touches |", "|---|---|---|"]
+               "| Road class | Length, km | Cells it crosses |", "|---|---|---|"]
         md += [f"| {name} | {o['road_km'][name]:,.0f} | {facts['road_cells'][name]:,} |" for name in ("main road", "minor road", "track or path")]
         w = facts["water_cells"]
         md += ["", f"{facts['cells_with_any_road_pct']:.1f} % of cells have a road or path of some kind.", "",
-               f"Water: land cover marks {w['land cover says water']:,} cells as mostly water; OpenStreetMap water bodies touch "
-               f"{w['OpenStreetMap says water']:,}; {w['both']:,} are in both. OpenStreetMap counts a cell if a water body touches it at "
-               f"all, so it marks more. Streams and rivers touch {facts['stream_cells']:,} cells.", "",
+               f"Water: land cover marks {w['land cover says water']:,} cells as mostly water; OpenStreetMap water bodies cover "
+               f"{w['OpenStreetMap says water']:,}; {w['both']:,} are in both. The two sources were made independently, five years "
+               f"apart. Streams and rivers cross {facts['stream_cells']:,} cells.", "",
                "Named places: " + ", ".join(f"{v} {k}" for k, v in facts["places"].items()) +
                f". {facts['places_without_a_name']} have no name in the data. Towns that sit on built-up ground in the land-cover "
                f"layer (a cross-check between two independent sources): {facts['towns_on_built_up_ground']}.", ""]
