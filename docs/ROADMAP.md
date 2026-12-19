@@ -1,0 +1,589 @@
+# FIRELINE — plan to the deadline
+
+Team **Volente Dynamics**, team ID **OTY167**. Ooty Hacks 2026, Mission 01: The Fireline.
+
+Written Sunday 20 December 2026, 01:40 IST. **Deadline: Tuesday 22 December 2026, 23:59 IST**
+(70 hours from the time of writing). This file is the plan for everything between now and then. The
+research and the measured results so far stay in [FIRELINE_PLAN.md](FIRELINE_PLAN.md).
+
+Words used below: **FACT** = read from the problem statement, your notes or a measurement.
+**INFERENCE** = my reading of what follows. **TO FIND OUT** = nobody on the team knows yet.
+
+---
+
+## 0. The short version
+
+**Where we are.** A working prototype: fire simulator, risk model, containment planner, an offline
+interface, a check against 393 real fires, 67 tests, a 16-slide deck. It answers the problem statement.
+It is not yet something a forest officer could use on a real fire, for five reasons:
+
+1. It only knows four 6.4 km map sheets. A real fire can start anywhere in the district.
+2. It only knows recorded weather. A real user needs today's and tomorrow's.
+3. A plan is made once and forgotten. A real incident runs for hours, the situation changes, and
+   somebody has to be able to say afterwards what was ordered and when.
+4. The crew in the field cannot see the order. It lives on one laptop screen.
+5. Nobody but us can start it. It needs a Python environment and a command line.
+
+**Where we will be on Tuesday night.** A system a duty officer can install with one command, open in a
+browser, and run through a whole fire: morning risk bulletin, fire reported, plan issued, order on the
+crew leader's phone in English or Tamil, situation updated from the field, plan revised, incident
+closed with a report. Tested on the organisers' data without ever having been trained on it, with a
+written record that proves it.
+
+**How it ends.** Section 9 is a checklist of 24 items. When they are ticked, the work is finished and
+nothing new gets started. Feature freeze is Tuesday 12:00, code freeze Tuesday 16:00, submission by
+Tuesday 20:00. The last four hours are a buffer for the venue's internet, not for building.
+
+**Your part** is in section 10: seven things only you can do, and six decisions I need from you.
+
+---
+
+## 1. The facts we are planning around
+
+| Fact | Source |
+|---|---|
+| Deadline moved to Tuesday 22 Dec, 23:59, because of internet problems at the venue | you, 20 Dec 01:30 |
+| The organisers' dataset has not been released | you, 20 Dec 01:30 |
+| **The organisers' dataset is for testing only. It must not be used for training.** | you, 20 Dec 01:30 |
+| Grid 64 × 64, 100 m cells, 10-minute step; limited units with movement, capacity, cooldown | problem statement |
+| "Mandatory utilisation of core simulation datasets" | problem statement |
+| "Core simulation must function without continuous internet connectivity" | problem statement |
+| Software only | problem statement |
+| Round 1 is judged through a portal from the git repository and research data; top 40 advance | your kickoff notes |
+| Round 1 looks at: the AI/ML model, innovation, technical complexity, research, relevance to the problem, dataset collected, impact | your kickoff notes |
+| The 12th-hour task is a side quest "our ideation should be able to solve" | your kickoff notes |
+| Adaption credits must be used, and there is a prize for the best use | your kickoff notes |
+| Built during the event; public data, pretrained models and AI tools allowed if disclosed | event rules |
+
+**TO FIND OUT** (section 10 asks you to ask the organisers):
+
+- When Round 1 closes now, and whether it is still judged from the repository alone.
+- When and how the dataset arrives, and in what format.
+- What "not for training" covers. My working rule is the strict one: no parameter of any model, of the
+  simulator or of the planner is fitted, tuned or selected using it (section 4, package A).
+- Whether the side quest still happens, and when.
+- How the final is judged: live demo, slides, video, questions? In person or online? How long?
+- Whether a hosted link or a video may be submitted with the repository.
+
+---
+
+## 2. What the judges will expect
+
+### 2.1 Written down: the problem statement
+
+Seven technical requirements, eight evaluation parameters, five deliverables. Where each stands today,
+what is missing, and which work package (section 4) closes it.
+
+| What the statement asks | Today | Gap | Package |
+|---|---|---|---|
+| **Data preprocessing**: missing values, duplicates, inconsistent measurements, mixed formats, feature engineering, joining in space and time | Pipeline with a report and a fault-injection test, on our own sources | Never run on *their* files. Unknown formats. No rehearsal | A |
+| **Predictive intelligence**: ignition probability, propagation patterns, vulnerable regions, under changing conditions | Risk model, AUC 0.869 on held-out years | Works on past days only; probabilities not checked for calibration; "propagation patterns" is answered by the simulator, not by a model | F, G |
+| **Physics-based simulation**: elevation, slope, vegetation density, moisture, wind, weather | All six in the model. Checked against 393 real fires: right scale, year-to-year differences unexplained | Spread rate not fitted; planner ignores that uncertainty | G |
+| **Multi-agent coordination**: several units, movement limits, capacity, cooldown | Crews and a helicopter with all three; each unit gets its own job | One speed everywhere (no roads); no unit safety margin shown; coordination not measured on its own | H |
+| **Resource optimisation**: prioritise high-risk regions, allocate limited resources | Exact minimum cut under a race condition | Compared with one simple baseline only. "High-risk regions" enters only through values at risk | H |
+| **Interactive visualisation**: fire progression, risk zones, unit movements, containment operations | Four views, all interactive | Unit movement is shown in the comparison view, not in the duty-desk view; no live incident | D, E |
+| **Performance evaluation**: baseline against optimised under identical starting conditions | Paired runs with intervals on four measures | Must be re-run on their data, and against stronger baselines | A, H, I |
+
+| Evaluation parameter | What I expect a judge to check (INFERENCE) | Package |
+|---|---|---|
+| Data quality and preprocessing effectiveness | A report of what was wrong in *their* data and what we did, with counts | A |
+| Predictive model performance and validation | Honest held-out numbers, a comparison with simple rules, calibration, a test on their data | A, F |
+| Accuracy and consistency of simulation logic | Tests that prove direction and conservation; a comparison with something real; the same input giving the same output | G, I |
+| Resource allocation and coordination efficiency | Area saved per action, idle time, units not sent to the same place | H, I |
+| Total burned area and containment time | The headline table, on their scenarios | A, I |
+| Resource consumption and unit travel distance | Actions and kilometres, on their scenarios | A, I |
+| Adaptability to changing environmental conditions | Wind change, lost crew, second fire, and a spread rate that is wrong | G, I |
+| Functional implementation and technical understanding | It runs in front of them, and whoever presents can explain any line | K, M |
+
+| Deliverable | Today | Package |
+|---|---|---|
+| Functional simulation and decision-support platform | Yes, as a prototype | B, C, D, E |
+| Reproducible preprocessing and modelling pipeline | Scripts exist; no single command; no clean-machine test | K |
+| Interactive simulation and resource-management interface | Simulation yes; resource *management* (who is where, what is free) no | D |
+| Quantitative comparison of baseline and optimised | Yes | I |
+| Source code and documentation of methods, assumptions, limitations | Research log yes; no user manual, no model cards | L |
+
+### 2.2 Not written down (INFERENCE, from how such events are judged)
+
+| Expectation | Why it matters | Package |
+|---|---|---|
+| It works the first time a judge touches it | One crash loses more than any feature gains | K, N |
+| A judge can try it without installing anything | Round 1 is judged remotely, one repository after another | K (hosted link), M (video) |
+| The test on the organisers' data is believable | Everyone will claim a good score. Few can prove they did not tune on it | A |
+| The team understands its own system | "Technical understanding" is a scored parameter | M (question bank), L |
+| The numbers are honest | A result with its interval and its limits beats a bigger number without them | all |
+| It could really be used | "Impact" is scored in Round 1 | B, C, D, E |
+| The sponsor's product is used for something that matters | There is a separate prize | J |
+| The AI tools used are disclosed | It is a rule | L |
+
+---
+
+## 3. The system we are building
+
+### 3.1 Who uses it
+
+| Person | Where | What they need | What they have |
+|---|---|---|---|
+| **Duty officer** in a range or division control room | Desk, laptop, patchy internet | Know where fire is likely today. When one is reported: where will it go, what do I send, what do I tell them | A laptop. No Python |
+| **Crew leader** in the field | Forest road, phone, often no signal | My task: where, which direction, how far, when, and when to pull back. In Tamil | A phone |
+| **Fire planner** before the season | Office | Which blocks burn, where to keep units, which lines to clear in advance | Time |
+| **Judge** | Portal, two minutes | See it work. See that the numbers are real | A browser |
+
+### 3.2 A fire, start to finish (this is the demo, and the acceptance test)
+
+1. **06:00, bulletin.** The officer opens Fireline. Today's and tomorrow's risk map is drawn from the
+   weather forecast, with the ten riskiest blocks listed. If there is no internet it says so and uses
+   the last forecast it fetched, with its age shown.
+2. **13:10, fire reported.** A satellite detection appears on the map (or the officer clicks where a
+   caller says the smoke is, or types coordinates). They press "Open incident".
+3. **13:11, forecast.** The map shows where the fire will be in 1, 2, 4 and 8 hours if nobody acts,
+   and what it reaches: villages, roads, plantations.
+4. **13:12, plan.** The officer confirms which units are free and where they are. Fireline returns the
+   order: which unit builds which stretch of line, from where, starting when, and how long the line
+   holds if the fire moves twice as fast as expected.
+5. **13:13, order sent.** The officer prints the order, or shows a QR code. The crew leader's phone
+   opens their own task in Tamil, with a map, and keeps it when the signal drops.
+6. **14:30, update.** The crew radios that the wind has turned and one crew is delayed. The officer
+   enters it. Fireline re-plans from the situation as it now is and shows what changed.
+7. **17:00, contained.** The officer closes the incident. Fireline writes the report: timeline, orders
+   issued, area burned against what was forecast, what the units did.
+8. **Next season.** The planner reviews last year's incidents and the risk map to place units.
+
+### 3.3 How it is put together
+
+```
+                         ┌──────────────── works with no internet ────────────────┐
+ internet, when there    │                                                        │
+ ┌──────────────────┐    │  ┌───────────┐   ┌────────────┐   ┌─────────────────┐  │
+ │ weather forecast │───▶│  │  inputs   │──▶│ data-quality│──▶│  district store │  │
+ │ satellite fires  │    │  │  cache    │   │  checks     │   │ terrain, fuel,  │  │
+ └──────────────────┘    │  └───────────┘   └────────────┘   │ roads, villages │  │
+                         │        ▲ manual entry always works └────────┬────────┘  │
+                         │        │                                    │           │
+                         │  ┌─────┴──────┐  ┌──────────┐  ┌────────────▼────────┐  │
+                         │  │ risk model │  │ forecast │  │   fire simulator    │  │
+                         │  │ (bulletin) │  │ of spread│◀─│ 64 × 64, 100 m, 10' │  │
+                         │  └─────┬──────┘  └────┬─────┘  └────────────┬────────┘  │
+                         │        │              │                     │           │
+                         │        ▼              ▼                     ▼           │
+                         │  ┌──────────────────────────────────────────────────┐   │
+                         │  │ containment planner: minimum cut, re-solved on   │   │
+                         │  │ every update; unit assignment; safety margin     │   │
+                         │  └───────────────────────┬──────────────────────────┘   │
+                         │                          ▼                              │
+                         │  ┌──────────────────────────────────────────────────┐   │
+                         │  │ incident store (SQLite): incidents, updates,     │   │
+                         │  │ orders, unit status, log. Nothing is overwritten │   │
+                         │  └───────────────────────┬──────────────────────────┘   │
+                         │                          ▼                              │
+                         │   local API (FastAPI) ──▶ web interface                 │
+                         │      │                    ├ duty desk (laptop)          │
+                         │      │                    ├ field order (phone, Tamil)  │
+                         │      │                    └ reports, risk, evidence     │
+                         └──────┼──────────────────────────────────────────────────┘
+                                ▼ optional, online
+                         hosted language model: rewrites the briefing, number-checked
+```
+
+Design rules, with the trade-off each one accepts:
+
+| Rule | Why | What we give up |
+|---|---|---|
+| **Offline first.** Every screen works with no connection; online sources only refresh a cache | The problem statement requires it, and so does a forest road | Map background is our own terrain drawing, not a web map |
+| **One process, one file database.** FastAPI and SQLite on the officer's laptop | One command to install; nothing to administer | One control room at a time. No multi-site synchronisation |
+| **Nothing is overwritten.** Every update and every order is a new row with a time | A fire order may have to be justified afterwards | The database grows; fine at this scale |
+| **The planner never trusts one number.** It plans at the expected spread rate and reports whether the line holds at double | Our own check showed the rate is uncertain by about a factor of two | Sometimes a longer line than the cheapest one |
+| **The language model decides nothing.** It rewrites text; a check drops any answer with a number that is not in the state | It must still work with no connection, and it must not invent | The briefing falls back to a plain template |
+| **The 64 × 64 grid stays.** A fire anywhere is handled by cutting a 6.4 km sheet around it | The problem statement fixes the grid | A fire that outgrows the sheet needs a second sheet; we flag it instead of handling it |
+
+What I would revisit if this went past a hackathon: several control rooms sharing one incident (needs
+a server and accounts), real unit tracking by GPS, a calibrated fuel map from field surveys, and
+official alert feeds wired in directly.
+
+---
+
+## 4. Work packages
+
+Each package says what is built, how we will know it works, and how big it is. Size is in **sessions**:
+one session is one go-ahead from you and about an hour of my work. Sizes are estimates.
+
+Priority: **Must** = without it the system is not real or the entry is not safe.
+**Should** = raises the score; first to be cut if time runs short. **Stretch** = only if everything
+else is done.
+
+### A. The organisers' data: test only, and provably so — Must, 3 sessions
+
+This is the single most valuable package. Everyone will report a score on that data. We will be able to
+prove ours was not tuned on it.
+
+- **A1. Freeze before it arrives (now).** Write `docs/TEST_PROTOCOL.md`: what will be measured, with
+  which fixed models and parameters, and what counts as a pass. Record the SHA-256 of every model file
+  and every tuned parameter in `data/model/FROZEN.json`. Commit and tag `frozen-before-organisers-data`
+  and push. The tag's time on GitHub is the proof.
+- **A2. Rehearse on a fake.** `scripts/make_mock_organisers_data.py` builds a stand-in dataset in
+  several formats (CSV, JSON, GeoTIFF, NumPy) with planted faults: missing values, duplicates, mixed
+  units, shifted timestamps, a transposed grid. `scripts/evaluate_on_organisers.py` must take it from
+  raw files to a finished report with one command. We time it.
+- **A3. The real run (when it arrives; this interrupts whatever else is going on).**
+  1. Copy the files to `data/organisers/` unchanged and record their hashes.
+  2. Run the data-quality pipeline. The report lists every fault found and every repair, with counts.
+  3. Map their fields to ours in one small file, `data/organisers/mapping.yaml`. This is the only thing
+     written after seeing the data, and it holds names and units, never model values.
+  4. Run the frozen risk model, the frozen simulator and the frozen planner. Report every measure.
+  5. Write `docs/ORGANISERS_TEST.md` with the numbers as they come out, good or bad.
+- **A4. The rule for afterwards.** If their data shows something is wrong and we fix it, the report
+  keeps both numbers: "as frozen" and "after the fix", with the fix described. We never show only the
+  second.
+- **Why cleaning is not training:** repairs follow rules written before the data arrived. Where a
+  repair needs a value from the file itself (a column median, say), the report says so.
+- **Done when:** the tag is on GitHub; the mock run finishes in one command; after the real data, the
+  report exists and matches a second run exactly.
+
+### B. The whole district, not four sheets — Must, 2 sessions
+
+- **B1.** Fetch elevation and land cover at 100 m for the whole 79 × 72 km region once and store them
+  in `data/real/district_100m.npz`. (A download: decision D1.)
+- **B2.** `fireline/district.py`: given any point, cut the 64 × 64 sheet around it, with weather from
+  the nearest grid point.
+- **B3.** Roads, villages and water from OpenStreetMap, rasterised onto the same grid: roads for crew
+  speed, villages for what is at risk, water for where a helicopter refills. (Part of D1.)
+- **B4.** The interface gets a district map: click anywhere, or type latitude and longitude.
+- **Done when:** a fire can be planned at 20 random points in the district with no error; the four
+  original sheets give the same answers as before (a test compares them); terrain where we already had
+  it matches the new store exactly.
+
+### C. Today's weather and today's fires — Must, 2 sessions
+
+- **C1. Forecast.** `fireline/live.py` fetches the hourly forecast for the district (Open-Meteo, no
+  key) for the next three days, checks it, and caches it. With no connection it uses the last cache
+  and shows its age. Manual entry of wind and dryness always works.
+- **C2. Detections.** Fetch recent satellite fire detections for the district, check them and cache
+  them. (Needs a free key or a public file: decision D2. Until then, the officer clicks or types.)
+- **C3.** A status line on every screen: weather as of when, detections as of when, online or not.
+- **Done when:** with the network cable pulled every screen still works and says what is stale; a
+  test replays a saved response; a bad or empty response never crashes the app.
+
+### D. The incident from start to finish — Must, 3 sessions
+
+- **D1 (build).** `fireline/incidents.py` with a SQLite file: incidents, situation updates, orders,
+  unit roster and status, and a log. Rows are added, never changed.
+- **D2.** API: open an incident, add an update (fire edge moved, wind changed, unit delayed, unit
+  lost, line finished), re-plan, close. Every re-plan stores what changed against the last order.
+- **D3.** Unit roster: name, type, where it is, free or busy, how long until free. This is the
+  "resource management" the statement asks for.
+- **D4.** Duty-desk screen: list of open incidents; one incident with its map, timeline, current
+  order, unit positions moving along their routes, and an "update" form.
+- **D5.** After-action report: one page with the timeline, orders, forecast against outcome.
+- **D6.** Exports: order as PDF and plain text; fire edge and planned line as GeoJSON and KML, so they
+  open in any map tool.
+- **Done when:** the eight steps of section 3.2 run end to end in a browser test; closing and
+  reopening the app loses nothing; two incidents open at once do not mix.
+
+### E. The order in the crew leader's hand — Must, 1 session; Should, 1 more
+
+- **E1 (Must).** A page per unit, `/order/<incident>/<unit>`, built for a phone: task, map, direction
+  and distance, start time, the time by which to pull back, in English or Tamil. A QR code on the desk
+  screen opens it. A print layout for paper.
+- **E2 (Should).** The page keeps working after the signal drops (it stores itself on the phone), and
+  the laptop can serve phones on the same Wi-Fi or hotspot.
+- **Done when:** checked at 390 px wide; readable in sunlight (contrast measured); usable with one
+  thumb; the Tamil has the same numbers as the English (number check).
+
+### F. The risk model as a daily forecast — Should, 2 sessions
+
+- **F1.** Run the trained model on the weather forecast to draw today's and tomorrow's map, and list
+  the riskiest blocks with the reason for each in plain words (dry for 9 days, burned twice before).
+- **F2.** Calibration: when the model says 1 in 100, is it 1 in 100? Reliability table on held-out
+  years; recalibrate on training years only if it is off.
+- **F3.** One honest attempt to beat the "fire stays where it was" rule on average precision, where
+  we lose today, by combining the two. Kept only if it wins on held-out years.
+- **Done when:** the bulletin page loads offline from cache; calibration table is in
+  `docs/RISK_MODEL.md`; whatever F3 finds is written down, either way.
+
+### G. Planning for a fire that moves faster than we think — Should, 2 sessions; Stretch, 1 more
+
+- **G1 (Should). Robust plan.** The planner solves at the expected rate, then tests the line at double
+  the rate. If it fails, it lengthens the line until it holds or says plainly that it cannot. The
+  order shows "holds at up to 1.6 times the expected rate".
+- **G2 (Should).** Re-run the double-rate scorecard with the robust planner. This is the result we
+  lacked: at double rate today, one condition shows no advantage and not every fire is contained.
+- **G3 (Stretch). Why some years burn faster.** Try to predict a fire's real spread from what came
+  before it: days since rain, rain in the last month, the month. Trained on 2017–2021 fires, tested
+  on 2022–2024. Kept only if it beats "no correction" on the test years. Never touches the organisers'
+  data.
+- **Done when:** a test shows the robust line holds where the plain one fails; the scorecard table is
+  rebuilt; G3 ends with a written result, kept or not.
+
+### H. A planner we can defend — Must, 2 sessions
+
+- **H1. Stronger baselines.** Today we beat one simple response. Add two that a firefighter would
+  recognise: *head attack* (all units to the fastest-moving front) and *protect values* (build the
+  line between the fire and the nearest village). Plus *greedy line* (add the best cell one at a
+  time), which is the obvious cheaper version of our own idea.
+- **H2. How close to the best possible.** On small cases where every plan can be tried, compare ours
+  with the best one. Report the gap.
+- **H3. Coordination measured.** Idle unit-minutes, units sent to the same cell, area saved per
+  action, for every strategy.
+- **H4. Roads and safety.** Crews move faster on roads (from B3). Every order carries a pull-back
+  time: the last moment the unit can leave before the fire reaches its way out.
+- **Done when:** the scorecard has six strategies; the README's headline is restated against the
+  *strongest* baseline, whatever that does to the number; the gap table exists.
+
+### I. The whole evaluation, run again — Must, 1 session
+
+- One command, `python scripts/reproduce.py`, runs every scorecard, the risk model, the growth check
+  and the evidence file from nothing, and says how long it took.
+- Run with all six strategies, on the old four sheets and on 20 new district points, at three spread
+  rates, with the three surprises.
+- Speed table: time per re-plan, per fire, per bulletin, on this laptop.
+- **Done when:** the command finishes on a clean copy of the repository and `evidence.json` matches.
+
+### J. Adaption — Should, 2 sessions
+
+- **J1. Our own verdict on the small model.** Download the base model and the adapter (decision D4),
+  run both on the 40 held-out incident states, and count how many pass the number check. That is the
+  measure that matters for us, and neither model has been through it.
+- **J2. One more fine-tune, changed for a reason.** Only if the order total reads 0 credits (decision
+  D5). What changes depends on J1: if the tuned model invents fewer numbers than its base, the
+  platform's judge is simply measuring something else, and we say so. If not, train longer on more
+  rows.
+- **J3. Inside the product.** The hosted model writes the incident report (D5 of package D) and the
+  crew order in Tamil, both behind the number check.
+- **J4.** `docs/ADAPTION.md`: every use, what it cost, what it returned, including what failed.
+- **Done when:** J1 has two numbers; the document exists; credits spent are stated.
+
+### K. Anybody can run it — Must, 2 sessions; Should, 1 more
+
+- **K1 (Must).** `run.bat` and `run.sh`: make the environment, install the small set of core
+  packages, start the server, open the browser. A separate, short requirements file for running; the
+  big one stays for training.
+- **K2 (Must).** `Dockerfile` and one `docker run` line.
+- **K3 (Must).** Tests run automatically on GitHub for every push, with a badge on the front page.
+- **K4 (Must).** Clean-machine test: clone into an empty folder, follow the README word for word,
+  time it. Fix whatever breaks.
+- **K5 (Should).** A hosted copy with a public link, so a judge can click instead of install
+  (decision D3).
+- **K6 (Stretch).** A single Windows program file.
+- **K7.** A licence file, a version number, a changelog of the event.
+- **Done when:** the clean-clone test passes in under 10 minutes; the badge is green; the container
+  starts and serves the interface offline.
+
+### L. Documents — Must, 2 sessions
+
+| File | For whom | Holds |
+|---|---|---|
+| `README.md` | judge, first two minutes | idea, result, pictures, how to run |
+| `docs/USER_GUIDE.md` | the duty officer | install, the eight steps, what each screen means, what to do when it is wrong |
+| `docs/TECHNICAL.md` | the technical judge | methods, equations, assumptions, limits: the "technical documentation" the statement asks for, in one place |
+| `docs/MODEL_CARD.md` | anyone asking "can I trust it" | what the risk model and simulator are for, what they were tested on, where they fail |
+| `docs/DATA.md` | data judge | every source, licence, how it was cleaned, what our own data set contains |
+| `docs/TEST_PROTOCOL.md`, `docs/ORGANISERS_TEST.md` | every judge | package A |
+| `docs/ADAPTION.md` | sponsor judge | package J |
+| `docs/DISCLOSURE.md` | rules | libraries, models, platforms, AI tools |
+| `docs/ROUND1.md` | portal | answers per criterion, kept current |
+
+- **Done when:** every link works (checked by script); every figure is read from `evidence.json` by a
+  script that fails if a document disagrees with it.
+
+### M. Presentation — Must, 2 sessions
+
+- **M1. Deck** rebuilt around the real-world story of section 3.2 and the test on their data.
+- **M2. Video**, two to three minutes, recorded from the running system by script so it can be
+  re-made after any change. You add the voice, or we use captions.
+- **M3. Question bank**, `docs/QUESTIONS.md`: the forty questions a judge is likely to ask, each with
+  a three-sentence answer and the file to open. Section 8 starts it.
+- **M4. Rehearsal.** You present to me in writing or aloud; I ask the questions.
+- **Done when:** the talk fits the time limit (TO FIND OUT) with a minute spare, twice in a row.
+
+### N. Submission — Must, 1 session
+
+- Read the portal's fields and limits; fill from `docs/ROUND1.md`.
+- Final clean-clone test from GitHub. Tag `v1.0-submission`.
+- Offline copy of everything on the laptop and on a USB stick: repository, deck as PDF, video.
+- **Done when:** the portal shows the submission as received, and you have a screenshot of that.
+
+---
+
+## 5. The schedule
+
+I work when you ask me to, so the plan is an **order**, with clock times as targets. Sessions marked
+▶ can run while you sleep if you start them before you go: they are long computations, and I will
+have the result waiting.
+
+### Sunday 20 December
+
+| When | Session | Package | Result |
+|---|---|---|---|
+| 01:45 | 1 | this plan; A1 | Protocol written, models frozen, tag pushed |
+| 02:30 | 2 | A2 | Mock data set and one-command test run |
+| 03:30 | 3 ▶ | B1, B3 | Whole-district terrain, roads, villages fetched (needs D1) |
+| *sleep* | | | |
+| 10:00 | 4 | B2, B4 | Plan a fire anywhere in the district |
+| 11:30 | 5 | C | Live forecast and detections with offline fallback |
+| 13:30 | 6 | D1–D3 | Incident store, updates, re-plan, unit roster |
+| 15:30 | 7 | D4 | Duty-desk incident screen |
+| 17:30 | 8 | E1 | Phone order page, Tamil, QR, print |
+| 19:30 | 9 | H1, H4 | Three more baselines; roads; pull-back time |
+| 21:30 | 10 ▶ | I (first pass) | Full scorecard with six strategies, overnight |
+
+**Sunday gate (22:00):** the eight steps of section 3.2 run end to end. If they do not, Monday
+morning finishes them before anything else starts.
+
+### Monday 21 December
+
+| When | Session | Package | Result |
+|---|---|---|---|
+| 09:00 | 11 | H2, H3 | Gap to the best possible; coordination measures |
+| 10:30 | 12 | G1, G2 | Robust plan; double-rate scorecard |
+| 12:30 | 13 | F1, F2 | Daily bulletin; calibration |
+| 14:30 | 14 | D5, D6, J3 | Incident report and exports |
+| 16:00 | 15 | K1–K4 | One-command run, container, automatic tests, clean-clone test |
+| 18:00 | 16 | J1 | Small model measured by our own check (needs D4) |
+| 19:30 | 17 | E2, K5 | Phone works offline; hosted link (needs D3) |
+| 21:00 | 18 ▶ | I (final), F3, G3 | Everything re-run overnight; the two experiments |
+
+**Monday gate (22:00):** every Must package is done or has a named remainder of under two sessions.
+If not, Should packages still open are cut, in the order of section 7.
+
+### Tuesday 22 December
+
+| When | Session | Package | Result |
+|---|---|---|---|
+| 08:00 | 19 | L | User guide, technical document, model card, data sheet |
+| 10:00 | 20 | M1, M2 | Deck and video |
+| **12:00** | | | **Feature freeze. Nothing new after this** |
+| 12:00 | 21 | M3, M4 | Question bank; rehearsal |
+| 14:00 | 22 | K4 again | Final clean-clone test; fix only what breaks |
+| **16:00** | | | **Code freeze. Only documents after this** |
+| 16:00 | 23 | N | Portal filled; tag; offline copies |
+| **20:00** | | | **Submitted** |
+| 20:00–23:59 | | | Buffer for the venue's internet. Not for building |
+
+### Whenever the organisers' data arrives
+
+Everything stops and A3 runs. It is two sessions: one to map and clean, one to test and write up. The
+schedule above slides by that much, and the cut order in section 7 absorbs it.
+
+---
+
+## 6. How we keep it honest
+
+These hold for every package.
+
+1. **Nothing is claimed that was not measured.** Every figure in a document comes from a file a
+   script wrote.
+2. **Negative results are kept.** The README already has a "what did not work" section. It will grow.
+3. **Held-out means held out.** Models are chosen on training years, judged on later years, and
+   tested on the organisers' data exactly once as frozen.
+4. **Every comparison is paired.** Same fire, same weather, same units, same random numbers.
+5. **Tests before features.** A package is not done until it has tests and the whole suite passes.
+6. **Small commits, on your word.** I commit and push only when you say so. I will ask at the end of
+   each session.
+7. **No secrets in the repository.** Keys stay in the environment. I scan before every commit.
+8. **Everything used is disclosed.** New libraries, data, models and tools go into
+   `docs/DISCLOSURE.md` in the same commit that introduces them.
+
+---
+
+## 7. What gets cut, in this order, if time runs short
+
+1. K6, the single Windows program.
+2. G3, the attempt to explain fast years.
+3. F3, the attempt to beat the last-seen rule.
+4. E2, the phone page working offline.
+5. J2, a second fine-tune.
+6. K5, the hosted link (the video stands in for it).
+7. F1 and F2, the daily bulletin (the risk map as it is stays).
+8. G1 and G2, the robust plan (we keep reporting the double-rate result as it is).
+9. D5 and D6, the report and exports.
+
+Never cut: A (the test on their data), H1 (stronger baselines), K1–K4 (anyone can run it), L, M, N.
+
+---
+
+## 8. Questions a judge will ask (the start of the question bank)
+
+| Question | Short answer today | Made stronger by |
+|---|---|---|
+| Did you train on our data? | No. Models were frozen and tagged before it was released; here is the tag and its time | A |
+| Is your simulator realistic? | Right scale against 393 real fires, 0.4 to 1.8 times the real distance by year. Not fitted | G |
+| Your baseline is weak. | Agreed; so we added three more and report against the strongest | H1 |
+| How good is your plan compared with the best possible? | Measured on small cases: within X % | H2 |
+| What if the wind changes? | It re-plans. A 90° turn costs 1.1 ha on average and every fire is still contained | I |
+| What if your spread rate is wrong? | We plan at the expected rate and check the line at double | G1 |
+| Where is the multi-agent part? | Each unit has its own position, speed, capacity and cooldown, gets its own task, and is re-tasked when another is lost | H3 |
+| Why not reinforcement learning? | The problem has an exact solution that runs in milliseconds and can be explained to an officer. A learned policy would need a simulator we trust more than we do | TECHNICAL.md |
+| Why a minimum cut? | Containment is separation: no path may remain from fire to unburned ground. The cheapest set of cells that removes every path is a minimum cut by definition | TECHNICAL.md |
+| How does the model handle a place it has never seen? | 0.843 AUC when whole blocks of the map are held out, against 0.869 when only years are | F |
+| Does it work without internet? | Yes. Here, with the Wi-Fi off | C, K |
+| Who would use this? | A range duty officer. Here is the whole fire, from the bulletin to the report | D, E |
+| What did the language model add? | It writes the order in plain English and Tamil. It decides nothing, and a check drops any answer with an invented number | J |
+| Your fine-tune failed. | By the platform's judge, yes: 20 against 80. By our own check: here is the count | J1 |
+| What would you do with another month? | Field survey of fuels, GPS unit tracking, several control rooms on one incident | TECHNICAL.md |
+
+---
+
+## 9. Finished means all of these
+
+**It is real**
+- [ ] A fire can be planned at any point in the district.
+- [ ] Today's forecast drives the plan, and the app says how old its data is.
+- [ ] An incident can be opened, updated, re-planned, closed and reported.
+- [ ] Closing and reopening the app loses nothing.
+- [ ] The crew leader's order opens on a phone, in Tamil, at 390 px.
+- [ ] Everything above works with no internet.
+
+**It is right**
+- [ ] Models frozen and tagged before the organisers' data was opened.
+- [ ] The organisers' data cleaned, with a report of what was found.
+- [ ] Frozen models tested on it once; numbers published as they came out.
+- [ ] Headline restated against the strongest of four baselines.
+- [ ] Gap to the best possible plan measured on small cases.
+- [ ] Double-rate scorecard re-run with the robust plan.
+- [ ] Risk model calibration checked.
+- [ ] All tests pass; automatic tests green on GitHub.
+
+**Anybody can run it**
+- [ ] One command on Windows starts it and opens the browser.
+- [ ] One command starts it in a container.
+- [ ] A clean clone, following the README word for word, works in under 10 minutes.
+- [ ] One command reproduces every number.
+
+**It is explained**
+- [ ] User guide, technical document, model card, data sheet, disclosure.
+- [ ] Every figure in every document matches `evidence.json`, checked by script.
+- [ ] Deck, video, question bank.
+- [ ] You have rehearsed twice within the time limit.
+
+**It is in**
+- [ ] Submitted through the portal by Tuesday 20:00, with a screenshot.
+- [ ] Offline copies on the laptop and a USB stick.
+
+---
+
+## 10. Your part
+
+### Only you can do these
+
+| # | What | By when |
+|---|---|---|
+| 1 | Ask the organisers the six questions in section 1 | Sunday morning |
+| 2 | Tell me the moment the dataset is released, and where the files are | when it happens |
+| 3 | Open the deck and the README on GitHub once and tell me if anything looks wrong | Sunday |
+| 4 | Get a free NASA FIRMS key if we use live detections (decision D2) | Sunday noon |
+| 5 | Find one Tamil speaker to read one order aloud and tell us if a crew leader would understand it | Monday |
+| 6 | If you can reach anyone who has worked a forest fire, show them the order sheet for five minutes. One real remark is worth a slide | Monday |
+| 7 | Rehearse the talk | Tuesday 12:00 |
+
+### Decisions I need, with what I would choose
+
+| # | Decision | My choice | Why |
+|---|---|---|---|
+| D1 | May I download public terrain, land cover and OpenStreetMap roads, villages and water for the whole district? Estimated under 300 MB to fetch, under 20 MB kept | **Yes** | Without it the system knows four sheets |
+| D2 | Live satellite detections: get a FIRMS key, or leave it to clicking the map? | **Get the key** | It is the real-world trigger for an incident |
+| D3 | A hosted public copy for judges? It means you create a free account on a hosting service | **Yes, on Monday** | Round 1 is judged remotely. Falls back to the video |
+| D4 | Download the small model (about 4 GB) to measure it ourselves? | **Yes, on a good connection** | It turns "our fine-tune failed" into a measured answer |
+| D5 | Launch one more fine-tune if, and only if, the order page shows 0 credits? | **Yes, after D4's result** | Only worth doing if we know what to change |
+| D6 | Windows program file, or `run.bat` plus a container? | **`run.bat` plus a container** | Same result for a user, a third of the work |
+
+Until you answer, I start with what needs no decision: package A1, then A2.

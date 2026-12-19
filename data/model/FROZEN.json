@@ -1,0 +1,215 @@
+{
+ "rule": "The organisers' dataset is for testing only. Nothing in 'model_files' or 'parameters' may change after that dataset is opened. See docs/TEST_PROTOCOL.md.",
+ "frozen_at": "2026-12-20 01:52:43 +0530",
+ "code_commit_before_freeze": "aa733e5310317d4707476411f3513abde0c38c22",
+ "model_files": {
+  "data/model/risk_lgbm.txt": {
+   "sha256": "144e8271e8228077f0534e57e03166cdfa3c879e1679d303f941543d85d0210b",
+   "bytes": 532942
+  },
+  "data/model/risk_map.npz": {
+   "sha256": "e58c2edb6c81121e82bda23784af41704986fa7b2517cafb2b0444d4153305c1",
+   "bytes": 62906
+  }
+ },
+ "parameters": {
+  "grid": {
+   "rows": 64,
+   "cols": 64,
+   "cell_m": 100.0,
+   "dt_min": 10.0
+  },
+  "fuel_bed": {
+   "sigma": 1500.0,
+   "beta_ratio": 1.0,
+   "r_ref": 1.0,
+   "density_exp": 1.0,
+   "m_ext": 0.3,
+   "waf": 0.4,
+   "canopy_waf_ratio": 0.4,
+   "max_lb": 6.0
+  },
+  "spotting": {
+   "i_min": 500.0,
+   "heat": 18000.0,
+   "fuel_load": 1.0,
+   "v_term": 5.0,
+   "p_launch": 0.3,
+   "dist_sigma": 0.3,
+   "angle_sd_deg": 10.0
+  },
+  "planner": {
+   "replan_every": 3,
+   "lam": 2.0,
+   "margin_min": 10.0,
+   "standoffs": [
+    0,
+    20,
+    40,
+    60,
+    90,
+    120,
+    180,
+    240,
+    360,
+    480,
+    720
+   ],
+   "members": 1,
+   "quantile": 0.2,
+   "stability": 0.7,
+   "seed": 0,
+   "feasibility": true,
+   "replan": true,
+   "direct_attack": true,
+   "attack_window": 6,
+   "horizon_min": null
+  },
+  "land_cover_to_fuel": {
+   "density": {
+    "10": 0.85,
+    "20": 0.75,
+    "30": 0.6,
+    "40": 0.35,
+    "50": 0.1,
+    "60": 0.05,
+    "80": 0.0,
+    "90": 0.2
+   },
+   "moisture": {
+    "10": 0.12,
+    "20": 0.09,
+    "30": 0.07,
+    "40": 0.15,
+    "50": 0.15,
+    "60": 0.06,
+    "80": 0.3,
+    "90": 0.25
+   },
+   "settlement_value": 25.0,
+   "sun_drying": 0.02
+  },
+  "risk_model_inputs": [
+   "tmax",
+   "rh_min",
+   "wind_afternoon",
+   "gust_max",
+   "fuel_moisture_min",
+   "rain_today",
+   "rain_3d",
+   "rain_7d",
+   "rain_30d",
+   "days_since_rain",
+   "rh_min_3d",
+   "tmax_3d",
+   "day_of_year",
+   "elevation",
+   "relief",
+   "slope",
+   "sunward",
+   "tree",
+   "shrub",
+   "grass",
+   "crop",
+   "built",
+   "water",
+   "km_to_settlement",
+   "km_to_farmland",
+   "fires_per_year_before",
+   "fires_nearby_per_year_before",
+   "fires_yesterday_nearby",
+   "fires_last_3_days_nearby"
+  ]
+ },
+ "training_data_files": {
+  "data/real/coonoor_terrain.npz": {
+   "sha256": "b014b7b1adfbb06426ed4dd290312b967ec87f6b29658791d31b043580f1012b",
+   "bytes": 28438
+  },
+  "data/real/coonoor_weather.csv": {
+   "sha256": "988189918ec11d0255d82d7cd2043510beed7f109403c834f46593d2defb536f",
+   "bytes": 1056990
+  },
+  "data/real/coonoor_weather.json": {
+   "sha256": "16715b558572151452467b2e2b38cc9862c8f77b2bbd8428dd0aff2773f6fece",
+   "bytes": 581
+  },
+  "data/real/fires_modis.csv": {
+   "sha256": "b803bb0f74afddaf8398fa44c4bf146f678770c28b2b0f0b2666f8ec3a1fe293",
+   "bytes": 50519
+  },
+  "data/real/fires_modis.json": {
+   "sha256": "f5c9a8592b88f3a8a8822795d39c163c3e1c8f53db975acaf5b8ab6bebde2fb3",
+   "bytes": 1809
+  },
+  "data/real/fires_viirs.csv": {
+   "sha256": "4d09fd944cfa49dafc5aa2011a8c70897b776a1438df18237e1a04766dafe821",
+   "bytes": 266224
+  },
+  "data/real/fires_viirs.json": {
+   "sha256": "7bad6026037d6f528ba9f1e9a792a3b0599b917f987972ec9d0e87c90e94d582",
+   "bytes": 1912
+  },
+  "data/real/masinagudi_terrain.npz": {
+   "sha256": "dad2eeacb46c8972ebb7ebcdead2d20bf3855a6467a14f4913a39bfda89b20d0",
+   "bytes": 27028
+  },
+  "data/real/masinagudi_weather.csv": {
+   "sha256": "2b10909c13dd50cc63ede93f170c3bb206c053ef75ba2b5184e713faaf03d40d",
+   "bytes": 1053645
+  },
+  "data/real/masinagudi_weather.json": {
+   "sha256": "28013c52e3fef163c8b1d1f67f95a58cecc7965caf7db66b8b1649e67c7a60ef",
+   "bytes": 583
+  },
+  "data/real/mukurthi_terrain.npz": {
+   "sha256": "fb41446243ba2165df20f46b722c0465e1218c109c7d3c30040b95cde5cc01f9",
+   "bytes": 25256
+  },
+  "data/real/mukurthi_weather.csv": {
+   "sha256": "ff4d58e7a0ed9bbf368db2e8293bd66c7c75a2490fcd2a45e99373799c5a123e",
+   "bytes": 1050626
+  },
+  "data/real/mukurthi_weather.json": {
+   "sha256": "9056584c4609f4ccbb20270146432dcec7f8477fbb3c5132d7b12a431fdc3ab2",
+   "bytes": 583
+  },
+  "data/real/ooty_terrain.npz": {
+   "sha256": "67b90404e3033f3f5fc3938a3a0f38354e4f6186a9c4bb7768b7102d8c24365a",
+   "bytes": 29718
+  },
+  "data/real/ooty_weather.csv": {
+   "sha256": "827c7b492ad5d966c9621d319ff13c9a370614cdb092abece02f87ad1c691c0d",
+   "bytes": 1048582
+  },
+  "data/real/ooty_weather.json": {
+   "sha256": "e1fdb7d38c2812d9e067b6348314246a8c9c2cb90f7f994cd226aff2cf416bd8",
+   "bytes": 578
+  },
+  "data/real/region_layers.npz": {
+   "sha256": "67b7fad482031238d5574e09e42d40d448d31cf0e5b81d2f643ef3b314757323",
+   "bytes": 105101
+  }
+ },
+ "code_files": {
+  "fireline/__init__.py": "dad709f02140f07b0311b142771d7895087d3b948eb0e18de9c797c462b07837",
+  "fireline/briefing.py": "29085f905af58f1d677e41505122c12655a60e820acd0c0cc3316a3499413737",
+  "fireline/config.py": "f9a6062b81a304f1ee40b4d3bfe4589d4bb8b9b18cf56a0aad6f4af49b4b63d9",
+  "fireline/copilot.py": "6e629aded9bf84cee86b97316f87a3a68901eecf3cbdfccc63cfd7afdf56a758",
+  "fireline/dataquality.py": "ca530d2a99c5078c5c90c697934a5fed5a740e0a592ab3d391388a64f9b984e4",
+  "fireline/env.py": "59ddafd829f394d45cdc08e23c10c0efe3a748d1c76d77b674495264a813ab2c",
+  "fireline/forecast.py": "2b0f8dd7f2cb029e816bd4857607f7dff594621cab4e633fce4d780cc88e57d6",
+  "fireline/growth.py": "c992c1bf58ebc75ae5f351b9b6f7c14f414f46fdaf003690d7a9fb774b47a105",
+  "fireline/landscape.py": "b0ffc02b032d3af1c6254ab49ee038164c27bdf8210826365502bb4e3ea1f867",
+  "fireline/mincut.py": "9423d02042d0dd69ce598897fff2e917784d98d255211ca3234180aa3cd25266",
+  "fireline/physics.py": "83e6dad40e57023d1f96c344e653b9adfe4bb368a0da4064329448d7e89cfaf4",
+  "fireline/policies.py": "966fcf9f8b366d1465816601d5bc13c593ce1a3ed8f91cddf5ce9d2e0389e7bd",
+  "fireline/realdata.py": "28c82336046717d41ef5cc2c1b5c6958aa27896edf47e9b151d0df0cad946dba",
+  "fireline/region.py": "4999a60b9b1e7f4b9a41846ea17d6c20ad45f6ee3cf36c784a3c12b75b8e55ce",
+  "fireline/risk.py": "ff6e1b94975ff55f95a32ef61d40f11913438f47887fef38276f1597077b3fa5",
+  "fireline/risklink.py": "218e90eecaa2bc5c1f0d7e56e74ce22b4a40863df8cb06714f64171ff040733f",
+  "fireline/scenarios.py": "a677d04196a7e7997dc9e22de0fc3768d13b932744a224b41c09f71acf5b7d5e",
+  "fireline/server.py": "df108f81696d2ed6ee24970fa5ebf6df988bf8ced03dc0ed71be444e8ab98361",
+  "fireline/sim.py": "1c76eb55893fa79df6111ebe871d13ad80ecc600593b830e1984d34a926d722e"
+ }
+}

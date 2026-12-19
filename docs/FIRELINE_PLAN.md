@@ -1501,6 +1501,24 @@ Evidence page of the interface (section "Does the fire move the way real fires h
 `data/results/evidence.json` (`growth`), and the deck: a new slide 8 ("Checked against 393 real fires"), with
 slides 7, 14, 15 and 16 corrected to match. The deck now has 16 slides. 67 tests pass.
 
+## 15j. Deadline moved; plan to Tuesday; models frozen (20 Dec, 01:40)
+
+FACT (from the team, 20 Dec 01:30): the deadline is now Tuesday 22 December, 23:59, because of internet
+problems at the venue. The organisers' dataset has not been released, and it is for testing only, not
+for training. Team name Volente Dynamics, team ID OTY167 (now on slides 1 and 16).
+
+- The plan for the remaining time is [ROADMAP.md](ROADMAP.md): what the judges will expect, the system a
+  real duty officer would use, fourteen work packages with how each is checked, a schedule, a cut order
+  and a 24-item finish line.
+- [TEST_PROTOCOL.md](TEST_PROTOCOL.md) fixes, before the data is seen, what will be measured on it and
+  what may and may not be done after it is opened.
+- `scripts/freeze_models.py` wrote `data/model/FROZEN.json` at 01:52 (text files hashed with Unix line endings, so a fresh clone gives the same values): SHA-256 of the two model files,
+  the value of every simulator, planner and fuel setting, and for the record the hashes of 17 training
+  files and 19 code files. `tests/test_frozen.py` (4 tests) fails if a model file or frozen value
+  changes. 71 tests pass.
+- Committed, tagged `frozen-before-organisers-data` and pushed at about 01:55 on 20 Dec. The tag's time on
+  GitHub is the proof that the freeze came before the data.
+
 ## 15a. Status at the first draft (about 17:15)
 
 | Item | State |
