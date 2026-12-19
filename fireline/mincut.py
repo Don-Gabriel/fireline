@@ -35,7 +35,7 @@ class MinCutContainment:
                  standoffs=(0, 20, 40, 60, 90, 120, 180, 240, 360, 480, 720), members: int = 12,
                  quantile: float = 0.2, stability: float = 0.7, seed: int = 0,
                  feasibility: bool = True, replan: bool = True, direct_attack: bool = True,
-                 attack_window: int = 1, horizon_min: float | None = None) -> None:
+                 attack_window: int = 6, horizon_min: float | None = None) -> None:
         self.replan_every, self.lam, self.margin = replan_every, lam, margin_min
         self.standoffs, self.members, self.quantile = standoffs, members, quantile
         self.stability, self.seed = stability, seed
@@ -99,7 +99,10 @@ class MinCutContainment:
         sim, land, g = env.sim, env.sim.land, env.grid
         dt = g.dt_min
         if self.members > 1:
-            T = early_arrival(ensemble_arrival(sim, self.members, self.rng), self.quantile)
+            # The same wind perturbations at every re-plan (common random numbers): the plan then
+            # changes because the fire changed, not because the dice were rolled again.
+            members = ensemble_arrival(sim, self.members, np.random.default_rng(self.seed))
+            T = early_arrival(members, self.quantile)
         else:
             T = arrival_times(sim, env.te)
         self.T = T
@@ -225,7 +228,9 @@ class MinCutContainment:
         queues = {u.uid: [] for u in env.units}
         missed, missed_hits = [], []
         hit_set = set(hits)
-        jobs = list(hits) + sorted(cells, key=lambda c: T[c])
+        # Fastest edge first: the head is the cell only the strongest unit can put out, so it gets
+        # first call on that unit before slower flank cells use up its capacity.
+        jobs = sorted(hits, key=lambda c: -env.front_rate[c]) + sorted(cells, key=lambda c: T[c])
         for cell in jobs:
             is_hit = cell in hit_set
             pick = None

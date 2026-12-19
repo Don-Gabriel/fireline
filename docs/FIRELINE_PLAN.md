@@ -694,12 +694,12 @@ Looked for and not confirmed:
 
 ---
 
-## 15. Build log and measured results (19 Dec, 18:20)
+## 15. Build log and measured results (19 Dec, 18:45)
 
 Everything in this section was measured on **generated stand-in terrain with placeholder unit
 rules**. It shows the method works; it is not a result about the mission data.
 
-**Built and tested (17 tests pass, `python -m pytest tests`):** physics, arrival-time
+**Built and tested (18 tests pass, `python -m pytest tests`):** physics, arrival-time
 simulator, shortest-path forecast and wind ensemble, units and environment, two baselines, the
 min-cut planner, briefing generator and its number check, ember spotting, safety retreat.
 
@@ -720,31 +720,49 @@ min-cut planner, briefing generator and its number check, ember spotting, safety
   the cut builds thicker line where it is needed.
 - *Safety retreat,* applied to every strategy alike: a ground unit standing where the fire
   will be this step moves to the safest cell within one move.
+- *Strong-wind fixes (18:45), each found by tracing a losing run:*
+  - Units an hour's travel away may now be planned onto a direct attack (was: only units
+    already next to the fire). Before this, a planner with distant crews could only choose
+    line building, and in strong wind an ember-proof line is three to four cells thick, so it
+    built dozens of cells of line around a fire the baseline put out with six actions.
+  - Attacks are scheduled fastest edge first. Only the helicopter can put out a fast head, and
+    it was spending its two drops on flank cells that any crew could handle.
+  - The wind ensemble uses the same perturbations at every re-plan. Plans used to flip between
+    re-plans because the random draws changed, not because the fire did.
+  - Scenario bug: one seed ignited the fire on the cell where the units are stationed, which
+    was being counted as crews caught by fire. Ignitions are now at least 600 m from the station.
 
-**Scorecard v2** (`python scripts/scorecard.py --seeds 20 --conditions steady windshift
-second_ignition severe`; 240 paired runs, 4 crews + 1 helicopter, spotting on; mean final area):
+**Scorecard v3** (`python scripts/scorecard.py --seeds 20 --conditions steady windshift
+second_ignition severe`; 240 paired runs, 4 crews + 1 helicopter, spotting on, after the
+strong-wind fixes; mean final area):
 
 | Condition | No intervention | Nearest flame | Min-cut | Min-cut vs nearest flame (95 % CI) | Better / worse |
 |---|---|---|---|---|---|
-| Steady wind | 181.8 ha | 10.6 ha | 6.4 ha | 4.2 ha less (0.9 to 8.3) | 6 / 0 of 20 |
-| Wind shift | 305.2 ha | 16.2 ha | 4.8 ha | 11.3 ha less (1.1 to 27.1) | 6 / 1 |
-| Second ignition | 282.2 ha | 21.0 ha | 10.0 ha | 11.1 ha less (3.3 to 20.1) | 8 / 0 |
-| Strong wind, late call-out | 200.0 ha | 29.8 ha | 19.1 ha | 10.7 ha less (−0.1 to 25.9) | 8 / 7 |
+| Steady wind | 177.8 ha | 9.6 ha | 6.2 ha | 3.4 ha less (0.7 to 7.1) | 5 / 1 of 20 |
+| Wind shift | 310.0 ha | 16.4 ha | 5.0 ha | 11.3 ha less (1.2 to 26.8) | 6 / 0 |
+| Second ignition | 281.9 ha | 19.0 ha | 9.4 ha | 9.5 ha less (2.8 to 16.9) | 7 / 2 |
+| Strong wind, late call-out | 208.8 ha | 28.8 ha | 19.8 ha | 9.1 ha less (−0.5 to 21.2) | 10 / 2 |
 
-Planning takes 23 to 36 ms per re-plan; a full run takes under a second.
+Resources used per run (nearest flame → min-cut): actions 9.6 → 12.3, 15.6 → 10.5, 18.8 → 19.0,
+26.8 → 21.8; travel 8.0 → 5.6 km, 10.4 → 4.3 km, 16.7 → 9.2 km, 17.9 → 12.9 km. Containment
+time 180 → 155 min, 226 → 152 min, 363 → 292 min, 306 → 261 min. No unit is caught by fire in
+any run. Planning takes 22 to 32 ms per re-plan; a full run takes under a second.
+
+Before the fixes (scorecard v2, same seeds) strong wind was 8 better / 7 worse and one
+scenario counted a crew as caught by fire.
 
 **Known weaknesses (not fixed):**
 
-- Strong wind: the interval touches zero. Six of the seven losses are 1 to 9 ha on small fires
-  where plain direct attack is slightly cheaper; one is a real loss (92 against 66 ha, with
-  nine spot fires).
-- One strong-wind scenario still has a crew caught by fire: a head moving more than a
-  kilometre per step outruns a one-move retreat. The planner needs to keep working crews
-  further from a fast head.
+- Strong wind: the 95 % interval still touches zero with 20 scenarios. The gain is carried by
+  a few large fires, and those vary a lot from run to run, so 20 scenarios cannot pin it down.
+- The two strong-wind losses are fires that were already about 50 ha when the units were
+  called out. The planner hedges with line ahead of a head that then dies on its own, and
+  ends 1 to 6 ha behind plain direct attack.
+- The result for a large fire changes with the planner's ensemble seed (70 to 105 ha on the
+  same scenario). Small and medium fires are stable.
 - The reactive baseline also contains nearly every fire, so the scenarios are still too easy
   to separate the strategies sharply. Harder cases are needed.
-- Our planner uses more actions than the baseline in two of four conditions.
-
+- Our planner uses more actions than the baseline in steady wind (12.3 against 9.6).
 ## 15a. Status at the first draft (about 17:15)
 
 | Item | State |

@@ -40,6 +40,16 @@ def test_spotting_is_repeatable():
     assert np.array_equal(a.ign, b.ign)
 
 
+def test_no_fire_starts_on_the_station():
+    from fireline.scenarios import CONDITIONS, make_scenario
+    for condition in CONDITIONS:
+        for seed in range(25):
+            sc = make_scenario(seed, condition)
+            base = sc.units[0][1]
+            starts = list(sc.ignitions) + [e[2] for e in sc.events if e[1] == "ignite"]
+            assert all(max(abs(r - base[0]), abs(c - base[1])) >= 6 for r, c in starts)
+
+
 def test_ground_unit_steps_out_of_the_fire_path():
     land = flat_landscape()
     sc = Scenario("retreat", land, Weather.constant(60, 6.0, 270.0), [(32, 20)], [(CREW, (32, 24))], steps=40)

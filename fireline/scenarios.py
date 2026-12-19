@@ -25,18 +25,20 @@ def make_scenario(seed: int, condition: str = "steady", n_crews: int = 4, n_heli
     if condition == "windshift":
         weather = weather.with_change(steps // 4, from_deg=frm + float(rng.choice([-90.0, 90.0])))
 
+    base = np.unravel_index(int(np.argmax(land.value)), land.value.shape)
+    base = (int(base[0]) + 1, int(base[1]) + 1)                 # centre of the settlement
+
     def random_cell():
         while True:
             r, c = int(rng.integers(18, 46)), int(rng.integers(12, 40))
-            if land.burnable[r, c] and land.moisture[r, c] < 0.2:
+            # a fire never starts on top of the station where the units wait (at least 600 m away)
+            if land.burnable[r, c] and land.moisture[r, c] < 0.2 and max(abs(r - base[0]), abs(c - base[1])) >= 6:
                 return (r, c)
 
     ignition = random_cell()
     events = []
     if condition == "second_ignition":
         events.append((steps // 4, "ignite", random_cell()))
-    base = np.unravel_index(int(np.argmax(land.value)), land.value.shape)
-    base = (int(base[0]) + 1, int(base[1]) + 1)                 # centre of the settlement
     units = [(CREW, base)] * n_crews + [(HELI, base)] * n_helis
     return Scenario(name=f"{condition}-{seed}", land=land, weather=weather, ignitions=[ignition],
                     units=units, steps=steps, dispatch_delay=dispatch_delay, events=events,
