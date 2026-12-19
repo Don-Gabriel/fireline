@@ -458,6 +458,11 @@ prove ours was not tuned on it.
 | `docs/DISCLOSURE.md` | rules | libraries, models, platforms, AI tools |
 | `docs/ROUND1.md` | portal | answers per criterion, kept current |
 
+- **Started (20 Dec, 05:22).** `docs/USER_GUIDE.md` is written against the screens as they are now: one
+  fire from the first report to the report afterwards, the roster, the other screens, and a table of
+  what to do when something goes wrong. `scripts/check_docs.py` checks every link to a file in every
+  document (16 documents, 76 links, none broken) and runs on every push. Still to write: `TECHNICAL.md`,
+  `MODEL_CARD.md`, `DATA.md`, `ADAPTION.md`, and the script that compares figures with `evidence.json`.
 - **Done when:** every link works (checked by script); every figure is read from `evidence.json` by a
   script that fails if a document disagrees with it.
 

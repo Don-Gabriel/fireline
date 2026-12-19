@@ -25,6 +25,8 @@ jobs:
         run: python -m pytest tests -q
       - name: Check that the models and settings match the freeze
         run: python scripts/freeze_models.py
+      - name: Check that every link in the documents leads to a file
+        run: python scripts/check_docs.py
       - name: Start the desk and ask it for a plan
         run: |
           python -m fireline --no-browser --port 8000 &

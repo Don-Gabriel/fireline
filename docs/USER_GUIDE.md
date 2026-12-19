@@ -1,0 +1,195 @@
+# Fireline: guide for the duty officer
+
+This guide is for the person at the fire desk. It follows one fire from the first report to the
+report written afterwards, and then lists what to do when something goes wrong. It names the buttons
+as they are written on the screen.
+
+## What Fireline is, and what it is not
+
+Fireline shows where a reported fire is likely to go and proposes an order: which unit builds which
+stretch of fire line, from where, starting when. It re-makes that order each time the field reports
+something new, keeps a record of all of it, and writes the report at the end.
+
+It does not decide. Every area and every time it shows comes from a simulation of fire on real
+terrain under the weather you gave it. The simulation has been compared with 393 real fires for
+scale and is not fitted to them. What a crew sees on the ground comes first, always.
+
+## Start it
+
+On the desk computer, in the Fireline folder:
+
+```
+.\run.bat
+```
+
+(on Linux or macOS: `./run.sh`). The first start installs what it needs and takes a minute or two
+with a connection. Every later start needs no connection. The browser opens the desk at
+http://localhost:8000. Closing the black window stops Fireline; the record of incidents stays.
+
+To let crew leaders open their orders on their phones, start it with `.\run.bat --lan` and put the
+phones on the same Wi-Fi or on the desk computer's hotspot. The first time, Windows asks whether to
+allow it on the network; say yes for private networks.
+
+## The line under the title
+
+Every screen carries one line about the weather forecast: when it was fetched and how old it is.
+If there is no connection it says so and uses the copy it last stored. Press **Fetch the forecast**
+to try again. A forecast older than six hours is marked: check it against what you see outside.
+
+## A fire, from the first report to the report afterwards
+
+![The duty desk](img/desk_anywhere.png)
+
+### 1. Mark where the fire is
+
+Open **Plan an incident**. On the left, under *Where*:
+
+- click the place on the small map of the region, or
+- type the latitude and longitude under *Or type a position* and press **Go**, or
+- choose one of the four prepared map sheets under **Map sheet**.
+
+The large map in the middle moves to a sheet 6.4 km across around that point, with roads, villages
+and land cover. The fire is placed on the nearest ground that can burn; if there is none within
+3 km, the desk says so.
+
+### 2. Say what the weather is
+
+Under **Use**, choose one:
+
+- **Today's forecast**: the hourly forecast for that place. Set **Fire starts** to how many hours
+  from now the fire is to be planned for (0 is now).
+- **As observed now**: type the **Wind speed**, **Wind from the** and **Fuel dryness** you have been
+  told. They are assumed to hold.
+- **A recorded day**: replay a day from the weather record, for training.
+
+### 3. Say which units you have
+
+Set **Ground crews**, **Helicopters** and **Set out after** (the minutes until they can leave).
+Press **Plan the response**.
+
+### 4. Read the answer
+
+- **The map** shows the fire and the units. Drag the time slider, or press **Play**, to watch the
+  fire and the units move.
+- **Forecast time** shows where the fire would be after 1, 2, 4 and 8 hours if nobody acts, and how
+  sure that is.
+- **The order**, on the right, says in one line what is to be done, then for each unit what it
+  builds, how far away and in which direction, and when it can be on task. If the units cannot
+  finish the line before the fire reaches it, a marked sentence says so: ask for more units.
+- **When it is over** compares three cases: nobody acts, every unit goes to the nearest flame, and
+  the order shown.
+
+Nothing has been recorded yet. You can change the place, the weather or the units and plan again as
+often as you like.
+
+### 5. Open the incident
+
+Under the order, **Open an incident** lists the units on the roster with their distance from the
+fire. The nearest free ones are ticked for you; change the ticks to the units you are really
+sending. A unit already on another fire cannot be ticked. Press **Open the incident with N units**.
+
+From this moment everything is kept on record. The screen changes to **Incidents**.
+
+![An open incident](img/incident.png)
+
+### 6. Send the order
+
+On the right of the **Incidents** screen, under *Briefing for the commander*:
+
+- **One page, PDF** is the order with its map, for the printer.
+- **Plain text** and **Copy the order** are for a message or to read out on the radio.
+- **KML** and **GeoJSON** are the fire edge and each unit's line, for a map program or a phone.
+- **On the crews' phones** shows a code for each unit. The crew leader points the phone's camera at
+  it and gets a page with that unit's task, a map, when to be on task and when the fire is expected
+  at its line. Tick **Open the pages in Tamil** before they scan to give them the Tamil page. The
+  page stays on the phone when the signal drops, and says when a newer order has been issued.
+
+<p>
+<img src="img/phone_en.png" width="250" alt="A crew's order on a phone, in English">
+<img src="img/phone_ta.png" width="250" alt="The same order in Tamil">
+</p>
+
+### 7. Enter what the field reports
+
+Under **Report from the field**, choose what is reported:
+
+| Reported | You enter | What Fireline does |
+|---|---|---|
+| The wind has changed | speed and direction | re-plans for the new wind |
+| A unit is delayed | which unit, by how long | re-plans without it until then |
+| A unit is withdrawn | which unit | re-plans without it |
+| Fire seen in a new place | click the place on the map | adds that fire and re-plans |
+| A note for the record | the note | records it; the order stays as it is |
+
+Set **Minutes after the first report** to when it was reported, not when you typed it. It cannot be
+earlier than the last entry. Add who reported it in a few words, and press **Enter the report and
+re-plan**.
+
+A new order appears with **What changed** from the last one: who moves, how far, who starts later,
+what the expected area now is. Send it as in step 6; phones that have the old order open show that a
+newer one exists.
+
+### 8. Close it and print the report
+
+When the fire is contained, press **Close the incident**, then **Close it for good**. A closed
+incident takes no more entries and its units are free again.
+
+Under **The record**, press **After-action report**. It is one page: what was expected at the first
+order, what the record came to, what nobody acting would have cost, every report with its time,
+every order, every unit. Print it from the browser. While the incident is open the same button reads
+**Report so far**.
+
+## The roster
+
+On the left of **Incidents**. The units that come with Fireline are an example, not real stations.
+Press **Remove** to take one off, and **Add a unit** to enter your own with the latitude and
+longitude of its base.
+
+A unit whose base is off the map sheet arrives late. Fireline assumes a crew drives 1.4 times the
+straight distance at 30 km/h and a helicopter flies straight at 150 km/h. These are assumptions; if
+you know better, enter the difference as **A unit is delayed**.
+
+## The other screens
+
+- **Compare three responses**: one fire under the three cases side by side, on one clock.
+- **Where fire is likely**: the chance of a fire per square kilometre from weather, terrain and land
+  cover, with how well it predicted past years.
+- **The evidence**: how the planner did over many simulated fires, with the range of each result,
+  and what was done to check the data.
+
+## When something is wrong
+
+| What you see | What it means | What to do |
+|---|---|---|
+| "No connection to the weather service." | The forecast could not be fetched. | Carry on: the stored forecast is used and its age is shown. If it is old, use **As observed now** and type the wind. |
+| **Today's forecast** is missing from **Use** | No stored forecast covers that hour. | Press **Fetch the forecast**, or use **As observed now**. |
+| "That point is outside the region we hold…" | The point is outside the 79 by 72 km map Fireline holds; the message gives its limits. | Check the latitude and longitude. |
+| "Nothing within 3 km of that point can carry a fire." | The point is in a town, on water or on bare ground. | Mark the fire where the vegetation is. |
+| The **Open the incident** button is grey with a sentence under it | The place or the conditions changed after the plan was made. | Press **Plan the response** again, then open. |
+| "These units cannot finish the whole line before the fire reaches it." | The plan holds what it can. | Ask for more units; add them to the roster and open or re-plan. |
+| "The last entry was at N minutes. A report cannot be entered before it." | Time on a record does not go back. | Enter the report at or after that minute and say in the text when it really happened. |
+| "Phones cannot reach this desk as it is running now." | Fireline was started without `--lan`, or the computer is on no network. | Stop it, start with `.\run.bat --lan`, put the phones on the same Wi-Fi or hotspot. |
+| A phone shows "This desk shows other devices their order page only." | The phone opened the desk's address, not an order page. | Scan the unit's code again. |
+| A phone shows "No signal since …" | The phone has lost the desk. | The order on screen is the last one received. Confirm by radio if a new order has gone out. |
+| The black window shows an error about the address or port being in use | Fireline is already running, or another program has port 8000. | Use the window that is already open, or start with `.\run.bat --port 8010`. |
+
+## Where things are kept
+
+- The record of incidents: `data/incidents.sqlite` in the Fireline folder. Copy that file to keep a
+  backup. Entries can only be added; Fireline has no way to change or delete one.
+- The stored forecast: `data/live/forecast.json`.
+- Neither file leaves the computer. Fireline makes two kinds of request to the outside. One is for
+  the weather forecast, and nothing about your incidents goes with it. The other happens only if you
+  press **Rewrite** or **In Tamil** on the order of the planning screen: those two buttons send that
+  order's facts to a hosted language model and need a key and a connection. Nothing else does.
+
+## What to keep in mind
+
+- Areas and times are simulated. They tell you which plan is better and roughly when, not what will
+  be measured afterwards.
+- The planner assumes the wind it was last given holds. Tell it when the wind changes.
+- Units are assumed to move at one speed everywhere; roads are drawn but not yet used.
+- "Fire at your line from" on the phone page is when the fire would reach the nearest point of a
+  unit's line if nobody stopped it. It is not a guarantee of safety before that time.
+- The Tamil pages have not yet been read by a Tamil speaker. Until they have, treat the English page
+  as the order.

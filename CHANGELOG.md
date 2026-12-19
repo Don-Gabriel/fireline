@@ -11,6 +11,7 @@ Everything here was built during Ooty Hacks 2026 (19 to 22 December 2026) by tea
 
 | Time | What |
 |---|---|
+| 05:22 | A user guide for the duty officer; a check that every link in the documents works. |
 | 05:09 | One command to run it: `run.bat` / `run.sh`, a short requirements file, a container file, tests on every push. |
 | 04:49 | Each crew's order on its leader's phone, in English or Tamil, opened by a QR code. |
 | 04:34 | An incident on screen from the first report to the after-action report; the order as PDF and text; lines as GeoJSON and KML. |
