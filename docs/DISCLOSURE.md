@@ -22,7 +22,11 @@ fire-risk model: LightGBM and scikit-learn. For the one-off data fetch only: ras
 (also used for the regional grid), requests.
 
 For the files that leave the desk: ReportLab and Pillow (the order as a one-page PDF with its map)
-and Shapely with rasterio (the fire edge as an outline for map tools).
+and Shapely with rasterio (the fire edge as an outline for map tools). The QR codes on the incident
+screen are made with the encoder that ships with ReportLab; a test reads one back with OpenCV.
+
+The Tamil sentences on the phone order page (`fireline/fieldpage.py`) were written by Claude Code, the
+AI tool named above, and have not been read by a Tamil speaker.
 
 For the interface: FastAPI, Uvicorn and httpx (tests) on the Python side; Next.js, React, TypeScript,
 Tailwind CSS, shadcn/ui components (built on Base UI), lucide icons, class-variance-authority,

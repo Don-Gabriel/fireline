@@ -338,6 +338,9 @@ export const refreshLive = (lat?: number | null, lon?: number | null) => call<Li
 export const postRun = (q: RunRequest) =>
   call<RunResult>("/api/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(q) });
 
+export type Lan = { address: string | null; phones: boolean };
+/** Whether phones on the same network can open order pages from this desk as it is running now. */
+export const getLan = () => call<Lan>("/api/lan");
 /** The address of a file the server makes (an order as PDF, the lines for a map tool, the report). */
 export const fileUrl = (path: string) => base() + path;
 const json = (body: unknown): RequestInit => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });

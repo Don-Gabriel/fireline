@@ -1851,3 +1851,67 @@ now says "still on the way".
 - Areas and times in orders and reports are simulated. Every exported page says so.
 - A re-plan takes about 3 to 6 s on this laptop (three strategies and a 24-member forecast).
   NOT MEASURED on other hardware.
+
+## 15r. The order in the crew leader's hand (20 Dec, 04:48)
+
+**Why.** An order that stays on the duty officer's screen has not reached anybody. The people who
+act on it are crew leaders on a hillside with a phone, bright sun and a signal that comes and goes,
+and many of them read Tamil before English. Roadmap package E.
+
+**What was built.**
+
+- **A page per unit** (`fireline/fieldpage.py`, served at `/order/<incident>/<unit number>`). It
+  always shows the latest order for that unit: the task in large type (how many metres of line, how
+  many burning edges), distance and direction from where the unit stood when the order was given,
+  the coordinates of the start of its line with a link that opens a map app on the phone, when to be
+  on task, when the fire is expected at its line, a map cut to its own stretch with the other units
+  in grey, the wind, and what the other units are doing. Times are given both as time since the
+  first report and as time on the clock.
+- **"Fire at your line from".** For each unit this is the first time the fire would reach any cell
+  of its line, or a neighbour of one, in the run where nobody acts, under the weather as reported.
+  It is not called a pull-back time because a crew can rightly still be working further along its
+  line after the fire has reached the near end. If the fire is there before the unit, the page says
+  so in a marked sentence.
+- **One file.** Style, text and map arrive in a single answer of about 29 kB in English and 32 kB in Tamil; the page fetches
+  nothing else to be readable. Once a minute it asks the desk which order is the latest. If the
+  answer is a newer one, it says so with a button; if there is no answer, it says since when and
+  keeps showing the order it has.
+- **Tamil** (`?lang=ta`). The same facts through fixed Tamil sentences; unit and place names stay
+  as written. Before a Tamil page is sent, every number on it is compared with the English page; if
+  they differ, the English page is sent instead.
+- **Codes to scan.** The incident screen has a block "On the crews' phones" with one QR code per
+  unit (made with the encoder that ships with ReportLab; no new library). The codes appear only if
+  the desk can be reached on the local network, which the server checks by connecting to its own
+  network address. Otherwise the block says how to start it (`--host 0.0.0.0`, same Wi-Fi or
+  hotspot) and offers plain links.
+- **What another device may see.** A request that does not come from the desk's own machine gets an
+  order page or its version and nothing else: not the desk, not the record, and no way to enter a
+  report. Everything else answers 403.
+- **Paper.** The page has a print layout; the one-page PDF of the whole order is in 15q.
+
+**Checked.**
+
+- 176 automated tests pass, 9 of them here: text colours against the page (ink 17.3 to 1, secondary
+  text 10.4 to 1; 7 to 1 is the stricter WCAG level and was taken as the floor for sunlight); every
+  sentence exists in both languages with the same blanks and the same digits; the QR code reads back
+  as the address (decoded with OpenCV); each unit's page carries its own task, place and times; a
+  Tamil page with one changed number is not served; another device gets 403 for everything but its
+  order page, and nothing it sends is entered.
+- In a browser at 390 px, English and Tamil: no sideways scroll, body text 18 px, every button at
+  least 48 px high, one network request per page. With the connection cut, the page kept its order
+  and showed "no signal since" within a minute; after a report at the desk it showed "a newer order
+  has been issued" within a minute, and the button loaded order 3.
+
+**Not done, and said so.**
+
+- **The Tamil has not been read by a Tamil speaker.** It was written by the AI tool we build with.
+  The number check guards the figures, not the grammar or the choice of words.
+- **Not tried on a real phone.** The server was not started on the network during this work, so no
+  phone has scanned a code yet; the first start with `--host 0.0.0.0` will also make Windows ask
+  whether to allow it through the firewall. The "open in a map app" link uses the `geo:` form, which
+  Android understands and iPhones do not.
+- The page stays readable without a signal only while it is open. It is not installed on the phone:
+  a browser allows that only over HTTPS, which a laptop on a hotspot does not have.
+- "Fire at your line from" comes from one simulated run with no response. The margin for a fire
+  that moves faster than forecast (package G) is not in it yet.
+- Readability in sunlight was measured as contrast, not tried outdoors.

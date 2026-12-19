@@ -81,18 +81,20 @@ def _rgb(colour: str) -> tuple[int, int, int]:
     return int(colour[1:3], 16), int(colour[3:5], 16), int(colour[5:7], 16)
 
 
-def map_image(layers: dict, run: dict, order: dict, ignition, side: int = 720):
+def map_image(layers: dict, run: dict, order: dict, ignition, side: int = 720, focus: int | None = None):
     """The working area as a picture: ground, what has burned when the order is given, the line each unit is to build.
 
     Returns the picture and how many cells it is across. It is cut to the fire and the line with some ground
-    around them, never less than 2.4 km, so that the tasks can be read.
+    around them, never less than 2.4 km, so that the tasks can be read. With `focus`, the picture is for one
+    unit: its line is drawn strongly and marked, the other units' lines are grey.
     """
     from PIL import Image, ImageDraw, ImageFont
     rows, cols = layers["rows"], layers["cols"]
     burn = np.array(run["burn_step"]).reshape(rows, cols)
     step = order["step"]
     burned = (burn >= 0) & (burn <= step)
-    marks = [tuple(ignition)] + [(r, c) for u in order["units"] for r, c, _ in u["jobs"]] + [tuple(v) for v in np.argwhere(burned)]
+    mine = [u for u in order["units"] if focus is None or u["uid"] == focus]
+    marks = [tuple(ignition)] + [(r, c) for u in mine for r, c, _ in u["jobs"]] + [tuple(v) for v in np.argwhere(burned)]
     rr, cc = [m[0] for m in marks], [m[1] for m in marks]
     n = int(min(max(max(max(rr) - min(rr), max(cc) - min(cc)) + 13, 24), rows))
     r0 = int(min(max((max(rr) + min(rr)) // 2 - n // 2, 0), rows - n))
@@ -124,9 +126,14 @@ def map_image(layers: dict, run: dict, order: dict, ignition, side: int = 720):
                 g.rectangle(box(r, c, px * 3 // 8), fill=INK if road[r, c] == 3 else (110, 118, 132))
     for r, c in np.argwhere(burned):
         g.rectangle(box(r, c), fill=FLAME if step - burn[r, c] < 3 else CHAR)
-    for u in order["units"]:
+    for u in sorted(order["units"], key=lambda u: u in mine):          # the unit the picture is for is drawn last, on top
         for r, c, kind in u["jobs"]:
-            g.rectangle(box(r, c, 1), outline=PLAN if kind == "line" else FLAME, width=max(2, px // 8))
+            if not inside(r, c):
+                continue
+            if u in mine:
+                g.rectangle(box(r, c, 1), outline=PLAN if kind == "line" else FLAME, width=max(2, px // 8) + (1 if focus is not None else 0))
+            else:
+                g.rectangle(box(r, c, 2), outline=(124, 132, 146), width=max(1, px // 12))
     r, c = ignition
     b = box(r, c)
     g.ellipse([b[0] - px // 3, b[1] - px // 3, b[2] + px // 3, b[3] + px // 3], outline=INK, width=max(2, px // 8))
@@ -135,7 +142,7 @@ def map_image(layers: dict, run: dict, order: dict, ignition, side: int = 720):
             b = box(p["row"], p["col"])
             g.text((b[2] + 3, b[1] - 2), p["name"], fill=INK, font=font, stroke_width=3, stroke_fill=(244, 246, 241))
     rad = max(9, px // 2 + 3)
-    for u in order["units"]:
+    for u in mine:
         if u.get("first_cell") and inside(*u["first_cell"]):
             b = box(*u["first_cell"])
             x, y = (b[0] + b[2]) // 2, (b[1] + b[3]) // 2

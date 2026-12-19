@@ -8,8 +8,8 @@ import { Dial, Pick } from "@/components/scenario-form";
 import { Timeline } from "@/components/timeline";
 import { Button } from "@/components/ui/button";
 import {
-  addUnit, closeIncident, compass, fileUrl, getIncident, getIncidents, getRoster, getSheet, getSite, ha, postReport, retireUnit, todayText, whenText,
-  type Incident, type IncidentEvent, type IncidentSummary, type Report, type ReportKind, type Roster, type SiteLayers,
+  addUnit, closeIncident, compass, fileUrl, getIncident, getIncidents, getLan, getRoster, getSheet, getSite, ha, postReport, retireUnit, todayText, whenText,
+  type Incident, type IncidentEvent, type IncidentSummary, type Lan, type Report, type ReportKind, type Roster, type SiteLayers,
 } from "@/lib/api";
 
 const KINDS: { id: ReportKind; name: string }[] = [
@@ -45,6 +45,56 @@ const useWide = () => useSyncExternalStore(
   () => window.matchMedia(WIDE).matches,
   () => true,
 );
+
+/** One page per unit for the crew leader's phone, opened by a code scanned from this screen. */
+function PhoneOrders({ incident, units }: { incident: number; units: { slot: number; name: string }[] }) {
+  const [lan, setLan] = useState<Lan | null>(null);
+  const [tamil, setTamil] = useState(false);
+  useEffect(() => {
+    let on = true;
+    getLan().then((l) => { if (on) setLan(l); }).catch(() => { if (on) setLan({ address: null, phones: false }); });
+    return () => { on = false; };
+  }, []);
+  const page = (slot: number) => `/order/${incident}/${slot + 1}${tamil ? "?lang=ta" : ""}`;
+  return (
+    <details className="border-t border-rule pt-2 print:hidden">
+      <summary className="t-label flex min-h-9 cursor-pointer items-center text-base">On the crews’ phones</summary>
+      <p className="mt-1 text-[13px] leading-snug text-ink-soft">
+        One page per unit: its task, a map, when to be on task and when the fire is expected at its line. An open page says when a newer order is issued.
+      </p>
+      <label className="mt-2 flex min-h-9 cursor-pointer items-center gap-2.5 text-sm">
+        <input type="checkbox" className="size-4 accent-ink" checked={tamil} onChange={(e) => setTamil(e.target.checked)} />
+        Open the pages in Tamil
+      </label>
+      {lan && !lan.phones && (
+        <p className="mt-1 border-l-4 border-flame bg-paper px-3 py-2 text-[13px] leading-snug">
+          Phones cannot reach this desk as it is running now. Start Fireline with <span className="t-num">--host 0.0.0.0</span> and put the phones on the same Wi-Fi or hotspot; the codes to scan then appear here. Until then the pages open on this computer.
+        </p>
+      )}
+      {lan?.phones && (
+        <p className="mt-1 text-[13px] leading-snug text-ink-soft">
+          Phones on the same Wi-Fi or hotspot can scan these. The desk is at <span className="t-num">{lan.address}</span>.
+        </p>
+      )}
+      <ul className={`mt-2 grid gap-3 ${lan?.phones ? "grid-cols-2" : "grid-cols-1"}`}>
+        {units.map((u) => (
+          <li key={u.slot} className="min-w-0">
+            {lan?.phones && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                alt={`Code that opens the order page of ${u.name}`} width={148} height={148} className="border border-rule bg-white"
+                src={fileUrl(`/api/incidents/${incident}/qr/${u.slot + 1}.svg${tamil ? "?lang=ta" : ""}`)}
+              />
+            )}
+            <a className="inline-flex min-h-8 items-center text-sm font-semibold underline underline-offset-2" href={fileUrl(page(u.slot))} target="_blank" rel="noreferrer">
+              {u.name}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
 
 /** The record: every open and closed incident, the plan re-made from what the field reports, and the roster. */
 export function IncidentsView({ selected, onSelect, active }: { selected: number | null; onSelect: (id: number | null) => void; active: boolean }) {
@@ -413,6 +463,8 @@ export function IncidentsView({ selected, onSelect, active }: { selected: number
                 </a>
               </div>
             </div>
+
+            {!inc.closed && <PhoneOrders incident={inc.id} units={view.plan.roster} />}
           </section>
         )}
 

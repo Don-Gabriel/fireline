@@ -7,7 +7,9 @@ Everything is computed on this machine from cached files; nothing is fetched at 
 from __future__ import annotations
 
 import json
+import os
 import re
+import socket
 import time
 from dataclasses import replace
 from datetime import datetime
@@ -15,12 +17,13 @@ from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.responses import PlainTextResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import copilot, exports, incidents, risklink
+from . import copilot, exports, fieldpage, incidents, risklink
 from .briefing import compass, reference_briefing, situation, unsupported_numbers, prompt_text
 from .env import CREW, HELI, FirelineEnv
 from .forecast import burn_probability, ensemble_arrival
@@ -969,6 +972,106 @@ def incident_report_page(incident_id: int) -> Response:
     except incidents.Refused as e:
         raise _refuse(e) from None
     return Response(exports.report_html(inc, _plan(inc)), media_type="text/html; charset=utf-8")
+
+
+# ---- the order on a crew leader's phone -------------------------------------------------------------------
+LOOPBACK = ("127.", "::1", "localhost", "testclient", "::ffff:127.")
+
+
+@app.middleware("http")
+async def other_devices_get_order_pages_only(request: Request, call_next):
+    """A phone on the same network may read an order page and nothing else: not the desk, not the record."""
+    client = request.client.host if request.client else "127.0.0.1"
+    if not client.startswith(LOOPBACK) and not (request.method == "GET" and request.url.path.startswith("/order/")):
+        return PlainTextResponse("This desk shows other devices their order page only.", status_code=403)
+    return await call_next(request)
+
+
+def lan_address() -> str | None:
+    """This machine's address on the local network, if it is on one. Nothing is sent to find it."""
+    probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        probe.connect(("10.255.255.255", 1))
+        address = probe.getsockname()[0]
+    except OSError:
+        return None
+    finally:
+        probe.close()
+    return None if address.startswith("127.") else address
+
+
+_LAN: dict = {}
+
+
+def lan(port: int) -> dict:
+    """Where phones find this desk, and whether the server is listening there (checked by connecting to itself).
+
+    FIRELINE_PUBLIC_URL names the address outright, for a desk behind a hotspot or a name of its own.
+    """
+    named = os.environ.get("FIRELINE_PUBLIC_URL", "").rstrip("/")
+    if named:
+        return {"address": named, "phones": True}
+    if _LAN.get("port") == port and time.time() - _LAN.get("at", 0) < 20:
+        return _LAN["value"]
+    address, listening = lan_address(), False
+    if address:
+        try:
+            socket.create_connection((address, port), timeout=0.4).close()
+            listening = True
+        except OSError:
+            pass
+    value = {"address": f"http://{address}:{port}" if address else None, "phones": listening}
+    _LAN.update(port=port, at=time.time(), value=value)
+    return value
+
+
+@app.get("/api/lan")
+def lan_status(request: Request) -> dict:
+    """Can a phone on the same Wi-Fi or hotspot open an order page from this desk as it is running now?"""
+    return lan(request.url.port or 80)
+
+
+def _slot(inc: dict, unit: int) -> int:
+    if not any(u["slot"] == unit - 1 for u in inc["units"]):
+        raise HTTPException(404, f"This incident has {len(inc['units'])} units, numbered from 1.")
+    return unit - 1
+
+
+@app.get("/order/{incident_id}/{unit}")
+def order_page(incident_id: int, unit: int, lang: str = "en") -> Response:
+    """The latest order for one unit as a page for a phone, in English or Tamil (lang=ta)."""
+    inc, _, plan, layers, origin = _for_export(incident_id, None)
+    slot = _slot(inc, unit)
+    to_latlon = None if origin is None else (lambda row, col: district.latlon_of(origin[0] + row - 0.5, origin[1] + col - 0.5))
+    page, used = fieldpage.unit_page(inc, plan, slot, lang, layers, to_latlon, f"/order/{incident_id}/{unit}")
+    return Response(page, media_type="text/html; charset=utf-8", headers={"Content-Language": used})
+
+
+@app.get("/order/{incident_id}/{unit}/version")
+def order_version(incident_id: int, unit: int) -> dict:
+    """Which order is the latest: an open page asks this once a minute and says when it has been replaced."""
+    try:
+        inc = store().incident(incident_id)
+    except incidents.Refused as e:
+        raise _refuse(e) from None
+    _slot(inc, unit)
+    return {"order": len(inc["orders"]), "closed": bool(inc["closed"])}
+
+
+@app.get("/api/incidents/{incident_id}/qr/{unit}.svg")
+def order_qr(incident_id: int, unit: int, request: Request, lang: str = "en") -> Response:
+    """A QR code that opens one unit's order page on a phone on the same network."""
+    try:
+        inc = store().incident(incident_id)
+    except incidents.Refused as e:
+        raise _refuse(e) from None
+    _slot(inc, unit)
+    where = lan(request.url.port or 80)
+    if not where["phones"]:
+        raise HTTPException(409, "Phones cannot reach this desk as it is running now. Start it with --host 0.0.0.0 "
+                                 "and put the phones on the same Wi-Fi or hotspot.")
+    url = f"{where['address']}/order/{incident_id}/{unit}" + ("?lang=ta" if lang == "ta" else "")
+    return Response(fieldpage.qr_svg(url), media_type="image/svg+xml", headers={"Cache-Control": "no-store"})
 
 
 if WEB.exists():                                             # the built interface, served from this machine

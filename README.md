@@ -49,12 +49,18 @@ which a script builds from the raw runs.
 | Today's forecast | The hourly forecast for the region, checked and stored. A fire can be planned on it hour by hour. With no connection the stored copy is used and every screen says how old it is. | [live.py](fireline/live.py) |
 | Incident record | Open an incident with named units from a roster. Each report from the field (wind changed, unit delayed, unit withdrawn, fire seen elsewhere) re-makes the plan and shows what changed. Nothing on record can be altered. Ends in a one-page after-action report. | [incidents.py](fireline/incidents.py), plan section 15q |
 | What leaves the desk | The order as text or a one-page PDF with its map; the fire edge and the line to build as GeoJSON and KML for any map tool. | [exports.py](fireline/exports.py) |
+| Order on a phone | One page per unit, opened by a code scanned from the desk: task, map, when to be on task, when the fire is expected at its line. English or Tamil with the same numbers. Stays readable when the signal drops and says when a newer order is issued. | [fieldpage.py](fireline/fieldpage.py), plan section 15r |
 | Duty-desk interface | Click anywhere on a map of the region, or type a latitude and longitude, and get an order sheet: who builds what, where, starting when. Runs offline. | [server.py](fireline/server.py), [web/](web/README.md) |
 | Briefing writer | A hosted language model rewrites the order in English or Tamil. Every number is checked against the simulator state. | [copilot.py](fireline/copilot.py), [briefing.py](fireline/briefing.py) |
 
 ![The duty desk: a fire marked on the map, the forecast if nobody acts, and the order for each unit](docs/img/desk.png)
 
 ![An open incident after two reports from the field: the order in force, what changed, and each unit's state](docs/img/incident.png)
+
+<p>
+<img src="docs/img/phone_en.png" width="270" alt="One crew's order on a phone, in English: task, place, times and map">
+<img src="docs/img/phone_ta.png" width="270" alt="The same order in Tamil, with the same numbers">
+</p>
 
 ![A fire typed in by latitude and longitude near Coonoor: the region map on the left, roads and village names on the sheet](docs/img/desk_anywhere.png)
 
@@ -116,7 +122,7 @@ Every claim above is on simulated fires, so we looked for ways it could be wrong
 - **The briefing writer.** On 40 incident states the hosted model's English passed the number check
   40 times out of 40, and its Tamil 39 out of 40. A failed answer, or no connection, leaves the
   template text.
-- **Tests.** 167 automated tests: fire runs faster downwind and upslope, a closed line holds, the same
+- **Tests.** 176 automated tests: fire runs faster downwind and upslope, a closed line holds, the same
   request gives the same answer.
 
 ![The evidence page: every comparison with its interval](docs/img/evidence.png)
@@ -144,8 +150,9 @@ We report these because they are results too.
 - The baseline is a simple one. A stronger baseline would narrow the gap.
 - The planner assumes the current wind persists. It re-plans after a change; it does not foresee one.
 - The intervals treat fires as independent although they share four sites.
-- No road data: ground crews move at one speed everywhere.
-- The Tamil briefing has not been read by a Tamil speaker.
+- Roads are drawn but not yet used: ground crews move at one speed everywhere.
+- No Tamil text here, on the phone page or in the briefing, has been read by a Tamil speaker.
+- The phone page has not been tried on a real phone or outdoors; its contrast was measured instead.
 - The organisers' datasets were not released when this was written.
 
 ## Run it
@@ -158,6 +165,11 @@ python -m venv .venv
 ```
 
 Then open http://localhost:8000. The interface needs no Node and no connection.
+
+To put each crew's order on its leader's phone, start the last line with `--host 0.0.0.0` and join the
+phones to the same Wi-Fi or hotspot. The incident screen then shows a code to scan for each unit.
+Another device is shown its order page and nothing else; the desk and the record answer only on this
+machine.
 
 To reproduce the results:
 
@@ -207,6 +219,7 @@ fireline/   physics, landscape, realdata, sim, forecast, env (units), policies, 
             growth (check against satellite records), briefing,
             incidents (the record: roster, reports, orders; rows are only added),
             exports (order as text and PDF, lines as GeoJSON and KML, after-action report),
+            fieldpage (one unit's order as a page for a phone, English or Tamil, and its QR code),
             server (local API), copilot (optional hosted model)
 web/        the interface (Next.js); web/out is the built site the Python server serves
 scripts/    scorecard, render_compare, render_sites, build_risk_model, risk_link_experiment, fetch_real_data,

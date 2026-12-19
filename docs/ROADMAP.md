@@ -335,6 +335,16 @@ prove ours was not tuned on it.
 
 ### E. The order in the crew leader's hand — Must, 1 session; Should, 1 more
 
+- **E1 and E2 are done (20 Dec, 04:48), as far as they can be without a phone in hand.** `/order/<incident>/<unit>`
+  is one self-contained page per unit: task, distance and direction, coordinates of the start of the
+  line with a map-app link, when to be on task, when the fire is expected at its line, a map cut to
+  its stretch, wind, the other units. English or Tamil (`?lang=ta`); Tamil is sent only if its numbers
+  equal the English ones. It asks the desk once a minute whether a newer order exists and says so, or
+  says since when there has been no signal. The incident screen shows a QR code per unit when the desk
+  is reachable on the local network (`--host 0.0.0.0`); another device gets its order page and nothing
+  else. Checked at 390 px in both languages; contrast 17.3 and 10.4 to 1; buttons 48 px. NOT DONE: no
+  real phone has scanned a code; the Tamil has not been read by a speaker; not tried outdoors; the
+  page is not installed on the phone (that needs HTTPS). Details in plan section 15r.
 - **E1 (Must).** A page per unit, `/order/<incident>/<unit>`, built for a phone: task, map, direction
   and distance, start time, the time by which to pull back, in English or Tamil. A QR code on the desk
   screen opens it. A print layout for paper.
@@ -481,7 +491,7 @@ have the result waiting.
 | 04:00 | 5 ✓ | C1, C3 | Live forecast with offline fallback, status line (done early; C2 detections wait for D2) |
 | 04:15 | 6 (done early) | D1-D3 | Incident store, updates, re-plan, unit roster |
 | 04:35 | 7 (done early) | D4-D6 | Duty-desk incident screen, after-action report, exports |
-| 17:30 | 8 | E1 | Phone order page, Tamil, QR, print |
+| 04:48 | 8 (done early) | E1, E2 | Phone order page, Tamil, QR, print; keeps its order without a signal |
 | 19:30 | 9 | H1, H4 | Three more baselines; roads; pull-back time |
 | 21:30 | 10 ▶ | I (first pass) | Full scorecard with six strategies, overnight |
 
