@@ -59,6 +59,41 @@ def scorecard(path: Path, rng, title: str, note: str) -> dict | None:
     return {"title": title, "note": note, "source": f"outputs/{path.name}", "runs": int(len(df)), "rows": rows}
 
 
+RIVALS = ["nearest flame", "head attack", "protect values", "greedy line"]
+
+
+def baselines(path: Path) -> dict | None:
+    """Our planner against four baselines on the same fires. Its own random numbers, so that adding this
+    table leaves every interval elsewhere in the file as it was."""
+    if not path.exists():
+        return None
+    rng = np.random.default_rng(1)
+    df = pd.read_csv(path)
+    ours, everyone = "min-cut containment", ["no intervention", *RIVALS, "min-cut containment"]
+    if not set(everyone) <= set(df["strategy"]):
+        return None
+    df["kind"] = df["condition"].str.split("/").str[-1]
+    df["place"] = df["condition"].str.split("/").str[0]
+    rows = []
+    for kind, part in df.groupby("kind", sort=False):
+        by = part.groupby("strategy")
+        w = part.pivot_table(index=["place", "seed"], columns="strategy", values="final_ha")
+        row = {"condition": kind, "condition_text": CONDITION_TEXT.get(kind, kind), "n": int(len(w)), "strategies": {}}
+        for s in everyone:
+            g = by.get_group(s)
+            row["strategies"][s] = {"ha": float(g["final_ha"].mean()), "contained_pct": float(100 * g["contained"].mean()),
+                                    "containment_min": float(g["containment_min"].mean()), "actions": float(g["actions"].mean()),
+                                    "travel_km": float(g["travel_km"].mean()), "value_lost": float(g["value_lost"].mean())}
+        row["mincut_vs"] = {r: paired((w[r] - w[ours]).to_numpy(), rng) for r in RIVALS}
+        row["strongest_baseline_on_area"] = min(RIVALS, key=lambda r: row["strategies"][r]["ha"])
+        rows.append(row)
+    return {"title": "Real terrain, four baselines", "source": f"outputs/{path.name}", "runs": int(len(df)), "rows": rows,
+            "note": "The same 80 fires per condition as the main table. Nearest flame: every unit to the closest flame it can put "
+                    "out. Head attack: every unit to the fastest-moving edge it can put out. Protect values: ring a valuable "
+                    "place when the fire is within two hours of it, otherwise nearest flame. Greedy line: each unit builds "
+                    "line on the cell the fire will reach soonest among those it can get to first, with no joint plan."}
+
+
 def surprises(path: Path, rng) -> dict | None:
     """What an unplanned change costs each response: the same fires and weather with and without the surprise."""
     if not path.exists():
@@ -179,6 +214,12 @@ def main() -> None:
     else:
         ev["missing"].append("docs/DATA_QUALITY.md")
     out = ROOT / "data" / "results" / "evidence.json"
+    six = baselines(OUT / "scorecard_real_six.csv")
+    if six:
+        ev["baselines"] = six
+    else:
+        ev["missing"].append("the six-strategy run (python scripts/scorecard.py --sites masinagudi ooty coonoor mukurthi "
+                             "--seeds 20 --out outputs/scorecard_real_six.csv)")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(ev, indent=1, default=float), encoding="utf-8")
     print(out, f"{out.stat().st_size / 1024:.0f} KB", "missing:", ev["missing"])

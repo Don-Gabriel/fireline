@@ -8,7 +8,7 @@ dataset. The rules are in [TEST_PROTOCOL.md](TEST_PROTOCOL.md).
 
 ## Was anything changed since the freeze
 
-Models and settings frozen at 2026-12-20 02:03:01 +0530. Code at commit `1845956`.
+Models and settings frozen at 2026-12-20 02:03:01 +0530. Code at commit `b74adf8`.
 
 **Matches the freeze.** Every model file and every frozen value is as it was recorded.
 
@@ -144,48 +144,98 @@ Wind speed after cleaning, against the truth, at the hours given: error 0.293 m/
 
 ## Baseline against optimised, under identical starting conditions
 
-Each scenario is run three times: nobody acts, every unit goes to the nearest flame, and our minimum-cut planner.
+Each scenario is run six times: nobody acts; four baselines (every unit to the nearest flame; every unit to the
+head of the fire; ring the most valuable place; build line ahead of the fire one cell at a time); and our
+minimum-cut planner. The baselines are defined in `fireline/policies.py` and were fixed before the data arrived.
 Same fire, same weather, same units, same random numbers. 96 steps of 10 minutes.
 
 ### As given (6 scenarios)
 
-| Response | Burned, ha | Contained | Minutes to containment | Actions | Travel, km | Value lost |
-|---|---|---|---|---|---|---|
-| Nobody acts | 396.7 | 0 % | n/a | 0.0 | 0.0 | 396.7 |
-| Nearest flame | 2.8 | 100 % | 148 | 2.8 | 9.5 | 2.8 |
-| Minimum cut | 2.8 | 100 % | 148 | 2.8 | 4.0 | 2.8 |
+| Response | Burned, ha | Contained | Minutes to containment | Actions | Travel, km | Value lost | Hectares saved per action |
+|---|---|---|---|---|---|---|---|
+| Nobody acts | 396.7 | 0 % | n/a | 0.0 | 0.0 | 396.7 |  |
+| Nearest flame | 2.8 | 100 % | 148 | 2.8 | 9.5 | 2.8 | 139.00 |
+| Head attack | 2.8 | 100 % | 148 | 2.8 | 9.5 | 2.8 | 139.00 |
+| Protect values | 2.8 | 100 % | 148 | 2.8 | 9.5 | 2.8 | 139.00 |
+| Greedy line | 3.3 | 100 % | 285 | 30.7 | 29.0 | 3.3 | 12.83 |
+| Minimum cut (ours) | 2.8 | 100 % | 148 | 2.8 | 4.0 | 2.8 | 139.00 |
 
-Minimum cut against nearest flame, per scenario: 0.0 ha less burned (95 % interval of the saving +0.0 to +0.0 ha; better in 0, worse in 0 of 6), 0.0 fewer actions, 5.5 km less travel. Hectares saved per action: nearest flame 139.00, minimum cut 139.00.
+Minimum cut against each baseline, per scenario (a positive saving means minimum cut burned less):
+
+| Against | Area saved, ha | 95 % interval | Better / worse / scenarios | Fewer actions | Less travel, km |
+|---|---|---|---|---|---|
+| Nearest flame | +0.0 | +0.0 to +0.0 | 0 / 0 / 6 | +0.0 | +5.5 |
+| Head attack | +0.0 | +0.0 to +0.0 | 0 / 0 / 6 | +0.0 | +5.5 |
+| Protect values | +0.0 | +0.0 to +0.0 | 0 / 0 / 6 | +0.0 | +5.5 |
+| Greedy line | +0.5 | +0.2 to +0.8 | 3 / 0 / 6 | +27.8 | +25.0 |
+
+The baseline that burned least here: nearest flame.
 
 ### Wind turns 90 degrees after two hours (6 scenarios)
 
-| Response | Burned, ha | Contained | Minutes to containment | Actions | Travel, km | Value lost |
-|---|---|---|---|---|---|---|
-| Nobody acts | 327.2 | 0 % | n/a | 0.0 | 0.0 | 327.2 |
-| Nearest flame | 2.8 | 100 % | 148 | 2.8 | 6.9 | 2.8 |
-| Minimum cut | 2.8 | 100 % | 148 | 2.8 | 4.0 | 2.8 |
+| Response | Burned, ha | Contained | Minutes to containment | Actions | Travel, km | Value lost | Hectares saved per action |
+|---|---|---|---|---|---|---|---|
+| Nobody acts | 327.2 | 0 % | n/a | 0.0 | 0.0 | 327.2 |  |
+| Nearest flame | 2.8 | 100 % | 148 | 2.8 | 6.9 | 2.8 | 114.47 |
+| Head attack | 2.8 | 100 % | 148 | 2.8 | 6.9 | 2.8 | 114.47 |
+| Protect values | 2.8 | 100 % | 148 | 2.8 | 6.9 | 2.8 | 114.47 |
+| Greedy line | 4.3 | 100 % | 308 | 33.3 | 31.3 | 4.3 | 9.69 |
+| Minimum cut (ours) | 2.8 | 100 % | 148 | 2.8 | 4.0 | 2.8 | 114.47 |
 
-Minimum cut against nearest flame, per scenario: 0.0 ha less burned (95 % interval of the saving +0.0 to +0.0 ha; better in 0, worse in 0 of 6), 0.0 fewer actions, 2.8 km less travel. Hectares saved per action: nearest flame 114.47, minimum cut 114.47.
+Minimum cut against each baseline, per scenario (a positive saving means minimum cut burned less):
+
+| Against | Area saved, ha | 95 % interval | Better / worse / scenarios | Fewer actions | Less travel, km |
+|---|---|---|---|---|---|
+| Nearest flame | +0.0 | +0.0 to +0.0 | 0 / 0 / 6 | +0.0 | +2.8 |
+| Head attack | +0.0 | +0.0 to +0.0 | 0 / 0 / 6 | +0.0 | +2.8 |
+| Protect values | +0.0 | +0.0 to +0.0 | 0 / 0 / 6 | +0.0 | +2.8 |
+| Greedy line | +1.5 | +1.0 to +2.2 | 6 / 0 / 6 | +30.5 | +27.3 |
+
+The baseline that burned least here: nearest flame.
 
 ### A ground unit is withdrawn after two hours (6 scenarios)
 
-| Response | Burned, ha | Contained | Minutes to containment | Actions | Travel, km | Value lost |
-|---|---|---|---|---|---|---|
-| Nobody acts | 396.7 | 0 % | n/a | 0.0 | 0.0 | 396.7 |
-| Nearest flame | 2.8 | 100 % | 148 | 2.8 | 8.2 | 2.8 |
-| Minimum cut | 2.8 | 100 % | 148 | 2.8 | 4.0 | 2.8 |
+| Response | Burned, ha | Contained | Minutes to containment | Actions | Travel, km | Value lost | Hectares saved per action |
+|---|---|---|---|---|---|---|---|
+| Nobody acts | 396.7 | 0 % | n/a | 0.0 | 0.0 | 396.7 |  |
+| Nearest flame | 2.8 | 100 % | 148 | 2.8 | 8.2 | 2.8 | 139.00 |
+| Head attack | 2.8 | 100 % | 148 | 2.8 | 8.2 | 2.8 | 139.00 |
+| Protect values | 2.8 | 100 % | 148 | 2.8 | 8.2 | 2.8 | 139.00 |
+| Greedy line | 3.3 | 100 % | 260 | 22.5 | 20.7 | 3.3 | 17.48 |
+| Minimum cut (ours) | 2.8 | 100 % | 148 | 2.8 | 4.0 | 2.8 | 139.00 |
 
-Minimum cut against nearest flame, per scenario: 0.0 ha less burned (95 % interval of the saving +0.0 to +0.0 ha; better in 0, worse in 0 of 6), 0.0 fewer actions, 4.1 km less travel. Hectares saved per action: nearest flame 139.00, minimum cut 139.00.
+Minimum cut against each baseline, per scenario (a positive saving means minimum cut burned less):
+
+| Against | Area saved, ha | 95 % interval | Better / worse / scenarios | Fewer actions | Less travel, km |
+|---|---|---|---|---|---|
+| Nearest flame | +0.0 | +0.0 to +0.0 | 0 / 0 / 6 | +0.0 | +4.1 |
+| Head attack | +0.0 | +0.0 to +0.0 | 0 / 0 / 6 | +0.0 | +4.1 |
+| Protect values | +0.0 | +0.0 to +0.0 | 0 / 0 / 6 | +0.0 | +4.1 |
+| Greedy line | +0.5 | +0.2 to +0.8 | 3 / 0 / 6 | +19.7 | +16.7 |
+
+The baseline that burned least here: nearest flame.
 
 ### The fire is reported an hour late (6 scenarios)
 
-| Response | Burned, ha | Contained | Minutes to containment | Actions | Travel, km | Value lost |
-|---|---|---|---|---|---|---|
-| Nobody acts | 396.7 | 0 % | n/a | 0.0 | 0.0 | 396.7 |
-| Nearest flame | 6.2 | 100 % | 253 | 6.2 | 19.5 | 6.2 |
-| Minimum cut | 6.5 | 100 % | 258 | 6.8 | 10.3 | 6.5 |
+| Response | Burned, ha | Contained | Minutes to containment | Actions | Travel, km | Value lost | Hectares saved per action |
+|---|---|---|---|---|---|---|---|
+| Nobody acts | 396.7 | 0 % | n/a | 0.0 | 0.0 | 396.7 |  |
+| Nearest flame | 6.2 | 100 % | 253 | 6.2 | 19.5 | 6.2 | 63.32 |
+| Head attack | 6.2 | 100 % | 252 | 6.2 | 19.2 | 6.2 | 63.32 |
+| Protect values | 6.2 | 100 % | 253 | 6.2 | 19.5 | 6.2 | 63.32 |
+| Greedy line | 6.7 | 100 % | 323 | 30.8 | 25.8 | 6.7 | 12.65 |
+| Minimum cut (ours) | 6.5 | 100 % | 258 | 6.8 | 10.3 | 6.5 | 57.10 |
 
-Minimum cut against nearest flame, per scenario: 0.3 ha more burned (95 % interval of the saving -1.5 to +0.7 ha; better in 2, worse in 2 of 6), 0.7 more actions, 9.2 km less travel. Hectares saved per action: nearest flame 63.32, minimum cut 57.10.
+Minimum cut against each baseline, per scenario (a positive saving means minimum cut burned less):
+
+| Against | Area saved, ha | 95 % interval | Better / worse / scenarios | Fewer actions | Less travel, km |
+|---|---|---|---|---|---|
+| Nearest flame | -0.3 | -1.5 to +0.7 | 2 / 2 / 6 | -0.7 | +9.2 |
+| Head attack | -0.3 | -1.5 to +0.7 | 2 / 2 / 6 | -0.7 | +8.9 |
+| Protect values | -0.3 | -1.5 to +0.7 | 2 / 2 / 6 | -0.7 | +9.2 |
+| Greedy line | +0.2 | -1.2 to +1.2 | 3 / 1 / 6 | +24.0 | +15.5 |
+
+The baseline that burned least here: nearest flame.
 
 ### Every run
 
@@ -193,75 +243,147 @@ Minimum cut against nearest flame, per scenario: 0.3 ha more burned (95 % interv
 |---|---|---|---|---|---|---|---|
 | as given | S1 | no intervention | 423.0 | no | n/a | 0 | 0.0 |
 | as given | S1 | nearest flame | 2.0 | yes | 80 | 2 | 2.2 |
+| as given | S1 | head attack | 2.0 | yes | 80 | 2 | 2.2 |
+| as given | S1 | protect values | 2.0 | yes | 80 | 2 | 2.2 |
+| as given | S1 | greedy line | 3.0 | yes | 170 | 22 | 13.4 |
 | as given | S1 | min-cut containment | 2.0 | yes | 80 | 2 | 2.2 |
 | as given | S2 | no intervention | 380.0 | no | n/a | 0 | 0.0 |
 | as given | S2 | nearest flame | 3.0 | yes | 150 | 3 | 12.2 |
+| as given | S2 | head attack | 3.0 | yes | 150 | 3 | 12.2 |
+| as given | S2 | protect values | 3.0 | yes | 150 | 3 | 12.2 |
+| as given | S2 | greedy line | 4.0 | yes | 230 | 27 | 22.6 |
 | as given | S2 | min-cut containment | 3.0 | yes | 140 | 3 | 3.8 |
 | as given | S3 | no intervention | 550.0 | no | n/a | 0 | 0.0 |
 | as given | S3 | nearest flame | 4.0 | yes | 260 | 4 | 14.1 |
+| as given | S3 | head attack | 4.0 | yes | 260 | 4 | 14.1 |
+| as given | S3 | protect values | 4.0 | yes | 260 | 4 | 14.1 |
+| as given | S3 | greedy line | 4.0 | yes | 610 | 64 | 70.8 |
 | as given | S3 | min-cut containment | 4.0 | yes | 280 | 4 | 6.5 |
 | as given | S4 | no intervention | 228.0 | no | n/a | 0 | 0.0 |
 | as given | S4 | nearest flame | 2.0 | yes | 90 | 2 | 4.7 |
+| as given | S4 | head attack | 2.0 | yes | 90 | 2 | 4.7 |
+| as given | S4 | protect values | 2.0 | yes | 90 | 2 | 4.7 |
+| as given | S4 | greedy line | 3.0 | yes | 190 | 28 | 14.9 |
 | as given | S4 | min-cut containment | 2.0 | yes | 90 | 2 | 2.3 |
 | as given | S5 | no intervention | 389.0 | no | n/a | 0 | 0.0 |
 | as given | S5 | nearest flame | 3.0 | yes | 150 | 3 | 11.0 |
+| as given | S5 | head attack | 3.0 | yes | 150 | 3 | 11.0 |
+| as given | S5 | protect values | 3.0 | yes | 150 | 3 | 11.0 |
+| as given | S5 | greedy line | 3.0 | yes | 240 | 21 | 23.9 |
 | as given | S5 | min-cut containment | 3.0 | yes | 150 | 3 | 4.3 |
 | as given | S6 | no intervention | 410.0 | no | n/a | 0 | 0.0 |
 | as given | S6 | nearest flame | 3.0 | yes | 160 | 3 | 13.0 |
+| as given | S6 | head attack | 3.0 | yes | 160 | 3 | 13.0 |
+| as given | S6 | protect values | 3.0 | yes | 160 | 3 | 13.0 |
+| as given | S6 | greedy line | 3.0 | yes | 270 | 22 | 28.5 |
 | as given | S6 | min-cut containment | 3.0 | yes | 150 | 3 | 5.0 |
 | wind turns 90 degrees after two hours | S1 | no intervention | 419.0 | no | n/a | 0 | 0.0 |
 | wind turns 90 degrees after two hours | S1 | nearest flame | 2.0 | yes | 80 | 2 | 2.2 |
+| wind turns 90 degrees after two hours | S1 | head attack | 2.0 | yes | 80 | 2 | 2.2 |
+| wind turns 90 degrees after two hours | S1 | protect values | 2.0 | yes | 80 | 2 | 2.2 |
+| wind turns 90 degrees after two hours | S1 | greedy line | 3.0 | yes | 190 | 26 | 14.4 |
 | wind turns 90 degrees after two hours | S1 | min-cut containment | 2.0 | yes | 80 | 2 | 2.2 |
 | wind turns 90 degrees after two hours | S2 | no intervention | 267.0 | no | n/a | 0 | 0.0 |
 | wind turns 90 degrees after two hours | S2 | nearest flame | 3.0 | yes | 150 | 3 | 8.6 |
+| wind turns 90 degrees after two hours | S2 | head attack | 3.0 | yes | 150 | 3 | 8.6 |
+| wind turns 90 degrees after two hours | S2 | protect values | 3.0 | yes | 150 | 3 | 8.6 |
+| wind turns 90 degrees after two hours | S2 | greedy line | 4.0 | yes | 260 | 32 | 25.2 |
 | wind turns 90 degrees after two hours | S2 | min-cut containment | 3.0 | yes | 140 | 3 | 3.8 |
 | wind turns 90 degrees after two hours | S3 | no intervention | 410.0 | no | n/a | 0 | 0.0 |
 | wind turns 90 degrees after two hours | S3 | nearest flame | 4.0 | yes | 260 | 4 | 9.5 |
+| wind turns 90 degrees after two hours | S3 | head attack | 4.0 | yes | 260 | 4 | 9.5 |
+| wind turns 90 degrees after two hours | S3 | protect values | 4.0 | yes | 260 | 4 | 9.5 |
+| wind turns 90 degrees after two hours | S3 | greedy line | 6.0 | yes | 610 | 58 | 72.0 |
 | wind turns 90 degrees after two hours | S3 | min-cut containment | 4.0 | yes | 280 | 4 | 6.5 |
 | wind turns 90 degrees after two hours | S4 | no intervention | 289.0 | no | n/a | 0 | 0.0 |
 | wind turns 90 degrees after two hours | S4 | nearest flame | 2.0 | yes | 90 | 2 | 4.7 |
+| wind turns 90 degrees after two hours | S4 | head attack | 2.0 | yes | 90 | 2 | 4.7 |
+| wind turns 90 degrees after two hours | S4 | protect values | 2.0 | yes | 90 | 2 | 4.7 |
+| wind turns 90 degrees after two hours | S4 | greedy line | 3.0 | yes | 190 | 23 | 15.1 |
 | wind turns 90 degrees after two hours | S4 | min-cut containment | 2.0 | yes | 90 | 2 | 2.3 |
 | wind turns 90 degrees after two hours | S5 | no intervention | 330.0 | no | n/a | 0 | 0.0 |
 | wind turns 90 degrees after two hours | S5 | nearest flame | 3.0 | yes | 150 | 3 | 7.6 |
+| wind turns 90 degrees after two hours | S5 | head attack | 3.0 | yes | 150 | 3 | 7.6 |
+| wind turns 90 degrees after two hours | S5 | protect values | 3.0 | yes | 150 | 3 | 7.6 |
+| wind turns 90 degrees after two hours | S5 | greedy line | 4.0 | yes | 280 | 30 | 28.2 |
 | wind turns 90 degrees after two hours | S5 | min-cut containment | 3.0 | yes | 150 | 3 | 4.3 |
 | wind turns 90 degrees after two hours | S6 | no intervention | 248.0 | no | n/a | 0 | 0.0 |
 | wind turns 90 degrees after two hours | S6 | nearest flame | 3.0 | yes | 160 | 3 | 8.5 |
+| wind turns 90 degrees after two hours | S6 | head attack | 3.0 | yes | 160 | 3 | 8.5 |
+| wind turns 90 degrees after two hours | S6 | protect values | 3.0 | yes | 160 | 3 | 8.5 |
+| wind turns 90 degrees after two hours | S6 | greedy line | 6.0 | yes | 320 | 31 | 33.1 |
 | wind turns 90 degrees after two hours | S6 | min-cut containment | 3.0 | yes | 150 | 3 | 5.0 |
 | a ground unit is withdrawn after two hours | S1 | no intervention | 423.0 | no | n/a | 0 | 0.0 |
 | a ground unit is withdrawn after two hours | S1 | nearest flame | 2.0 | yes | 80 | 2 | 2.2 |
+| a ground unit is withdrawn after two hours | S1 | head attack | 2.0 | yes | 80 | 2 | 2.2 |
+| a ground unit is withdrawn after two hours | S1 | protect values | 2.0 | yes | 80 | 2 | 2.2 |
+| a ground unit is withdrawn after two hours | S1 | greedy line | 3.0 | yes | 180 | 19 | 11.5 |
 | a ground unit is withdrawn after two hours | S1 | min-cut containment | 2.0 | yes | 80 | 2 | 2.2 |
 | a ground unit is withdrawn after two hours | S2 | no intervention | 380.0 | no | n/a | 0 | 0.0 |
 | a ground unit is withdrawn after two hours | S2 | nearest flame | 3.0 | yes | 150 | 3 | 10.1 |
+| a ground unit is withdrawn after two hours | S2 | head attack | 3.0 | yes | 150 | 3 | 10.1 |
+| a ground unit is withdrawn after two hours | S2 | protect values | 3.0 | yes | 150 | 3 | 10.1 |
+| a ground unit is withdrawn after two hours | S2 | greedy line | 4.0 | yes | 240 | 25 | 18.1 |
 | a ground unit is withdrawn after two hours | S2 | min-cut containment | 3.0 | yes | 140 | 3 | 3.8 |
 | a ground unit is withdrawn after two hours | S3 | no intervention | 550.0 | no | n/a | 0 | 0.0 |
 | a ground unit is withdrawn after two hours | S3 | nearest flame | 4.0 | yes | 260 | 4 | 12.2 |
+| a ground unit is withdrawn after two hours | S3 | head attack | 4.0 | yes | 260 | 4 | 12.2 |
+| a ground unit is withdrawn after two hours | S3 | protect values | 4.0 | yes | 260 | 4 | 12.2 |
+| a ground unit is withdrawn after two hours | S3 | greedy line | 4.0 | yes | 440 | 33 | 41.8 |
 | a ground unit is withdrawn after two hours | S3 | min-cut containment | 4.0 | yes | 280 | 4 | 6.5 |
 | a ground unit is withdrawn after two hours | S4 | no intervention | 228.0 | no | n/a | 0 | 0.0 |
 | a ground unit is withdrawn after two hours | S4 | nearest flame | 2.0 | yes | 90 | 2 | 4.1 |
+| a ground unit is withdrawn after two hours | S4 | head attack | 2.0 | yes | 90 | 2 | 4.1 |
+| a ground unit is withdrawn after two hours | S4 | protect values | 2.0 | yes | 90 | 2 | 4.1 |
+| a ground unit is withdrawn after two hours | S4 | greedy line | 3.0 | yes | 190 | 23 | 11.6 |
 | a ground unit is withdrawn after two hours | S4 | min-cut containment | 2.0 | yes | 90 | 2 | 2.3 |
 | a ground unit is withdrawn after two hours | S5 | no intervention | 389.0 | no | n/a | 0 | 0.0 |
 | a ground unit is withdrawn after two hours | S5 | nearest flame | 3.0 | yes | 150 | 3 | 9.4 |
+| a ground unit is withdrawn after two hours | S5 | head attack | 3.0 | yes | 150 | 3 | 9.4 |
+| a ground unit is withdrawn after two hours | S5 | protect values | 3.0 | yes | 150 | 3 | 9.4 |
+| a ground unit is withdrawn after two hours | S5 | greedy line | 3.0 | yes | 240 | 17 | 18.9 |
 | a ground unit is withdrawn after two hours | S5 | min-cut containment | 3.0 | yes | 150 | 3 | 4.3 |
 | a ground unit is withdrawn after two hours | S6 | no intervention | 410.0 | no | n/a | 0 | 0.0 |
 | a ground unit is withdrawn after two hours | S6 | nearest flame | 3.0 | yes | 160 | 3 | 11.0 |
+| a ground unit is withdrawn after two hours | S6 | head attack | 3.0 | yes | 160 | 3 | 11.0 |
+| a ground unit is withdrawn after two hours | S6 | protect values | 3.0 | yes | 160 | 3 | 11.0 |
+| a ground unit is withdrawn after two hours | S6 | greedy line | 3.0 | yes | 270 | 18 | 22.4 |
 | a ground unit is withdrawn after two hours | S6 | min-cut containment | 3.0 | yes | 150 | 3 | 5.0 |
 | the fire is reported an hour late | S1 | no intervention | 423.0 | no | n/a | 0 | 0.0 |
 | the fire is reported an hour late | S1 | nearest flame | 6.0 | yes | 200 | 6 | 11.4 |
+| the fire is reported an hour late | S1 | head attack | 6.0 | yes | 200 | 6 | 11.4 |
+| the fire is reported an hour late | S1 | protect values | 6.0 | yes | 200 | 6 | 11.4 |
+| the fire is reported an hour late | S1 | greedy line | 6.0 | yes | 240 | 24 | 13.6 |
 | the fire is reported an hour late | S1 | min-cut containment | 6.0 | yes | 230 | 6 | 5.4 |
 | the fire is reported an hour late | S2 | no intervention | 380.0 | no | n/a | 0 | 0.0 |
 | the fire is reported an hour late | S2 | nearest flame | 7.0 | yes | 260 | 7 | 19.8 |
+| the fire is reported an hour late | S2 | head attack | 7.0 | yes | 270 | 7 | 20.0 |
+| the fire is reported an hour late | S2 | protect values | 7.0 | yes | 260 | 7 | 19.8 |
+| the fire is reported an hour late | S2 | greedy line | 7.0 | yes | 280 | 24 | 22.3 |
 | the fire is reported an hour late | S2 | min-cut containment | 10.0 | yes | 270 | 12 | 18.2 |
 | the fire is reported an hour late | S3 | no intervention | 550.0 | no | n/a | 0 | 0.0 |
 | the fire is reported an hour late | S3 | nearest flame | 7.0 | yes | 300 | 7 | 28.5 |
+| the fire is reported an hour late | S3 | head attack | 7.0 | yes | 300 | 7 | 28.5 |
+| the fire is reported an hour late | S3 | protect values | 7.0 | yes | 300 | 7 | 28.5 |
+| the fire is reported an hour late | S3 | greedy line | 8.0 | yes | 500 | 51 | 46.9 |
 | the fire is reported an hour late | S3 | min-cut containment | 6.0 | yes | 290 | 6 | 13.6 |
 | the fire is reported an hour late | S4 | no intervention | 228.0 | no | n/a | 0 | 0.0 |
 | the fire is reported an hour late | S4 | nearest flame | 5.0 | yes | 210 | 5 | 12.2 |
+| the fire is reported an hour late | S4 | head attack | 5.0 | yes | 210 | 5 | 12.2 |
+| the fire is reported an hour late | S4 | protect values | 5.0 | yes | 210 | 5 | 12.2 |
+| the fire is reported an hour late | S4 | greedy line | 4.0 | yes | 250 | 27 | 15.4 |
 | the fire is reported an hour late | S4 | min-cut containment | 4.0 | yes | 200 | 4 | 2.3 |
 | the fire is reported an hour late | S5 | no intervention | 389.0 | no | n/a | 0 | 0.0 |
 | the fire is reported an hour late | S5 | nearest flame | 6.0 | yes | 270 | 6 | 21.6 |
+| the fire is reported an hour late | S5 | head attack | 6.0 | yes | 260 | 6 | 20.5 |
+| the fire is reported an hour late | S5 | protect values | 6.0 | yes | 270 | 6 | 21.6 |
+| the fire is reported an hour late | S5 | greedy line | 8.0 | yes | 320 | 32 | 26.1 |
 | the fire is reported an hour late | S5 | min-cut containment | 7.0 | yes | 290 | 7 | 11.2 |
 | the fire is reported an hour late | S6 | no intervention | 410.0 | no | n/a | 0 | 0.0 |
 | the fire is reported an hour late | S6 | nearest flame | 6.0 | yes | 280 | 6 | 23.7 |
+| the fire is reported an hour late | S6 | head attack | 6.0 | yes | 270 | 6 | 22.6 |
+| the fire is reported an hour late | S6 | protect values | 6.0 | yes | 280 | 6 | 23.7 |
+| the fire is reported an hour late | S6 | greedy line | 7.0 | yes | 350 | 27 | 30.5 |
 | the fire is reported an hour late | S6 | min-cut containment | 6.0 | yes | 270 | 6 | 11.0 |
 
 ## The frozen risk model against the dataset's own fire history

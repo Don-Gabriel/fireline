@@ -1,5 +1,5 @@
 {
- "written": "20 Dec 2026, 00:24",
+ "written": "20 Dec 2026, 02:24",
  "missing": [],
  "scorecards": [
   {
@@ -3064,5 +3064,463 @@
     "action": "interpolated up to 6 steps (0 left missing)"
    }
   ]
+ },
+ "baselines": {
+  "title": "Real terrain, four baselines",
+  "source": "outputs/scorecard_real_six.csv",
+  "runs": 2400,
+  "rows": [
+   {
+    "condition": "dry_day",
+    "condition_text": "A dry afternoon",
+    "n": 80,
+    "strategies": {
+     "no intervention": {
+      "ha": 83.9875,
+      "contained_pct": 0.0,
+      "containment_min": NaN,
+      "actions": 0.0,
+      "travel_km": 0.0,
+      "value_lost": 105.57250005509704
+     },
+     "nearest flame": {
+      "ha": 5.3875,
+      "contained_pct": 100.0,
+      "containment_min": 144.875,
+      "actions": 5.2375,
+      "travel_km": 8.875805357884179,
+      "value_lost": 6.350500002503395
+     },
+     "head attack": {
+      "ha": 5.2125,
+      "contained_pct": 100.0,
+      "containment_min": 143.375,
+      "actions": 5.05,
+      "travel_km": 8.868149861839585,
+      "value_lost": 5.848499998636544
+     },
+     "protect values": {
+      "ha": 5.6,
+      "contained_pct": 100.0,
+      "containment_min": 146.625,
+      "actions": 5.5875,
+      "travel_km": 9.123001003567207,
+      "value_lost": 6.932000005431473
+     },
+     "greedy line": {
+      "ha": 5.4875,
+      "contained_pct": 100.0,
+      "containment_min": 194.375,
+      "actions": 20.0375,
+      "travel_km": 16.992289038352787,
+      "value_lost": 6.492500005476177
+     },
+     "min-cut containment": {
+      "ha": 3.8,
+      "contained_pct": 100.0,
+      "containment_min": 126.0,
+      "actions": 4.1875,
+      "travel_km": 4.848463273621677,
+      "value_lost": 4.196000001765787
+     }
+    },
+    "mincut_vs": {
+     "nearest flame": {
+      "mean": 1.5875,
+      "lo": 0.5875,
+      "hi": 2.875,
+      "better": 19,
+      "worse": 7,
+      "n": 80
+     },
+     "head attack": {
+      "mean": 1.4125,
+      "lo": 0.5621875000000001,
+      "hi": 2.5125,
+      "better": 19,
+      "worse": 5,
+      "n": 80
+     },
+     "protect values": {
+      "mean": 1.8,
+      "lo": 0.625,
+      "hi": 3.425312500000001,
+      "better": 20,
+      "worse": 7,
+      "n": 80
+     },
+     "greedy line": {
+      "mean": 1.6875,
+      "lo": 1.3,
+      "hi": 2.075,
+      "better": 62,
+      "worse": 6,
+      "n": 80
+     }
+    },
+    "strongest_baseline_on_area": "head attack"
+   },
+   {
+    "condition": "worst_days",
+    "condition_text": "One of the worst days on record",
+    "n": 80,
+    "strategies": {
+     "no intervention": {
+      "ha": 157.0375,
+      "contained_pct": 0.0,
+      "containment_min": NaN,
+      "actions": 0.0,
+      "travel_km": 0.0,
+      "value_lost": 225.40750008895992
+     },
+     "nearest flame": {
+      "ha": 17.3,
+      "contained_pct": 100.0,
+      "containment_min": 241.625,
+      "actions": 15.6625,
+      "travel_km": 14.781274659616153,
+      "value_lost": 19.412000018730758
+     },
+     "head attack": {
+      "ha": 16.7,
+      "contained_pct": 100.0,
+      "containment_min": 238.125,
+      "actions": 15.0625,
+      "travel_km": 15.669815372165695,
+      "value_lost": 18.722000003419815
+     },
+     "protect values": {
+      "ha": 17.35,
+      "contained_pct": 100.0,
+      "containment_min": 243.625,
+      "actions": 16.6,
+      "travel_km": 15.349006099353307,
+      "value_lost": 21.628000039607286
+     },
+     "greedy line": {
+      "ha": 11.2,
+      "contained_pct": 100.0,
+      "containment_min": 219.0,
+      "actions": 25.3625,
+      "travel_km": 19.540948353121024,
+      "value_lost": 13.837000012025237
+     },
+     "min-cut containment": {
+      "ha": 10.725,
+      "contained_pct": 100.0,
+      "containment_min": 179.125,
+      "actions": 11.325,
+      "travel_km": 10.403345353687936,
+      "value_lost": 12.600000005587935
+     }
+    },
+    "mincut_vs": {
+     "nearest flame": {
+      "mean": 6.575,
+      "lo": 4.175,
+      "hi": 9.275,
+      "better": 45,
+      "worse": 13,
+      "n": 80
+     },
+     "head attack": {
+      "mean": 5.975,
+      "lo": 3.6,
+      "hi": 8.687812500000001,
+      "better": 37,
+      "worse": 12,
+      "n": 80
+     },
+     "protect values": {
+      "mean": 6.625,
+      "lo": 4.35,
+      "hi": 9.075,
+      "better": 48,
+      "worse": 13,
+      "n": 80
+     },
+     "greedy line": {
+      "mean": 0.475,
+      "lo": -0.4125,
+      "hi": 1.3875,
+      "better": 41,
+      "worse": 30,
+      "n": 80
+     }
+    },
+    "strongest_baseline_on_area": "greedy line"
+   },
+   {
+    "condition": "two_fires",
+    "condition_text": "A dry afternoon, second fire after four hours",
+    "n": 80,
+    "strategies": {
+     "no intervention": {
+      "ha": 117.3375,
+      "contained_pct": 0.0,
+      "containment_min": NaN,
+      "actions": 0.0,
+      "travel_km": 0.0,
+      "value_lost": 148.4265000494197
+     },
+     "nearest flame": {
+      "ha": 8.1125,
+      "contained_pct": 100.0,
+      "containment_min": 300.0,
+      "actions": 7.675,
+      "travel_km": 14.283051648282736,
+      "value_lost": 9.07850000243634
+     },
+     "head attack": {
+      "ha": 8.7375,
+      "contained_pct": 98.75,
+      "containment_min": 292.65822784810126,
+      "actions": 7.4375,
+      "travel_km": 14.959564975936809,
+      "value_lost": 9.739500003866851
+     },
+     "protect values": {
+      "ha": 8.65,
+      "contained_pct": 100.0,
+      "containment_min": 300.25,
+      "actions": 7.8875,
+      "travel_km": 14.454414733010333,
+      "value_lost": 9.9490000044927
+     },
+     "greedy line": {
+      "ha": 7.45,
+      "contained_pct": 98.75,
+      "containment_min": 385.44303797468353,
+      "actions": 35.675,
+      "travel_km": 35.56645463086197,
+      "value_lost": 8.659000001475215
+     },
+     "min-cut containment": {
+      "ha": 5.175,
+      "contained_pct": 100.0,
+      "containment_min": 292.0,
+      "actions": 5.7875,
+      "travel_km": 7.926316694482348,
+      "value_lost": 5.589000001922249
+     }
+    },
+    "mincut_vs": {
+     "nearest flame": {
+      "mean": 2.9375,
+      "lo": 0.7875,
+      "hi": 6.613125000000002,
+      "better": 20,
+      "worse": 10,
+      "n": 80
+     },
+     "head attack": {
+      "mean": 3.5625,
+      "lo": 0.7875,
+      "hi": 8.537812500000001,
+      "better": 21,
+      "worse": 9,
+      "n": 80
+     },
+     "protect values": {
+      "mean": 3.475,
+      "lo": 0.825,
+      "hi": 8.100312500000001,
+      "better": 21,
+      "worse": 10,
+      "n": 80
+     },
+     "greedy line": {
+      "mean": 2.275,
+      "lo": 1.65,
+      "hi": 2.9625,
+      "better": 65,
+      "worse": 6,
+      "n": 80
+     }
+    },
+    "strongest_baseline_on_area": "greedy line"
+   },
+   {
+    "condition": "wind_turn",
+    "condition_text": "A worst day, wind turns 90\u00b0 after two hours",
+    "n": 80,
+    "strategies": {
+     "no intervention": {
+      "ha": 165.9,
+      "contained_pct": 0.0,
+      "containment_min": NaN,
+      "actions": 0.0,
+      "travel_km": 0.0,
+      "value_lost": 231.75599999595434
+     },
+     "nearest flame": {
+      "ha": 19.225,
+      "contained_pct": 100.0,
+      "containment_min": 242.875,
+      "actions": 16.4875,
+      "travel_km": 14.928859377806043,
+      "value_lost": 21.89500001743436
+     },
+     "head attack": {
+      "ha": 20.5,
+      "contained_pct": 100.0,
+      "containment_min": 248.75,
+      "actions": 16.6375,
+      "travel_km": 16.808702306359823,
+      "value_lost": 22.828000006079673
+     },
+     "protect values": {
+      "ha": 19.3375,
+      "contained_pct": 100.0,
+      "containment_min": 244.875,
+      "actions": 17.65,
+      "travel_km": 15.51862098661889,
+      "value_lost": 25.946500031091272
+     },
+     "greedy line": {
+      "ha": 11.675,
+      "contained_pct": 100.0,
+      "containment_min": 223.625,
+      "actions": 26.5125,
+      "travel_km": 20.076233621180926,
+      "value_lost": 14.858000012673438
+     },
+     "min-cut containment": {
+      "ha": 11.85,
+      "contained_pct": 100.0,
+      "containment_min": 186.375,
+      "actions": 11.975,
+      "travel_km": 10.881719611040463,
+      "value_lost": 13.875000005587935
+     }
+    },
+    "mincut_vs": {
+     "nearest flame": {
+      "mean": 7.375,
+      "lo": 3.8375,
+      "hi": 11.700625000000002,
+      "better": 38,
+      "worse": 14,
+      "n": 80
+     },
+     "head attack": {
+      "mean": 8.65,
+      "lo": 4.0621875,
+      "hi": 14.038125000000003,
+      "better": 35,
+      "worse": 13,
+      "n": 80
+     },
+     "protect values": {
+      "mean": 7.4875,
+      "lo": 3.9375,
+      "hi": 11.500312500000001,
+      "better": 42,
+      "worse": 12,
+      "n": 80
+     },
+     "greedy line": {
+      "mean": -0.175,
+      "lo": -1.3125,
+      "hi": 0.95,
+      "better": 40,
+      "worse": 30,
+      "n": 80
+     }
+    },
+    "strongest_baseline_on_area": "greedy line"
+   },
+   {
+    "condition": "crew_lost",
+    "condition_text": "A worst day, a crew is withdrawn after two hours",
+    "n": 80,
+    "strategies": {
+     "no intervention": {
+      "ha": 157.0375,
+      "contained_pct": 0.0,
+      "containment_min": NaN,
+      "actions": 0.0,
+      "travel_km": 0.0,
+      "value_lost": 225.40750008895992
+     },
+     "nearest flame": {
+      "ha": 17.3375,
+      "contained_pct": 100.0,
+      "containment_min": 241.625,
+      "actions": 15.6125,
+      "travel_km": 11.848366526075775,
+      "value_lost": 19.452500018663706
+     },
+     "head attack": {
+      "ha": 16.8,
+      "contained_pct": 100.0,
+      "containment_min": 238.5,
+      "actions": 14.975,
+      "travel_km": 12.620563256286388,
+      "value_lost": 18.822000003419816
+     },
+     "protect values": {
+      "ha": 17.45,
+      "contained_pct": 100.0,
+      "containment_min": 245.125,
+      "actions": 16.625,
+      "travel_km": 12.423972185808378,
+      "value_lost": 22.76000003833324
+     },
+     "greedy line": {
+      "ha": 11.725,
+      "contained_pct": 100.0,
+      "containment_min": 235.25,
+      "actions": 24.9,
+      "travel_km": 16.452422436396876,
+      "value_lost": 14.266000016406178
+     },
+     "min-cut containment": {
+      "ha": 11.4375,
+      "contained_pct": 100.0,
+      "containment_min": 186.125,
+      "actions": 11.475,
+      "travel_km": 8.932268555137581,
+      "value_lost": 13.408500004000961
+     }
+    },
+    "mincut_vs": {
+     "nearest flame": {
+      "mean": 5.9,
+      "lo": 3.6875,
+      "hi": 8.288437500000002,
+      "better": 46,
+      "worse": 12,
+      "n": 80
+     },
+     "head attack": {
+      "mean": 5.3625,
+      "lo": 3.1246875000000003,
+      "hi": 7.875,
+      "better": 37,
+      "worse": 14,
+      "n": 80
+     },
+     "protect values": {
+      "mean": 6.0125,
+      "lo": 3.8875,
+      "hi": 8.312812500000001,
+      "better": 49,
+      "worse": 12,
+      "n": 80
+     },
+     "greedy line": {
+      "mean": 0.2875,
+      "lo": -0.8628125,
+      "hi": 1.45,
+      "better": 41,
+      "worse": 31,
+      "n": 80
+     }
+    },
+    "strongest_baseline_on_area": "greedy line"
+   }
+  ],
+  "note": "The same 80 fires per condition as the main table. Nearest flame: every unit to the closest flame it can put out. Head attack: every unit to the fastest-moving edge it can put out. Protect values: ring a valuable place when the fire is within two hours of it, otherwise nearest flame. Greedy line: each unit builds line on the cell the fire will reach soonest among those it can get to first, with no joint plan."
  }
 }

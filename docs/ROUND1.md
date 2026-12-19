@@ -6,9 +6,10 @@ section of [FIRELINE_PLAN.md](FIRELINE_PLAN.md) that is named beside it.
 
 ## In 50 words
 
-Fireline simulates wildfire on real Nilgiris terrain and plans its containment. Instead of chasing the
-nearest flame, it cuts the fire off along the cheapest line a crew can still reach in time. On 80
-worst-day fires it burns 38 % less with 28 % fewer actions than the nearest-flame response.
+Fireline simulates wildfire on Nilgiris terrain and plans containment. Instead of chasing the nearest
+flame, it cuts the fire off along the cheapest line crews can reach in time. On 80 worst-day fires it
+burns 38 % less than nearest-flame attack and matches the strongest baseline with under half the
+actions.
 
 ## In 150 words
 
@@ -18,9 +19,10 @@ land cover and eight dry seasons of recorded weather for four Nilgiris sites. Th
 containment as a minimum-cut problem: find the cheapest set of cells that separates the fire from
 everything else, using only cells a unit can reach before the fire does, and solve it again as the
 fire moves. Against the same fires, weather and units, it burns 10.7 ha where the nearest-flame
-response burns 17.3 ha, with 28 % fewer actions and 30 % less travel, and it holds that lead when the
-wind turns, a crew is lost or a second fire starts. We checked the simulator against 393 real fires
-seen by satellite, and we report what did not work.
+response burns 17.3 ha, with 28 % fewer actions and 30 % less travel. Against the strongest of four
+baselines, a line-builder with no joint plan, it holds the same worst-day area with under half the
+actions. We checked the simulator against 393 real fires seen by satellite, and we report what did
+not work.
 
 ## By criterion
 
@@ -59,7 +61,7 @@ seen by satellite, and we report what did not work.
 - Units with speed, capacity and cooldown; a forecast solved as a shortest-path problem; an exact
   graph cut; paired experiments with bootstrap intervals; a data-quality pipeline with a
   fault-injection test; a local API and a web interface that run with no connection.
-- 84 automated tests. A 16-hour fire with the planner runs in 0.26 s.
+- 97 automated tests. A 16-hour fire with the planner runs in 0.26 s.
 - Where: [fireline/](../fireline), [tests/](../tests), plan sections 4, 5, 8 and 9.
 
 ### Research
@@ -82,7 +84,11 @@ seen by satellite, and we report what did not work.
   unit travel 14.8 → 10.4 km.
 - Adaptability: an unannounced 90° wind turn costs the planner 1.1 ha, a withdrawn crew 0.7 ha, and
   every fire is still contained.
-- Where: `scripts/scorecard.py`, the evidence page of the interface.
+- Against the strongest of four baselines on the worst days (greedy line: line built ahead of the fire
+  one cell at a time, no joint plan): the same area, 10.7 against 11.2 ha (difference 0.5, interval
+  −0.4 to 1.4), with 11.3 against 25.4 actions and containment in 179 against 219 minutes. On a dry
+  afternoon and with two fires the planner burns less than all four.
+- Where: `scripts/scorecard.py`, `fireline/policies.py`, the evidence page of the interface.
 
 ### Dataset
 
@@ -117,7 +123,8 @@ seen by satellite, and we report what did not work.
 
 - The fires are simulated. The spread rate is the right scale against 393 real fires (0.4 to 1.8 times
   the observed distance, depending on the year) and is not fitted to them.
-- The baseline is a simple one.
+- That the planner burns less than every baseline on the worst days. Against greedy line it burns the
+  same and does it with less than half the work.
 - The planner does not foresee a wind change; it re-plans after one.
 - The organisers' datasets were not released when this was written.
 

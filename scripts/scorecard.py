@@ -20,14 +20,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from fireline.env import FirelineEnv                      # noqa: E402
 from fireline.mincut import MinCutContainment             # noqa: E402
-from fireline.policies import NearestFlame, NoIntervention  # noqa: E402
+from fireline.policies import BASELINES, NoIntervention    # noqa: E402
 from fireline.realdata import SITES                       # noqa: E402
 from fireline.scenarios import (CONDITIONS, IGNITIONS, REAL_CONDITIONS, STATIONS, make_real_scenario,  # noqa: E402
                                 make_scenario)
 
 
 def strategies(ablations: bool):
-    out = [NoIntervention(), NearestFlame(), MinCutContainment()]
+    nearest, *others = [cls() for cls in BASELINES]
+    out = [NoIntervention(), nearest, MinCutContainment(), *others]
     if ablations:
         extra = [("with wind ensemble", MinCutContainment(members=12)),
                  ("no re-plan", MinCutContainment(replan=False)),
@@ -125,12 +126,17 @@ def main() -> None:
             per_km = saved.sum() / max(sub["travel_km"].sum(), 1e-9)
             print(f"  {name:32s} saves {saved.mean():7.1f} ha vs no intervention (95% CI {lo:.1f} to {hi:.1f}); "
                   f"{per_action:.2f} ha/action, {per_km:.2f} ha/km")
-        if "nearest flame" in wide and "min-cut containment" in wide:
-            diff = (wide["nearest flame"] - wide["min-cut containment"]).to_numpy()
+        ours = "min-cut containment"
+        rivals = [cls.name for cls in BASELINES if cls.name in wide]
+        for rival in rivals if ours in wide else []:
+            diff = (wide[rival] - wide[ours]).to_numpy()
             lo, hi = boot_ci(diff, rng)
             wins = int((diff > 0).sum())
-            print(f"  min-cut vs nearest flame: {diff.mean():+.1f} ha less burned (95% CI {lo:.1f} to {hi:.1f}); "
+            print(f"  min-cut vs {rival}: {diff.mean():+.1f} ha less burned (95% CI {lo:.1f} to {hi:.1f}); "
                   f"better in {wins}/{len(diff)}, worse in {int((diff < 0).sum())}/{len(diff)}")
+        if rivals and ours in wide:
+            strongest = min(rivals, key=lambda r: float(wide[r].mean()))
+            print(f"  strongest baseline on area here: {strongest} ({wide[strongest].mean():.1f} ha; min-cut {wide[ours].mean():.1f} ha)")
 
 
 if __name__ == "__main__":

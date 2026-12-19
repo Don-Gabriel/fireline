@@ -33,10 +33,13 @@ from fireline import ingest, portable                                           
 from fireline.config import Spotting                                                           # noqa: E402
 from fireline.env import FirelineEnv, Scenario                                                 # noqa: E402
 from fireline.mincut import MinCutContainment                                                  # noqa: E402
-from fireline.policies import NearestFlame, NoIntervention                                     # noqa: E402
+from fireline.policies import BASELINES, NoIntervention                                        # noqa: E402
 from fireline.scenarios import turn_wind                                                       # noqa: E402
 
-NONE, NF, MC = "no intervention", "nearest flame", "min-cut containment"
+NONE, MC = "no intervention", "min-cut containment"
+RIVALS = [cls.name for cls in BASELINES]          # nearest flame, head attack, protect values, greedy line
+SHOWN = {NONE: "Nobody acts", "nearest flame": "Nearest flame", "head attack": "Head attack",
+         "protect values": "Protect values", "greedy line": "Greedy line", MC: "Minimum cut (ours)"}
 MEASURES = ("final_ha", "contained", "containment_min", "actions", "travel_km", "value_lost")
 SURPRISE_STEP = 12            # two hours in
 DISPATCH_DELAY = 6            # steps between the fire starting and units being allowed to act
@@ -52,9 +55,9 @@ def git(*args: str) -> str:
 
 
 def run(sc: Scenario) -> dict:
-    """The three responses on one scenario: same fire, same weather, same units, same random numbers."""
+    """Every response on one scenario: same fire, same weather, same units, same random numbers."""
     out = {}
-    for pol in (NoIntervention(), NearestFlame(), MinCutContainment()):
+    for pol in (NoIntervention(), *[cls() for cls in BASELINES], MinCutContainment()):
         m = FirelineEnv(sc).run(pol)
         out[pol.name] = {k: (None if isinstance(m[k], float) and np.isnan(m[k]) else float(m[k])) for k in MEASURES}
     return out
@@ -211,15 +214,16 @@ def main() -> int:
             plan_times.append(time.perf_counter() - ta)
         names = list(runs)
         summary = {"scenarios": len(names)}
-        for pol in (NONE, NF, MC):
+        for pol in (NONE, *RIVALS, MC):
             summary[pol] = {k: (float(np.mean([runs[n][pol][k] for n in names if runs[n][pol][k] is not None]))
                                 if any(runs[n][pol][k] is not None for n in names) else None) for k in MEASURES}
-        for k in ("final_ha", "actions", "travel_km"):
-            d = np.array([runs[n][NF][k] - runs[n][MC][k] for n in names])
-            summary[f"nearest_minus_mincut_{k}"] = interval(d, rng)
-        saved = {p: sum(runs[n][NONE]["final_ha"] - runs[n][p]["final_ha"] for n in names) for p in (NF, MC)}
-        acts = {p: sum(runs[n][p]["actions"] for n in names) for p in (NF, MC)}
-        summary["ha_saved_per_action"] = {p: float(saved[p] / max(acts[p], 1)) for p in (NF, MC)}
+        summary["baseline_minus_mincut"] = {
+            rival: {k: interval(np.array([runs[n][rival][k] - runs[n][MC][k] for n in names]), rng)
+                    for k in ("final_ha", "actions", "travel_km")} for rival in RIVALS}
+        summary["strongest_baseline_on_area"] = min(RIVALS, key=lambda r: summary[r]["final_ha"])
+        saved = {p: sum(runs[n][NONE]["final_ha"] - runs[n][p]["final_ha"] for n in names) for p in (*RIVALS, MC)}
+        acts = {p: sum(runs[n][p]["actions"] for n in names) for p in (*RIVALS, MC)}
+        summary["ha_saved_per_action"] = {p: float(saved[p] / max(acts[p], 1)) for p in (*RIVALS, MC)}
         results[label] = {"summary": summary, "runs": runs}
     t3 = time.perf_counter()
     risk = risk_test(L, mapping)
@@ -234,7 +238,7 @@ def main() -> int:
     (out / "results.json").write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8")
     info = {"written": time.strftime("%Y-%m-%d %H:%M:%S %z"), "seconds_total": time.perf_counter() - t0,
             "seconds_reading_and_cleaning": t2 - t1, "seconds_simulating": t3 - t2,
-            "seconds_per_scenario_three_responses": float(np.mean(plan_times)), "runs": 3 * len(plan_times)}
+            "seconds_per_scenario_six_responses": float(np.mean(plan_times)), "runs": 6 * len(plan_times)}
     (out / "run_info.json").write_text(json.dumps(info, indent=1) + "\n", encoding="utf-8")
 
     # ---- the report ----------------------------------------------------------------------------
@@ -279,30 +283,34 @@ def main() -> int:
     md += [f"| {u['kind']} | {u['cells_per_step']:.2f} | {u['capacity']} | {u['cooldown_steps']} | {'yes' if u['air'] else 'no'} | "
            f"{tuple(u['start'])} |" for u in res["units"]]
     md += ["", "## Baseline against optimised, under identical starting conditions", "",
-           "Each scenario is run three times: nobody acts, every unit goes to the nearest flame, and our minimum-cut planner.",
+           "Each scenario is run six times: nobody acts; four baselines (every unit to the nearest flame; every unit to the",
+           "head of the fire; ring the most valuable place; build line ahead of the fire one cell at a time); and our",
+           "minimum-cut planner. The baselines are defined in `fireline/policies.py` and were fixed before the data arrived.",
            f"Same fire, same weather, same units, same random numbers. {args.steps} steps of 10 minutes.", ""]
     for label, block in results.items():
         s = block["summary"]
         md += [f"### {label.capitalize()} ({s['scenarios']} scenarios)", "",
-               "| Response | Burned, ha | Contained | Minutes to containment | Actions | Travel, km | Value lost |",
-               "|---|---|---|---|---|---|---|"]
-        for pol, name in ((NONE, "Nobody acts"), (NF, "Nearest flame"), (MC, "Minimum cut")):
+               "| Response | Burned, ha | Contained | Minutes to containment | Actions | Travel, km | Value lost | Hectares saved per action |",
+               "|---|---|---|---|---|---|---|---|"]
+        for pol in (NONE, *RIVALS, MC):
             v = s[pol]
-            md.append(f"| {name} | {num(v['final_ha'])} | {100 * v['contained']:.0f} % | {num(v['containment_min'], 0)} | "
-                      f"{num(v['actions'])} | {num(v['travel_km'])} | {num(v['value_lost'])} |")
-        d = s["nearest_minus_mincut_final_ha"]
-        a, t = s["nearest_minus_mincut_actions"]["mean"], s["nearest_minus_mincut_travel_km"]["mean"]
-        md += ["", f"Minimum cut against nearest flame, per scenario: {abs(d['mean']):.1f} ha {'less' if d['mean'] >= 0 else 'more'} "
-                   f"burned (95 % interval of the saving {d['lo']:+.1f} to {d['hi']:+.1f} ha; better in {d['better']}, worse in "
-                   f"{d['worse']} of {d['n']}), {abs(a):.1f} {'fewer' if a >= 0 else 'more'} actions, "
-                   f"{abs(t):.1f} km {'less' if t >= 0 else 'more'} travel. "
-                   f"Hectares saved per action: nearest flame {s['ha_saved_per_action'][NF]:.2f}, "
-                   f"minimum cut {s['ha_saved_per_action'][MC]:.2f}.", ""]
+            per = "" if pol == NONE else f"{s['ha_saved_per_action'][pol]:.2f}"
+            md.append(f"| {SHOWN[pol]} | {num(v['final_ha'])} | {100 * v['contained']:.0f} % | {num(v['containment_min'], 0)} | "
+                      f"{num(v['actions'])} | {num(v['travel_km'])} | {num(v['value_lost'])} | {per} |")
+        md += ["", "Minimum cut against each baseline, per scenario (a positive saving means minimum cut burned less):", "",
+               "| Against | Area saved, ha | 95 % interval | Better / worse / scenarios | Fewer actions | Less travel, km |",
+               "|---|---|---|---|---|---|"]
+        for rival in RIVALS:
+            b = s["baseline_minus_mincut"][rival]
+            d = b["final_ha"]
+            md.append(f"| {SHOWN[rival]} | {d['mean']:+.1f} | {d['lo']:+.1f} to {d['hi']:+.1f} | {d['better']} / {d['worse']} / {d['n']} | "
+                      f"{b['actions']['mean']:+.1f} | {b['travel_km']['mean']:+.1f} |")
+        md += ["", f"The baseline that burned least here: {SHOWN[s['strongest_baseline_on_area']].lower()}.", ""]
     md += ["### Every run", "", "| Set | Scenario | Response | Burned, ha | Contained | Minutes | Actions | Travel, km |",
            "|---|---|---|---|---|---|---|---|"]
     for label, block in results.items():
         for name, runs in block["runs"].items():
-            for pol in (NONE, NF, MC):
+            for pol in (NONE, *RIVALS, MC):
                 v = runs[pol]
                 md.append(f"| {label} | {name} | {pol} | {num(v['final_ha'])} | {'yes' if v['contained'] else 'no'} | "
                           f"{num(v['containment_min'], 0)} | {num(v['actions'], 0)} | {num(v['travel_km'])} |")
@@ -324,7 +332,7 @@ def main() -> int:
                    "shows that the path runs.", ""]
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text("\n".join(md) + "\n", encoding="utf-8")
-    print(f"{len(inv)} files, {total} problems found, {sum(len(b['runs']) for b in results.values())} scenarios x 3 responses, "
+    print(f"{len(inv)} files, {total} problems found, {sum(len(b['runs']) for b in results.values())} scenarios x 6 responses, "
           f"{info['seconds_total']:.1f} s -> {report}")
     return 0
 

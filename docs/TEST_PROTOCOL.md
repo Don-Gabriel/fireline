@@ -58,6 +58,12 @@ in the dataset" and why.
 Every comparison between strategies is paired: same fire, same weather, same units, same random
 numbers. Differences are reported with 95 % intervals from resampling the scenarios.
 
+The planner is compared with four baselines, all defined in `fireline/policies.py` and all in the code
+before the data arrived: every unit to the nearest flame; every unit to the head of the fire; ring the
+most valuable place with control line; build line ahead of the fire one cell at a time with no joint
+plan. The report shows all four in every table and names the one that burned least. We do not pick
+which baseline to show after seeing the numbers.
+
 ## What we expect, written before seeing it
 
 - The risk model was trained on the Nilgiris, 2017 to 2024. If their data is from another place or

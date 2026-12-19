@@ -230,7 +230,7 @@ prove ours was not tuned on it.
   stand-in dataset in five formats (GeoTIFF, CSV, JSON, NumPy, Excel) with planted faults: missing and
   impossible values, repeats, two wind units in one column, two date formats, a missing hour, a unit
   and an ignition off the map. `fireline/ingest.py` reads it; `scripts/evaluate_on_organisers.py`
-  takes it from raw files to a finished report with one command, in about 20 seconds, and writes the
+  takes it from raw files to a finished report with one command, in under a minute, and writes the
   same report when run twice. Result: [REHEARSAL.md](REHEARSAL.md). Not rehearsed: a grid stored the
   wrong way up. The loader can flip one, but only the dataset's description can say that it must.
 - **A3. The real run (when it arrives; this interrupts whatever else is going on).**
@@ -325,6 +325,11 @@ prove ours was not tuned on it.
 
 ### H. A planner we can defend — Must, 2 sessions
 
+- **H1 is done (20 Dec, 02:40).** Head attack, protect values and greedy line are in
+  `fireline/policies.py`, in the scorecard and in the organisers' test run. Greedy line is the strongest:
+  on the worst days it holds the same area as our planner (11.2 against 10.7 ha) with 25.4 actions
+  against 11.3. The README and the Round 1 brief now say so. Still to do under H1: show the four
+  baselines on the evidence page and in the deck.
 - **H1. Stronger baselines.** Today we beat one simple response. Add two that a firefighter would
   recognise: *head attack* (all units to the fastest-moving front) and *protect values* (build the
   line between the fire and the nearest village). Plus *greedy line* (add the best cell one at a

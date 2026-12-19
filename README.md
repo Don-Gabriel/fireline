@@ -21,6 +21,15 @@ weather, with the same fire, the same weather and the same units for both respon
 | Time to containment | 242 min | **179 min** | 63 min sooner |
 
 Left alone, the same fires burn 157 ha. The saving is 6.6 ha per fire, 95 % interval 4.2 to 9.3.
+
+**Against the strongest baseline we could build.** Nearest flame is a simple response, so we added
+three more and kept whichever did best. On the worst days that is *greedy line*: each unit builds line
+ahead of the fire one cell at a time, with no joint plan. It burns 11.2 ha, which is not separable from
+our 10.7 (difference 0.5 ha, interval −0.4 to 1.4). It gets there with 25.4 actions against our 11.3
+and 19.5 km against our 10.4, and contains the fire in 219 minutes against 179. So the fair claim on
+the worst days is: the same area held with less than half the work, 40 minutes sooner. On a dry
+afternoon and with two fires our planner burns less than every baseline (table below).
+
 Every figure in this file is read from [data/results/evidence.json](data/results/evidence.json),
 which a script builds from the raw runs.
 
@@ -31,7 +40,8 @@ which a script builds from the raw runs.
 | Fire simulator | 64 × 64 grid, 100 m cells, 10-minute step. Rothermel wind and slope factors, Anderson's fire ellipse, canopy wind sheltering, ember spotting. Each cell stores the minute it ignites. | [sim.py](fireline/sim.py), [physics.py](fireline/physics.py) |
 | Forecast | Minutes until fire reaches every cell, solved as a shortest-path problem. | [forecast.py](fireline/forecast.py) |
 | Units | Ground crews and a helicopter with speed, capacity and cooldown. | [env.py](fireline/env.py) |
-| Containment planner | Exact minimum cut over cells a unit can reach before the fire. Re-plans in 7.5 ms on average. | [mincut.py](fireline/mincut.py), [policies.py](fireline/policies.py) |
+| Containment planner | Exact minimum cut over cells a unit can reach before the fire. Re-plans in 7.5 ms on average. | [mincut.py](fireline/mincut.py) |
+| Baselines | Four responses the planner is compared with: nearest flame, head attack, protect values, greedy line. | [policies.py](fireline/policies.py) |
 | Fire-risk model | Chance of a detected fire per 1 km square per day, from weather, terrain, land cover and satellite records. Each year is predicted from earlier years only. | [risk.py](fireline/risk.py), [RISK_MODEL.md](docs/RISK_MODEL.md) |
 | Data-quality pipeline | Checks every table and map layer before use and writes down what it found and did. | [dataquality.py](fireline/dataquality.py), [DATA_QUALITY.md](docs/DATA_QUALITY.md) |
 | Check against real fires | Runs 393 fires the satellite saw twice and compares how far they moved. | [growth.py](fireline/growth.py), plan section 15i |
@@ -54,7 +64,23 @@ crews and 1 helicopter. Hectares burned.
 | A worst day, a crew is withdrawn after two hours | 157.0 | 17.3 | **11.4** | 5.9 (3.7 to 8.4) |
 
 On these runs both responses contain every fire. The wind turn, the lost crew and the second fire
-are not told to the planner in advance; it re-plans when they happen. The same comparison holds on
+are not told to the planner in advance; it re-plans when they happen.
+
+The same 80 fires per condition against all four baselines. Hectares burned, then actions in brackets.
+
+| Condition | Nearest flame | Head attack | Protect values | Greedy line | Minimum cut |
+|---|---|---|---|---|---|
+| A dry afternoon | 5.4 (5.2) | 5.2 (5.0) | 5.6 (5.6) | 5.5 (20.0) | **3.8 (4.2)** |
+| One of the worst days on record | 17.3 (15.7) | 16.7 (15.1) | 17.4 (16.6) | 11.2 (25.4) | **10.7 (11.3)** |
+| A dry afternoon, second fire after four hours | 8.1 (7.7) | 8.7 (7.4) | 8.7 (7.9) | 7.5 (35.7) | **5.2 (5.8)** |
+| A worst day, wind turns 90° after two hours | 19.2 (16.5) | 20.5 (16.6) | 19.3 (17.6) | **11.7** (26.5) | 11.8 (**12.0**) |
+| A worst day, a crew is withdrawn after two hours | 17.3 (15.6) | 16.8 (15.0) | 17.4 (16.6) | 11.7 (24.9) | **11.4 (11.5)** |
+
+Against greedy line the area saved is 1.7 ha on a dry afternoon (1.3 to 2.1) and 2.3 ha with two
+fires (1.6 to 3.0). On the three worst-day conditions it is 0.5, −0.2 and 0.3 ha, all with intervals
+that include zero. Head attack sends every unit to the fastest-moving edge it can put out. Protect
+values rings a valuable place when the fire is within two hours of it and otherwise attacks the
+nearest flame; in these fires it rarely gets the chance, and it is no better than nearest flame. The same comparison holds on
 generated terrain (240 paired fires) and when fires start where the risk model says they are likely
 (240 paired fires).
 
@@ -82,7 +108,7 @@ Every claim above is on simulated fires, so we looked for ways it could be wrong
 - **The briefing writer.** On 40 incident states the hosted model's English passed the number check
   40 times out of 40, and its Tamil 39 out of 40. A failed answer, or no connection, leaves the
   template text.
-- **Tests.** 84 automated tests: fire runs faster downwind and upslope, a closed line holds, the same
+- **Tests.** 97 automated tests: fire runs faster downwind and upslope, a closed line holds, the same
   request gives the same answer.
 
 ![The evidence page: every comparison with its interval](docs/img/evidence.png)
@@ -97,6 +123,8 @@ We report these because they are results too.
 - On average precision the risk model loses to "fire stays where it was last seen". It earns its place
   on fires that are not next to a known one.
 - With only two crews in strong wind the planner has no measurable advantage.
+- On the worst days a planless baseline (greedy line) holds the same area as our planner. Our
+  advantage there is in work and time, not in hectares.
 - A 2-billion-parameter model fine-tuned on 1,200 number-checked briefings (Adaption AutoScientist)
   was preferred by the platform's judge in only 20 % of 200 held-out comparisons against its untuned
   base. It is not used in the product.

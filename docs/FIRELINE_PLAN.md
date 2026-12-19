@@ -1593,6 +1593,61 @@ files to a report had never been run.
 **Added to the protocol before the data:** the four conditions every scenario is run under, and what
 we assume where a dataset is silent (units sent after 60 minutes, and the rest).
 
+## 15m. Three stronger baselines, and what they do to the headline (20 Dec, 02:40)
+
+**Why.** Until now the planner was compared with one simple response. A judge can fairly say that
+beating a weak baseline proves little. The baselines were added before the organisers' data arrived, so
+that the test on their data cannot be accused of choosing its comparison afterwards.
+
+**The four baselines** (`fireline/policies.py`, 13 tests).
+
+| Name | What every unit does |
+|---|---|
+| Nearest flame | Goes to the closest burning edge cell it is able to put out |
+| Head attack | Goes to the fastest-moving edge cells it is able to put out (within a quarter of the fastest), nearest first |
+| Protect values | When the fire is within two hours of a valuable place, rings it with line two cells out; otherwise nearest flame |
+| Greedy line | Builds line on the cell the fire will reach soonest among those it can get to first. No joint plan |
+
+**Result (FACT, `outputs/scorecard_real_six.csv`, in `evidence.json` under `baselines`).** The same 80
+fires per condition as the main table. Hectares burned; actions; minutes to containment.
+
+| Condition | Nearest flame | Head attack | Protect values | Greedy line | Minimum cut |
+|---|---|---|---|---|---|
+| Dry afternoon | 5.4; 5.2; 145 | 5.2; 5.0; 143 | 5.6; 5.6; 147 | 5.5; 20.0; 194 | 3.8; 4.2; 126 |
+| Worst days | 17.3; 15.7; 242 | 16.7; 15.1; 238 | 17.4; 16.6; 244 | 11.2; 25.4; 219 | 10.7; 11.3; 179 |
+| Two fires | 8.1; 7.7; 300 | 8.7; 7.4; 293 | 8.7; 7.9; 300 | 7.5; 35.7; 385 | 5.2; 5.8; 292 |
+| Wind turn | 19.2; 16.5; 243 | 20.5; 16.6; 249 | 19.3; 17.6; 245 | 11.7; 26.5; 224 | 11.8; 12.0; 186 |
+| Crew lost | 17.3; 15.6; 242 | 16.8; 15.0; 238 | 17.4; 16.6; 245 | 11.7; 24.9; 235 | 11.4; 11.5; 186 |
+
+Minimum cut against greedy line, hectares saved per fire with 95 % interval: dry afternoon 1.7 (1.3 to
+2.1); worst days 0.5 (−0.4 to 1.4); two fires 2.3 (1.6 to 3.0); wind turn −0.2 (−1.3 to 0.9); crew lost
+0.3 (−0.9 to 1.4). Travel on the worst days: 10.4 km against 19.5.
+
+The three strategies that were already there give exactly the numbers they gave before (1,200 shared
+runs, largest difference 0.0 ha).
+
+**What this means.**
+
+- Building line ahead of the fire is what wins on the worst days. A planless version of it reaches the
+  same area as the exact plan. The plan's advantage there is economy: less than half the actions, half
+  the travel, containment 40 minutes sooner.
+- On smaller fires (dry afternoon, two fires) the plan also burns less than every baseline.
+- Head attack is no better than nearest flame. Protect values is no better either: in these fires the
+  units can catch the fire, so guarding places instead costs area.
+- The headline is restated in the README and the Round 1 brief. "38 % less than nearest flame" stays
+  true and is now followed by the comparison with greedy line.
+
+**A mistake caught on the way.** The first version of protect values ringed every valuable place the
+fire could ever reach. It burned 80 ha on the worst days and lost more value than nearest flame: a straw
+man. It now acts only when the fire is within two hours of a place. Both versions were run on our own
+data, before the organisers' data.
+
+The organisers' test run (`scripts/evaluate_on_organisers.py`) now runs all six responses and names the
+baseline that burned least; on the stand-in dataset that takes about 40 seconds.
+
+**Not done yet.** The evidence page and the deck still show three strategies. The half-rate and
+double-rate runs have not been repeated with the new baselines.
+
 ## 15a. Status at the first draft (about 17:15)
 
 | Item | State |
