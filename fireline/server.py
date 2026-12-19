@@ -15,12 +15,12 @@ from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import copilot, incidents, risklink
+from . import copilot, exports, incidents, risklink
 from .briefing import compass, reference_briefing, situation, unsupported_numbers, prompt_text
 from .env import CREW, HELI, FirelineEnv
 from .forecast import burn_probability, ensemble_arrival
@@ -630,9 +630,9 @@ def incident_scenario(inc: dict):
             updates.append((step, "ignite", tuple(p["cell"])))
             notes.append({"step": step, "kind": "fire", "text": "Fire reported here", "cell": list(p["cell"])})
         elif ev["kind"] == "closed":
-            notes.append({"step": step, "kind": "note", "text": "Incident closed" + (f": {text}" if text else "")})
+            notes.append({"step": step, "kind": "note", "text": "Incident closed"})
         else:
-            notes.append({"step": step, "kind": "note", "text": text})
+            notes.append({"step": step, "kind": "note", "text": text if len(text) <= 40 else text[:38].rstrip() + "…"})
         if ev["kind"] in SITUATION_KINDS:
             order_steps.append(step)
     sc = replace(sc, name=f"incident-{inc['id']}", weather=weather, units=units, events=[],
@@ -641,6 +641,12 @@ def incident_scenario(inc: dict):
 
 
 NAMED = re.compile(r"\b(Crew|Helicopter) (\d+)\b")
+
+
+def _clock(minutes: float) -> str:
+    """Minutes after the first report, as the screen writes them: "50 min", "3 h 10 min"."""
+    m = int(round(minutes))
+    return f"{m} min" if m < 60 else f"{m // 60} h {m % 60:02d} min"
 
 
 def _named(text: str, names: dict) -> str:
@@ -672,10 +678,10 @@ def order_changes(before: dict | None, after: dict) -> dict:
                  if u.get("first_cell") and was.get("first_cell") else 0)
         if now != then or moved >= 300:
             where = f", {moved} m from where it was sent before" if moved >= 300 else ""
-            when = f", starting at {start} min" if start is not None else ""
+            when = f", on task at {_clock(start)}" if start is not None else ""
             lines.append(f"{u['name']}: {now}{where}{when} (was: {then}).")
         elif start is not None and was.get("start_min") is not None and start - was["start_min"] >= 20:
-            lines.append(f"{u['name']}: same task, starting {start - was['start_min']} min later, at {start} min.")
+            lines.append(f"{u['name']}: same task, {start - was['start_min']} min later, on task at {_clock(start)}.")
     for name in old:
         lines.append(f"{name} is no longer on this incident.")
     a, b = before["expect"], after["expect"]
@@ -685,7 +691,7 @@ def order_changes(before: dict | None, after: dict) -> dict:
         lines.append("The fire is now expected to be contained." if b["contained"] else
                      "The fire is no longer expected to be contained within 16 hours.")
     elif b["contained"] and abs((b["containment_min"] or 0) - (a["containment_min"] or 0)) >= 30:
-        lines.append(f"Containment is now expected at {b['containment_min']:.0f} min (was {a['containment_min']:.0f} min).")
+        lines.append(f"Containment is now expected at {_clock(b['containment_min'])} (was {_clock(a['containment_min'])}).")
     if not lines:
         lines.append("The order stands. Nothing a unit is doing changes.")
     return {"lines": lines, "first": False, "line_cells": [before["line_cells"], after["line_cells"]],
@@ -717,10 +723,13 @@ def _plan(inc: dict) -> dict:
     for u in inc["units"]:
         slot = u["slot"]
         here = next((t for t in track if t[0] == slot), None)
-        held_until = max([arrive[slot] or 0] + [e["at_min"] + e["payload"]["minutes"] for e in inc["events"]
-                                                 if e["kind"] == "unit_delayed" and e["payload"]["slot"] == slot])
+        delayed = max([0] + [e["at_min"] + e["payload"]["minutes"] for e in inc["events"]
+                             if e["kind"] == "unit_delayed" and e["payload"]["slot"] == slot])
+        held_until = max(arrive[slot] or 0, delayed)
         job = next((x for x in (current["units"] if current else []) if x["uid"] == slot), None)
-        status = ("withdrawn" if slot in lost else f"on its way, free at {held_until:.0f} min" if held_until > inc["at_min"]
+        status = ("withdrawn" if slot in lost
+                  else f"delayed, free at {_clock(delayed)}" if delayed > inc["at_min"] and delayed >= (arrive[slot] or 0)
+                  else f"on its way, arrives at {_clock(held_until)}" if held_until > inc["at_min"]
                   else _task(job) if job and job["jobs"] else "standing by")
         roster.append({"slot": slot, "unit_id": u["unit_id"], "name": u["name"], "kind": u["kind"], "home_name": u["home_name"],
                        "cell": [int(here[1]), int(here[2])] if here else None, "status": status,
@@ -892,6 +901,74 @@ def incident_close(incident_id: int, c: Close) -> dict:
     except incidents.Refused as e:
         raise _refuse(e) from None
     return _view(incident_id)
+
+
+def _for_export(incident_id: int, n: int | None):
+    """The record, the plan re-made from it, the ground, and which order is meant (default: the latest)."""
+    try:
+        inc = store().incident(incident_id)
+    except incidents.Refused as e:
+        raise _refuse(e) from None
+    n = len(inc["orders"]) if n is None else n
+    if not 1 <= n <= len(inc["orders"]):
+        raise HTTPException(404, f"This incident has {len(inc['orders'])} orders.")
+    q = RunRequest(**inc["request"])
+    origin = _sheet_origin(q)
+    if anywhere(q):
+        layers = _sheet_layers(*origin, *district.latlon_of(origin[0] + 31.5, origin[1] + 31.5))
+    else:
+        layers = _site_layers(q.site)
+    return inc, n, _plan(inc), layers, origin
+
+
+def _file(body, media: str, name: str, inline: bool = False) -> Response:
+    return Response(body, media_type=media, headers={"Content-Disposition": f"{'inline' if inline else 'attachment'}; filename=\"{name}\""})
+
+
+@app.get("/api/incidents/{incident_id}/order.txt")
+def incident_order_text(incident_id: int, n: int | None = None) -> Response:
+    """An order as plain text, to read out or paste into a message."""
+    inc, n, *_ = _for_export(incident_id, n)
+    return _file(exports.order_text(inc, n), "text/plain; charset=utf-8", f"incident-{incident_id}-order-{n}.txt", inline=True)
+
+
+@app.get("/api/incidents/{incident_id}/order.pdf")
+def incident_order_pdf(incident_id: int, n: int | None = None) -> Response:
+    """An order on one A4 page with its map."""
+    inc, n, plan, layers, _ = _for_export(incident_id, n)
+    pdf = exports.order_pdf(inc, n, layers, plan["runs"][2], plan["scenario"]["ignition"])
+    return _file(pdf, "application/pdf", f"incident-{incident_id}-order-{n}.pdf", inline=True)
+
+
+def _lines(incident_id: int, n: int | None, make):
+    inc, n, plan, _, origin = _for_export(incident_id, n)
+    if origin is None:
+        raise HTTPException(404, "Positions need the region store. Run scripts/fetch_district_data.py once.")
+    to_latlon = lambda row, col: district.latlon_of(origin[0] + row - 0.5, origin[1] + col - 0.5)   # noqa: E731
+    return n, make(inc, n, plan["runs"][2], plan["scenario"]["ignition"], to_latlon)
+
+
+@app.get("/api/incidents/{incident_id}/lines.geojson")
+def incident_geojson(incident_id: int, n: int | None = None) -> Response:
+    """The fire edge when the order was given and the line each unit is to build, for any map tool."""
+    n, body = _lines(incident_id, n, exports.geojson)
+    return _file(body, "application/geo+json", f"incident-{incident_id}-order-{n}.geojson")
+
+
+@app.get("/api/incidents/{incident_id}/lines.kml")
+def incident_kml(incident_id: int, n: int | None = None) -> Response:
+    n, body = _lines(incident_id, n, exports.kml)
+    return _file(body, "application/vnd.google-earth.kml+xml", f"incident-{incident_id}-order-{n}.kml")
+
+
+@app.get("/api/incidents/{incident_id}/report")
+def incident_report_page(incident_id: int) -> Response:
+    """The after-action report: one page to print."""
+    try:
+        inc = store().incident(incident_id)
+    except incidents.Refused as e:
+        raise _refuse(e) from None
+    return Response(exports.report_html(inc, _plan(inc)), media_type="text/html; charset=utf-8")
 
 
 if WEB.exists():                                             # the built interface, served from this machine

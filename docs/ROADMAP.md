@@ -297,8 +297,18 @@ prove ours was not tuned on it.
 
 ### D. The incident from start to finish — Must, 3 sessions
 
-- **D1, D2 and D3 are done on the server (20 Dec, 04:15); the screen (D4), report (D5) and exports (D6)
-  are next.** `fireline/incidents.py` keeps the roster, incidents, field reports and orders in one
+- **Package D is done (20 Dec, 04:50), except what it borrows from other packages.** The screen (D4):
+  units are ticked from the roster on the desk and the incident opened; the Incidents view shows the
+  list, the roster, the map and timeline, the order in force with what changed, the report form and
+  the whole record. The report (D5) is one page to print. The exports (D6) are the order as text and
+  as a one-page PDF with its map, and the fire edge and planned line as GeoJSON and KML. Checked in a
+  browser from the first report to the after-action report, with two incidents open at once and a
+  reload in between; details in plan section 15q. Of the eight steps in 3.2 this covers 2 (click or
+  typed position), 3, 4, 6, 7, 8 and the printing half of 5. Still open and belonging elsewhere: step 1
+  (package F), the satellite detection in step 2 (C2, decision D2), the phone page in step 5 (package
+  E). Not built: a report kind for "a unit has joined" or "this stretch of line is finished"; unit
+  marks moving along roads (H4).
+- **D1, D2 and D3 on the server (20 Dec, 04:15).** `fireline/incidents.py` keeps the roster, incidents, field reports and orders in one
   SQLite file; the database itself refuses to change or remove a row. Opening an incident fixes where
   the fire is and the weather as then known, commits units from the roster and issues the first
   order by unit name. A report (wind changed, unit delayed, unit withdrawn, fire seen somewhere new)
@@ -469,8 +479,8 @@ have the result waiting.
 | *sleep* | | | |
 | 03:45 | 4 ✓ | B2, B4 | Plan a fire anywhere in the district (done early) |
 | 04:00 | 5 ✓ | C1, C3 | Live forecast with offline fallback, status line (done early; C2 detections wait for D2) |
-| 13:30 | 6 | D1–D3 | Incident store, updates, re-plan, unit roster |
-| 15:30 | 7 | D4 | Duty-desk incident screen |
+| 04:15 | 6 (done early) | D1-D3 | Incident store, updates, re-plan, unit roster |
+| 04:50 | 7 (done early) | D4-D6 | Duty-desk incident screen, after-action report, exports |
 | 17:30 | 8 | E1 | Phone order page, Tamil, QR, print |
 | 19:30 | 9 | H1, H4 | Three more baselines; roads; pull-back time |
 | 21:30 | 10 ▶ | I (first pass) | Full scorecard with six strategies, overnight |

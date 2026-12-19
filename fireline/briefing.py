@@ -47,7 +47,9 @@ def situation(env: FirelineEnv, policy) -> dict:
     queues = {uid: [c for c in q if valid is None or valid(env, c)] for uid, q in queues.items()}
     for u in env.units:
         jobs = len(queues.get(u.uid, []))
-        if u.cooldown > 0:
+        if getattr(u, "held", 0) > 0:                             # still travelling to the fire, or delayed
+            state = f"on its way for {int(u.held * g.dt_min)} min"
+        elif u.cooldown > 0:
             state = f"out of action for {int(u.cooldown * g.dt_min)} min"
         elif jobs:
             state = f"assigned {jobs} cell{'s' if jobs != 1 else ''}"
@@ -163,10 +165,13 @@ def reference_briefing(s: dict, rng: np.random.Generator) -> str:
         out.append(f"If nothing more is done, the fire can still reach {s['at_risk_ha']} ha.")
     out.append(f"So far {n(s['line_built'], 'line cell')} built and {n(s['extinguished'], 'edge cell')} extinguished.")
     down = [u["name"] for u in s["units"] if u["state"].startswith("out of action")]
+    coming = [u["name"] for u in s["units"] if u["state"].startswith("on its way")]
     working = [u["name"] for u in s["units"] if u["state"].startswith("assigned")]
     parts = []
     if working:
         parts.append(f"{', '.join(working)} {'are' if len(working) > 1 else 'is'} working")
+    if coming:
+        parts.append(f"{', '.join(coming)} {'are' if len(coming) > 1 else 'is'} still on the way")
     if down:
         parts.append(f"{', '.join(down)} {'are' if len(down) > 1 else 'is'} out of action")
     if not parts:

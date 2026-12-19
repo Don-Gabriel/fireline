@@ -195,7 +195,7 @@ export type CopilotAnswer = {
   unsupported_numbers?: string[];
 };
 
-export type Note = { step: number; kind: "wind" | "unit" | "fire"; text: string; cell?: [number, number] };
+export type Note = { step: number; kind: "wind" | "unit" | "fire" | "note"; text: string; cell?: [number, number] };
 
 export type Scenario = {
   name: string;
@@ -236,6 +236,45 @@ export type Scenario = {
 };
 
 export type RunResult = { scenario: Scenario; forecast: Forecast; runs: Run[] };
+
+// ---- the record: roster, incidents, field reports, orders ----
+export type RosterUnit = {
+  id: number; name: string; kind: "crew" | "heli"; home_name: string; lat: number; lon: number;
+  /** Shipped as an example, not a real unit. */
+  example: boolean;
+  /** The open incident this unit is committed to; null when it is free. */
+  incident_id: number | null;
+};
+export type Roster = { units: RosterUnit[]; example: boolean; assumptions: string };
+export type Expect = { final_ha: number; contained: boolean; containment_min: number | null; nobody_acts_ha: number };
+export type IncidentSummary = {
+  id: number; name: string; opened_at: string; closed: boolean; at_min: number; units: number; updates: number; orders: number;
+  expect: Expect | null;
+};
+export type ReportKind = "wind" | "unit_delayed" | "unit_lost" | "fire_seen" | "note";
+export type IncidentEvent = {
+  id: number; at_min: number; kind: ReportKind | "opened" | "closed"; entered_at: string;
+  payload: { text?: string; slot?: number; minutes?: number; speed?: number; from?: number; cell?: [number, number] };
+};
+export type IssuedOrder = {
+  id: number; event_id: number; at_min: number; issued_at: string;
+  body: Order & { expect: Expect };
+  /** What an officer needs to hear when the order is re-made. Empty for the first order. */
+  changes: { lines: string[]; first: boolean };
+};
+export type IncidentUnit = {
+  slot: number; unit_id: number; name: string; kind: "crew" | "heli"; home_name: string;
+  cell: [number, number] | null; status: string; free_at_min: number | null;
+};
+export type Incident = {
+  incident: {
+    id: number; name: string; opened_at: string; closed: boolean; closed_at_min: number | null; at_min: number;
+    events: IncidentEvent[]; orders: IssuedOrder[];
+  };
+  request: RunRequest;
+  plan: RunResult & { roster: IncidentUnit[]; now_step: number; expect: Expect };
+};
+export type Report = { kind: ReportKind; at_min: number; slot?: number; minutes?: number; speed?: number; wind_from?: number; cell?: [number, number]; text?: string };
 
 export type Region = {
   rows: number;
@@ -298,6 +337,18 @@ export const getLive = (lat?: number | null, lon?: number | null) => call<Live>(
 export const refreshLive = (lat?: number | null, lon?: number | null) => call<Live>(`/api/live/refresh${at(lat, lon)}`, { method: "POST" });
 export const postRun = (q: RunRequest) =>
   call<RunResult>("/api/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(q) });
+
+/** The address of a file the server makes (an order as PDF, the lines for a map tool, the report). */
+export const fileUrl = (path: string) => base() + path;
+const json = (body: unknown): RequestInit => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+export const getRoster = () => call<Roster>("/api/roster");
+export const addUnit = (u: { name: string; kind: "crew" | "heli"; lat: number; lon: number }) => call<Roster>("/api/roster", json(u));
+export const retireUnit = (id: number) => call<Roster>(`/api/roster/${id}/retire`, { method: "POST" });
+export const getIncidents = () => call<{ incidents: IncidentSummary[] }>("/api/incidents").then((r) => r.incidents);
+export const getIncident = (id: number) => call<Incident>(`/api/incidents/${id}`);
+export const openIncident = (request: RunRequest, unit_ids: number[], name = "") => call<Incident>("/api/incidents", json({ request, unit_ids, name }));
+export const postReport = (id: number, r: Report) => call<Incident>(`/api/incidents/${id}/reports`, json(r));
+export const closeIncident = (id: number, at_min: number, text: string) => call<Incident>(`/api/incidents/${id}/close`, json({ at_min, text }));
 
 export const postCopilot = (prompt: string, language: "en" | "ta") =>
   call<CopilotAnswer>("/api/copilot", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt, language }) });

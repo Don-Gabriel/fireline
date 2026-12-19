@@ -222,8 +222,9 @@ def test_opening_an_incident_commits_the_units_and_issues_the_first_order_by_nam
     assert "Crew 1" not in order["text"] and order["expect"]["nobody_acts_ha"] >= order["expect"]["final_ha"]
     assert [x["key"] for x in plan["runs"]] == ["none", "nearest", "mincut"] and plan["scenario"]["unit_names"]["0"] == "Masinagudi crew"
     by = {u["name"]: u for u in plan["roster"]}
-    assert "on its way" in by["Ooty crew 1"]["status"] and by["Ooty crew 1"]["free_at_min"] > 30      # 17 km of hill road away
+    assert "on its way, arrives at" in by["Ooty crew 1"]["status"] and by["Ooty crew 1"]["free_at_min"] > 30   # 17 km of hill road away
     assert "on its way" not in by["Masinagudi crew"]["status"]                                         # already on the sheet
+    assert "still on the way" in order["text"] and "out of action" not in order["text"]                # the briefing says so too
     assert all(0 <= u["cell"][0] < 64 and 0 <= u["cell"][1] < 64 for u in plan["roster"])
     # The crew from Ooty does not move until it has arrived; the local crew does.
     track = plan["runs"][2]["track"]
@@ -274,7 +275,7 @@ def test_a_delayed_unit_stands_still_for_the_delay(desk):
     track = v["plan"]["runs"][2]["track"]
     spots = {tuple(next(t for t in step if t[0] == 0)[1:3]) for step in track[6:12]}
     assert len(spots) == 1
-    assert "free at 120 min" in {u["name"]: u["status"] for u in v["plan"]["roster"]}["Masinagudi crew"]
+    assert {u["name"]: u["status"] for u in v["plan"]["roster"]}["Masinagudi crew"] == "delayed, free at 2 h 00 min"
     assert any("Masinagudi crew is delayed by 60 minutes" in n["text"] for n in v["plan"]["scenario"]["notes"])
 
 
@@ -340,3 +341,47 @@ def test_the_roster_can_be_changed_through_the_api(desk):
     gone = client.post(f"/api/roster/{new['id']}/retire").json()
     assert "Naduvattam crew" not in [u["name"] for u in gone["units"]]
     assert client.post("/api/roster/999/retire").status_code == 404
+
+
+@api
+def test_an_order_leaves_the_desk_as_text_pdf_and_map_lines_and_the_incident_as_a_report(desk):
+    import xml.etree.ElementTree as ET
+    client, _, _ = desk
+    q = {**FIRE, "lat": 11.36, "lon": 76.77, "dispatch_min": 30}
+    iid = client.post("/api/incidents", json={"request": q, "unit_ids": _ids(client, "Coonoor crew", "Ooty crew 1", "Helicopter 1")}).json()["incident"]["id"]
+    client.post(f"/api/incidents/{iid}/reports", json={"kind": "wind", "at_min": 60, "speed": 9, "wind_from": 180, "text": "radio from Coonoor crew"})
+    base = f"/api/incidents/{iid}"
+    text = client.get(f"{base}/order.txt").text                                    # the latest order by default
+    assert text.startswith("FIRE ORDER 2\n") and "Coonoor crew:" in text and "What changed from order 1:" in text
+    assert "With this order:" in text and "not a survey" in text
+    first = client.get(f"{base}/order.txt", params={"n": 1}).text
+    assert first.startswith("FIRE ORDER 1\n") and "What changed" not in first
+    pdf = client.get(f"{base}/order.pdf")
+    assert pdf.status_code == 200 and pdf.headers["content-type"] == "application/pdf" and pdf.content[:5] == b"%PDF-" and len(pdf.content) > 5000
+    assert client.get(f"{base}/order.pdf", params={"n": 1}).content != pdf.content
+    geo = client.get(f"{base}/lines.geojson").json()
+    kinds = [f["properties"]["kind"] for f in geo["features"]]
+    assert kinds[0] == "fire edge" and kinds[-1] == "fire first reported" and "line to build" in kinds
+    b = client.get("/api/district").json()["bounds"]
+
+    def points(g):
+        c = g["coordinates"]
+        return [c] if g["type"] == "Point" else c if g["type"] == "LineString" else [p for ring in c for p in ring]
+
+    for f in geo["features"]:                                                       # longitude first, and all of it near the fire
+        for lon, lat in points(f["geometry"]):
+            assert b["lon_min"] < lon < b["lon_max"] and b["lat_min"] < lat < b["lat_max"]
+            assert abs(lat - 11.36) < 0.04 and abs(lon - 76.77) < 0.04
+    edge = geo["features"][0]["geometry"]["coordinates"][0]
+    assert edge[0] == edge[-1] and len(edge) >= 5                                   # a closed ring
+    lines = [f for f in geo["features"] if f["properties"]["kind"] == "line to build"]
+    assert {f["properties"]["unit"] for f in lines} <= {"Coonoor crew", "Ooty crew 1", "Helicopter 1"}
+    kml = ET.fromstring(client.get(f"{base}/lines.kml").text)
+    ns = "{http://www.opengis.net/kml/2.2}"
+    assert len(kml.findall(f".//{ns}Placemark")) == len(geo["features"]) and kml.find(f".//{ns}Polygon") is not None
+    client.post(f"{base}/close", json={"at_min": 300, "text": "contained <b>by</b> the east road"})
+    page = client.get(f"{base}/report").text
+    assert page.startswith("<!doctype html>") and "After-action report" in page and "Order 2 issued" in page and "radio from Coonoor crew" in page
+    assert "&lt;b&gt;by&lt;/b&gt;" in page and "<b>by</b>" not in page                # what was typed is shown, never run
+    assert "Closed 5 h 00 min after the first report." in page and "If nobody had acted" in page
+    assert client.get(f"{base}/order.txt", params={"n": 5}).status_code == 404 and client.get("/api/incidents/99/report").status_code == 404

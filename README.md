@@ -47,10 +47,14 @@ which a script builds from the raw runs.
 | The whole region | Elevation, land cover, roads, water and 464 named places for 79 × 72 km at 100 m. A fire can be planned at any point in it. | [district.py](fireline/district.py), [DISTRICT_DATA.md](docs/DISTRICT_DATA.md) |
 | Check against real fires | Runs 393 fires the satellite saw twice and compares how far they moved. | [growth.py](fireline/growth.py), plan section 15i |
 | Today's forecast | The hourly forecast for the region, checked and stored. A fire can be planned on it hour by hour. With no connection the stored copy is used and every screen says how old it is. | [live.py](fireline/live.py) |
+| Incident record | Open an incident with named units from a roster. Each report from the field (wind changed, unit delayed, unit withdrawn, fire seen elsewhere) re-makes the plan and shows what changed. Nothing on record can be altered. Ends in a one-page after-action report. | [incidents.py](fireline/incidents.py), plan section 15q |
+| What leaves the desk | The order as text or a one-page PDF with its map; the fire edge and the line to build as GeoJSON and KML for any map tool. | [exports.py](fireline/exports.py) |
 | Duty-desk interface | Click anywhere on a map of the region, or type a latitude and longitude, and get an order sheet: who builds what, where, starting when. Runs offline. | [server.py](fireline/server.py), [web/](web/README.md) |
 | Briefing writer | A hosted language model rewrites the order in English or Tamil. Every number is checked against the simulator state. | [copilot.py](fireline/copilot.py), [briefing.py](fireline/briefing.py) |
 
 ![The duty desk: a fire marked on the map, the forecast if nobody acts, and the order for each unit](docs/img/desk.png)
+
+![An open incident after two reports from the field: the order in force, what changed, and each unit's state](docs/img/incident.png)
 
 ![A fire typed in by latitude and longitude near Coonoor: the region map on the left, roads and village names on the sheet](docs/img/desk_anywhere.png)
 
@@ -112,7 +116,7 @@ Every claim above is on simulated fires, so we looked for ways it could be wrong
 - **The briefing writer.** On 40 incident states the hosted model's English passed the number check
   40 times out of 40, and its Tamil 39 out of 40. A failed answer, or no connection, leaves the
   template text.
-- **Tests.** 140 automated tests: fire runs faster downwind and upslope, a closed line holds, the same
+- **Tests.** 167 automated tests: fire runs faster downwind and upslope, a closed line holds, the same
   request gives the same answer.
 
 ![The evidence page: every comparison with its interval](docs/img/evidence.png)
@@ -201,6 +205,8 @@ fireline/   physics, landscape, realdata, sim, forecast, env (units), policies, 
             district (a working sheet anywhere in the 79 x 72 km region), risk,
             portable (risk model from seven plain inputs), risklink,
             growth (check against satellite records), briefing,
+            incidents (the record: roster, reports, orders; rows are only added),
+            exports (order as text and PDF, lines as GeoJSON and KML, after-action report),
             server (local API), copilot (optional hosted model)
 web/        the interface (Next.js); web/out is the built site the Python server serves
 scripts/    scorecard, render_compare, render_sites, build_risk_model, risk_link_experiment, fetch_real_data,

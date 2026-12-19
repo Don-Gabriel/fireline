@@ -1780,3 +1780,74 @@ should say.
 | Simulator, forecast, units, optimiser, scorecard | Designed (this file), not built |
 | Data pipeline, risk model | Waiting for data |
 | Interface, briefing copilot | Not started |
+
+## 15q. An incident on record, from the first report to the report afterwards (20 Dec, 04:50)
+
+**Why.** Until now the desk answered one question once: "a fire here, in this weather, with these
+units: what is the order?" A real fire does not stay as first reported. The wind turns, a crew is
+late, smoke is seen somewhere else, and at the end somebody has to write down what happened. The
+problem statement asks for resource management and for re-planning; roadmap package D is that.
+
+**What was built.**
+
+- **The record** (`fireline/incidents.py`). One SQLite file holds the roster, the incidents, every
+  report from the field and every order issued. Rows are only added: the database itself refuses a
+  change or a removal (triggers on every table), so the record can be trusted afterwards. A unit is
+  on one open incident at a time. Time on an incident cannot run backwards, and a closed incident
+  takes no more entries.
+- **Re-planning** (`fireline/server.py`). Opening an incident fixes where the fire is and the weather
+  as then known, and issues order 1 by unit name. Each report (wind changed, unit delayed, unit
+  withdrawn, fire seen in a new place) re-makes the plan from the whole record and stores the new
+  order together with what changed from the last one, in words: who moved, how far, who starts
+  later, what the expected area and containment time now are. A note is recorded without a re-plan.
+- **Units that are not there yet.** A unit based off the map sheet arrives late: a crew at 30 km/h
+  over 1.4 times the straight distance, a helicopter at 150 km/h straight (ASSUMPTIONS, printed on
+  the screen). The roster shipped is an example and says so; units can be added and removed.
+- **The screen** (`web/src/components/incidents-view.tsx`, `open-incident.tsx`). On the desk, under
+  the order sheet, the officer ticks units from the roster (nearest free ones are pre-ticked, busy
+  ones cannot be ticked) and opens the incident. The Incidents view shows the list, the roster, the
+  map and timeline of the chosen incident, the order in force with what changed, who does what with
+  each unit's state, the form for a report from the field, and the whole record in order of time.
+- **What leaves the desk** (`fireline/exports.py`). The order as plain text and as one A4 page with
+  a map cut to the working area (ReportLab, Pillow); the fire edge and each unit's line as GeoJSON
+  and KML with real coordinates (rasterio, Shapely), which open in any map tool or on a phone; and
+  the after-action report as one page to print: expected at the first order, outcome with every
+  report on record, what nobody acting would have cost, the timeline, every order, the units.
+
+**Checked.**
+
+- 167 automated tests pass, 27 of them on incidents: the database refuses a change or removal; a
+  restart gives the same plan from the file alone; two open incidents do not share units or
+  reports; an incident opened on a forecast keeps that weather after the forecast is gone; the
+  exported coordinates are longitude-first, lie inside the region and near the fire; text typed
+  into a report is shown in the after-action report and never run as markup.
+- In a browser at 1440 px, on a throwaway record: a fire typed in near Coonoor, opened with five
+  units; a wind change and a delayed crew entered, each producing a new order with its changes; a
+  second fire at Masinagudi opened while the first was open (the five busy units could not be
+  ticked; three free ones were offered); the first closed; the page reloaded with both incidents
+  and the freed units as left. No console errors. At 768 and 390 px the page has no sideways scroll
+  and reads in the order map, order, report form, record.
+- The 120 earlier scorecard runs were repeated after the engine change (a unit can now be held)
+  and none moved in area, actions or distance.
+
+**A mistake found by looking.** The first browser run opened the second incident on the first
+fire's plan: the "Open the incident" button could be pressed while the desk was still re-planning
+for the new place. The button now waits until the plan on screen matches the form, and says why.
+A second one: the briefing called a crew that was still driving to the fire "out of action". It
+now says "still on the way".
+
+**Not done, and said so.**
+
+- Of the eight steps in roadmap 3.2, this covers 2 (fire reported, by click or typed position), 3,
+  4, 6, 7 and 8, and the printing half of 5. Step 1 (the morning risk bulletin from the forecast,
+  package F), the satellite detection in step 2 (C2, needs decision D2) and the phone page with QR
+  code and Tamil in step 5 (package E) are not built yet.
+- There is no report kind for "a unit has joined" or "this stretch of line is finished". The fire
+  between reports is the simulator's, corrected only by "fire seen in a new place"; a reported fire
+  edge cannot yet be drawn in.
+- The forecast block of a re-plan is still computed from the ignition, not from the fire as it now
+  stands.
+- Units move in straight lines on the sheet; roads are drawn but not yet used for speed (H4).
+- Areas and times in orders and reports are simulated. Every exported page says so.
+- A re-plan takes about 3 to 6 s on this laptop (three strategies and a 24-member forecast).
+  NOT MEASURED on other hardware.

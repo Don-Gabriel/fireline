@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { EvidenceView } from "@/components/evidence-view";
 import { IncidentView } from "@/components/incident-view";
+import { IncidentsView } from "@/components/incidents-view";
 import { RegionView } from "@/components/region-view";
 import { ResponseView } from "@/components/response-view";
 import { Button } from "@/components/ui/button";
@@ -41,6 +42,7 @@ function LiveStatus({ live, busy, onRefresh }: { live: Live | null; busy: boolea
 
 const VIEWS = [
   { id: "incident", name: "Plan an incident" },
+  { id: "record", name: "Incidents" },
   { id: "response", name: "Compare three responses" },
   { id: "risk", name: "Where fire is likely" },
   { id: "evidence", name: "The evidence" },
@@ -54,6 +56,7 @@ export default function Home() {
   const [seenResponse, setSeenResponse] = useState(false);     // the comparison runs its first fire only once opened
   const [request, setRequest] = useState<RunRequest | null>(null);
   const [live, setLive] = useState<Live | null>(null);
+  const [incidentId, setIncidentId] = useState<number | null>(null);
   const [fetching, setFetching] = useState(false);
   const tried = useRef(false);
 
@@ -122,8 +125,9 @@ export default function Home() {
         {meta && request && (
           <>
             <div className={view === "incident" ? "" : "hidden"}>
-              <IncidentView meta={meta} active={view === "incident"} live={live} />
+              <IncidentView meta={meta} active={view === "incident"} live={live} onOpened={(id) => { setIncidentId(id); setView("record"); }} />
             </div>
+            {view === "record" && <IncidentsView selected={incidentId} onSelect={setIncidentId} active />}
             {seenResponse && (
               <div className={view === "response" ? "" : "hidden"}>
                 <ResponseView meta={meta} request={request} onRequest={setRequest} active={view === "response"} />

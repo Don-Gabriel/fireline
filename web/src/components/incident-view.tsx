@@ -5,6 +5,7 @@ import { Copy, Languages, Printer, RotateCcw, Sparkles } from "lucide-react";
 import { DistrictMap } from "@/components/district-map";
 import { FireMap } from "@/components/fire-map";
 import { Ledger } from "@/components/ledger";
+import { OpenIncident } from "@/components/open-incident";
 import { Dial, Pick } from "@/components/scenario-form";
 import { Timeline } from "@/components/timeline";
 import { Button } from "@/components/ui/button";
@@ -29,11 +30,11 @@ const plusHours = (iso: string, h: number) => {
 const hm = (iso: string) => iso.slice(11, 16);
 const dayWord = (iso: string, today: string) => (iso.slice(0, 10) === today.slice(0, 10) ? "today" : iso.slice(0, 10) === plusHours(today.slice(0, 11) + "00:00", 24).slice(0, 10) ? "tomorrow" : `on ${iso.slice(8, 10)}.${iso.slice(5, 7)}.`);
 
-const SHORT: Record<string, string> = { north: "N", "north-east": "NE", east: "E", "south-east": "SE", south: "S", "south-west": "SW", west: "W", "north-west": "NW" };
-const minutes = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`);
-const metres = (cells: number, cellM: number) => (cells * cellM >= 1000 ? `${((cells * cellM) / 1000).toFixed(1)} km` : `${cells * cellM} m`);
+export const SHORT: Record<string, string> = { north: "N", "north-east": "NE", east: "E", "south-east": "SE", south: "S", "south-west": "SW", west: "W", "north-west": "NW" };
+export const minutes = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`);
+export const metres = (cells: number, cellM: number) => (cells * cellM >= 1000 ? `${((cells * cellM) / 1000).toFixed(1)} km` : `${cells * cellM} m`);
 
-function task(u: Order["units"][number]): string {
+export function task(u: Order["units"][number]): string {
   const line = u.jobs.filter((j) => j[2] === "line").length;
   const attack = u.jobs.length - line;
   const parts = [];
@@ -189,7 +190,7 @@ function OrderSheet({ result, meta }: { result: RunResult; meta: Meta }) {
 }
 
 /** The duty desk: mark a fire, say what the weather is, get an order. */
-export function IncidentView({ meta, active, live }: { meta: Meta; active: boolean; live: Live | null }) {
+export function IncidentView({ meta, active, live, onOpened }: { meta: Meta; active: boolean; live: Live | null; onOpened: (id: number) => void }) {
   const [q, setQ] = useState<RunRequest>(() => ({
     ...meta.defaults, condition: "dry_day", seed: 5, wind_speed: 8, wind_from: 90, dryness: "very_dry", dispatch_min: 60, ignition_cell: null,
   }));
@@ -296,6 +297,7 @@ export function IncidentView({ meta, active, live }: { meta: Meta; active: boole
     void run(v, source);
   };
   const anywhere = q.lat != null && q.lon != null;
+  const ranRequest = useMemo(() => (ran ? (JSON.parse(ran) as RunRequest) : null), [ran]);
 
   // Where the sheet and the fire sit on the region map.
   const onRegion = useMemo(() => {
@@ -534,6 +536,16 @@ export function IncidentView({ meta, active, live }: { meta: Meta; active: boole
       <aside className="min-w-0 xl:border-l xl:border-rule xl:pl-7">
         {/* keyed on the request, so a new plan starts from the template text again */}
         {result && <OrderSheet key={ran} result={result} meta={meta} />}
+        {result && ranRequest && (
+          <div className="mt-8 border-t border-ink pt-5 print:hidden">
+            <OpenIncident
+              key={ran} request={ranRequest} crews={ranRequest.crews} helis={ranRequest.helis} stale={dirty || busy} onOpened={onOpened}
+              fire={ranRequest.lat != null && ranRequest.lon != null
+                ? { lat: ranRequest.lat, lon: ranRequest.lon }
+                : meta.sites.find((s) => s.id === ranRequest.site) ?? meta.sites[0]}
+            />
+          </div>
+        )}
         {result && (
           <div className="mt-8 border-t border-ink pt-5 print:hidden">
             <Ledger result={result} />

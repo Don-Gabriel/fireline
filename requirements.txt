@@ -67,3 +67,6 @@ httpx>=0.27
 
 # optional, online only: hosted-model briefing and dataset tools (fireline/copilot.py, scripts/adaption_tools.py)
 adaption>=0.21
+reportlab>=4.0        # the order as a one-page PDF
+pillow>=10            # the map on that page
+shapely>=2.0          # the fire edge as a polygon for map tools
