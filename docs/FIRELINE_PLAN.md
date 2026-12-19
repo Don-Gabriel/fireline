@@ -1781,7 +1781,7 @@ should say.
 | Data pipeline, risk model | Waiting for data |
 | Interface, briefing copilot | Not started |
 
-## 15q. An incident on record, from the first report to the report afterwards (20 Dec, 04:50)
+## 15q. An incident on record, from the first report to the report afterwards (20 Dec, 04:35)
 
 **Why.** Until now the desk answered one question once: "a fire here, in this weather, with these
 units: what is the order?" A real fire does not stay as first reported. The wind turns, a crew is

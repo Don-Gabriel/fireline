@@ -297,7 +297,7 @@ prove ours was not tuned on it.
 
 ### D. The incident from start to finish — Must, 3 sessions
 
-- **Package D is done (20 Dec, 04:50), except what it borrows from other packages.** The screen (D4):
+- **Package D is done (20 Dec, 04:35), except what it borrows from other packages.** The screen (D4):
   units are ticked from the roster on the desk and the incident opened; the Incidents view shows the
   list, the roster, the map and timeline, the order in force with what changed, the report form and
   the whole record. The report (D5) is one page to print. The exports (D6) are the order as text and
@@ -480,7 +480,7 @@ have the result waiting.
 | 03:45 | 4 ✓ | B2, B4 | Plan a fire anywhere in the district (done early) |
 | 04:00 | 5 ✓ | C1, C3 | Live forecast with offline fallback, status line (done early; C2 detections wait for D2) |
 | 04:15 | 6 (done early) | D1-D3 | Incident store, updates, re-plan, unit roster |
-| 04:50 | 7 (done early) | D4-D6 | Duty-desk incident screen, after-action report, exports |
+| 04:35 | 7 (done early) | D4-D6 | Duty-desk incident screen, after-action report, exports |
 | 17:30 | 8 | E1 | Phone order page, Tamil, QR, print |
 | 19:30 | 9 | H1, H4 | Three more baselines; roads; pull-back time |
 | 21:30 | 10 ▶ | I (first pass) | Full scorecard with six strategies, overnight |
