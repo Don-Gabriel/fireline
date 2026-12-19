@@ -5,6 +5,7 @@ under identical initial conditions.
 """
 from __future__ import annotations
 
+from dataclasses import replace
 from functools import lru_cache
 
 import numpy as np
@@ -51,7 +52,16 @@ def make_scenario(seed: int, condition: str = "steady", n_crews: int = 4, n_heli
 
 
 # ---- real Nilgiris terrain and recorded weather ----------------------------------------------------
-REAL_CONDITIONS = ("dry_day", "worst_days", "two_fires")
+REAL_CONDITIONS = ("dry_day", "worst_days", "two_fires", "wind_turn", "crew_lost")
+ON_WORST_DAYS = ("worst_days", "wind_turn", "crew_lost")      # conditions that use the worst-days weather
+SURPRISE_STEP = 12                                            # two hours in: one hour after the units set out
+
+
+def turn_wind(weather: Weather, step: int, degrees: float) -> Weather:
+    """The same weather with the wind direction turned by `degrees` (clockwise positive) from `step` on."""
+    wf = weather.wind_from.copy()
+    wf[step:] = (wf[step:] + degrees) % 360.0
+    return replace(weather, wind_from=wf)
 
 
 @lru_cache(maxsize=None)
@@ -112,6 +122,11 @@ def make_real_scenario(site: str, seed: int, condition: str = "dry_day", n_crews
     dry_day     starts on an afternoon drier than typical for the site
     worst_days  starts on one of the 5 % most dangerous afternoons on record (wind x dryness)
     two_fires   dry_day plus a second ignition four hours in
+    wind_turn   worst_days, and the wind turns 90 degrees clockwise two hours in (not in the planner's forecast)
+    crew_lost   worst_days, and one ground crew is withdrawn two hours in
+
+    wind_turn and crew_lost use the same fire and the same weather as worst_days for the same seed, so the
+    cost of the surprise can be read off as a paired difference.
 
     ignition       'uniform': anywhere with fuel. 'risk': in proportion to the fire-risk model's map.
     ignition_cell  start the fire at this cell instead (for example a recorded detection).
@@ -124,8 +139,11 @@ def make_real_scenario(site: str, seed: int, condition: str = "dry_day", n_crews
     """
     land, df, reference, dry, worst, base = _site(site)
     rng = np.random.default_rng(20_000 + seed)
-    start = int(rng.choice(worst if condition == "worst_days" else dry))
+    start = int(rng.choice(worst if condition in ON_WORST_DAYS else dry))
     weather = weather_window(df, start, steps, reference)
+    if condition == "wind_turn":
+        weather = turn_wind(weather, SURPRISE_STEP, 90.0)
+    surprise = [(SURPRISE_STEP, "lose_unit", 0)] if condition == "crew_lost" and n_crews > 0 else []
     edge = 5
     linked = ignition != "uniform" or station != "built" or ignition_cell is not None
 
@@ -149,10 +167,12 @@ def make_real_scenario(site: str, seed: int, condition: str = "dry_day", n_crews
         else:
             first = risklink.draw_ignition(rng, allowed, weight)
         events = [(steps // 4, "ignite", risklink.draw_ignition(rng, allowed, weight))] if condition == "two_fires" else []
+        events += surprise
         tag = f"-{'at%d_%d' % first if ignition_cell is not None else ignition}-{station}"
     else:
         first = random_cell()
         events = [(steps // 4, "ignite", random_cell())] if condition == "two_fires" else []
+        events += surprise
         tag = ""
     units = [(CREW, base)] * n_crews + [(HELI, base)] * n_helis
     when = df["time"].iloc[start]

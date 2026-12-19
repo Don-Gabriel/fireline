@@ -24,6 +24,7 @@ class Landscape:
     passable: np.ndarray             # ground units can cross
     grid: GridSpec = field(default_factory=GridSpec)
     source: str = "synthetic"
+    shelter: np.ndarray | None = None   # share of the cell under tree canopy, 0..1; None = open everywhere
 
     def __post_init__(self) -> None:
         for name in ("elevation", "density", "moisture", "burnable", "value", "passable"):

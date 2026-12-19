@@ -1,0 +1,143 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: "Archivo Variable", system-ui, sans-serif;
+  --font-serif: "Newsreader Variable", Georgia, serif;
+  --color-sheet: var(--sheet);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-rule: var(--rule);
+  --color-contour: var(--contour);
+  --color-flame: var(--flame);
+  --color-char: var(--char);
+  --color-s-none: var(--s-none);
+  --color-s-nearest: var(--s-nearest);
+  --color-s-mincut: var(--s-mincut);
+  --font-heading: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Design tokens. The look is a printed survey map sheet: cool paper, indigo ink, sepia contours,
+   and fire as an overprint. Raw colours live here only; components use the names. */
+:root {
+  --sheet: #e9ede6;        /* the page */
+  --paper: #f4f6f1;        /* panels and map margins */
+  --ink: #14233a;          /* text and drawn line */
+  --ink-soft: #4b586b;     /* secondary text (7:1 on paper) */
+  --rule: #c3cabf;         /* hairlines */
+  --contour: #9a7b5b;      /* contour sepia */
+  --flame: #f0501e;        /* burning now */
+  --ember: #ffc247;
+  --char: #3b3632;         /* burned out */
+  --s-none: #7a8088;       /* no response: context, drawn dashed */
+  --s-nearest: #c4661a;    /* nearest flame */
+  --s-mincut: #1f5fbf;     /* minimum cut */
+
+  --background: var(--sheet);
+  --foreground: var(--ink);
+  --card: var(--paper);
+  --card-foreground: var(--ink);
+  --popover: #fbfcf9;
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: #f4f6f1;
+  --secondary: #dde3d8;
+  --secondary-foreground: var(--ink);
+  --muted: #dde3d8;
+  --muted-foreground: var(--ink-soft);
+  --accent: #d9e2ee;
+  --accent-foreground: var(--ink);
+  --destructive: #b3261e;
+  --border: var(--rule);
+  --input: #a9b2a5;
+  --ring: var(--s-mincut);
+  --chart-1: var(--s-none);
+  --chart-2: var(--s-nearest);
+  --chart-3: var(--s-mincut);
+  --chart-4: var(--contour);
+  --chart-5: var(--char);
+  --radius: 0.25rem;
+  --sidebar: var(--paper);
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--ink);
+  --sidebar-primary-foreground: #f4f6f1;
+  --sidebar-accent: #d9e2ee;
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: var(--rule);
+  --sidebar-ring: var(--s-mincut);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  html {
+    @apply font-sans;
+  }
+  :focus-visible {
+    outline: 2px solid var(--s-mincut);
+    outline-offset: 2px;
+  }
+}
+
+/* Type roles. Archivo carries everything; its width axis does the work a second sans would. */
+.t-title { font-stretch: 118%; font-weight: 700; letter-spacing: -0.015em; line-height: 1.05; }
+.t-figure { font-stretch: 100%; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 1; }
+.t-label { font-stretch: 88%; font-weight: 560; }
+.t-narrow { font-stretch: 76%; }
+.t-num { font-variant-numeric: tabular-nums; }
+.t-dispatch { font-family: var(--font-serif); font-style: italic; font-size: 1.06rem; line-height: 1.55; }
+
+/* The neatline: the double frame a printed map carries around its face. */
+.neatline { border: 1px solid var(--ink); outline: 1px solid var(--ink); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}

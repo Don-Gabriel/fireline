@@ -51,7 +51,7 @@ def test_real_scenarios_are_repeatable_and_fair():
         assert a.name == b.name and a.ignitions == b.ignitions
         assert np.array_equal(a.weather.wind_speed, b.weather.wind_speed)
         base = _site("masinagudi")[5]
-        for r, c in list(a.ignitions) + [e[2] for e in a.events]:
+        for r, c in list(a.ignitions) + [e[2] for e in a.events if e[1] == "ignite"]:
             assert a.land.burnable[r, c]
             assert max(abs(r - base[0]), abs(c - base[1])) >= 8
 
@@ -60,3 +60,31 @@ def test_fire_runs_on_real_terrain():
     env = FirelineEnv(make_real_scenario("ooty", 1, "worst_days"))
     m = env.run(NoIntervention())
     assert m["burned_ha"] > 5
+
+
+def test_canopy_shelters_the_wind():
+    """Under trees the wind at flame height is weaker, so a wind-driven fire is slower there than in the open."""
+    from fireline.config import FuelBed
+    from fireline.physics import canopy_waf, head_rate
+    fuel = FuelBed()
+    assert canopy_waf(fuel, 0.0) == fuel.waf and abs(canopy_waf(fuel, 1.0) - fuel.waf * fuel.canopy_waf_ratio) < 1e-12
+    open_, shaded = head_rate(0.6, 0.08, 6.0, fuel), head_rate(0.6, 0.08, 6.0, fuel, shelter=1.0)
+    assert shaded < 0.6 * open_
+    assert head_rate(0.6, 0.08, 0.0, fuel) == head_rate(0.6, 0.08, 0.0, fuel, shelter=1.0)      # no wind, no difference
+    # grass in the open outruns denser forest fuel once the wind blows, with each cover's own density and moisture
+    grass, forest = head_rate(0.60, 0.07, 6.0, fuel), head_rate(0.85, 0.12, 6.0, fuel, shelter=1.0)
+    assert grass > 1.5 * forest
+
+
+def test_surprise_conditions_reuse_the_worst_day_fire():
+    from fireline.scenarios import SURPRISE_STEP, make_real_scenario
+    base = make_real_scenario("ooty", 3, "worst_days")
+    turn = make_real_scenario("ooty", 3, "wind_turn")
+    lost = make_real_scenario("ooty", 3, "crew_lost")
+    assert base.ignitions == turn.ignitions == lost.ignitions
+    assert (turn.weather.wind_speed == base.weather.wind_speed).all()
+    assert (turn.weather.wind_from[:SURPRISE_STEP] == base.weather.wind_from[:SURPRISE_STEP]).all()
+    d = (turn.weather.wind_from[SURPRISE_STEP:] - base.weather.wind_from[SURPRISE_STEP:]) % 360
+    assert abs(d - 90).max() < 1e-9
+    assert lost.events == [(SURPRISE_STEP, "lose_unit", 0)] and (lost.weather.wind_from == base.weather.wind_from).all()
+    assert base.land.shelter is not None and 0 <= base.land.shelter.min() <= base.land.shelter.max() <= 1

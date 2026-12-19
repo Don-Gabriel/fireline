@@ -1,0 +1,333 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { getEvidence, type Evidence } from "@/lib/api";
+
+type Paired = { mean: number; lo: number; hi: number; better: number; worse: number; n: number };
+type CardRow = {
+  condition: string;
+  condition_text: string;
+  n: number;
+  ha: Record<string, number>;
+  actions: Record<string, number>;
+  travel_km: Record<string, number>;
+  containment_min: Record<string, number>;
+  ha_saved_per_action: Record<string, number>;
+  mincut_vs_nearest: Paired;
+};
+type Card = { title: string; note: string; source: string; runs: number; rows: CardRow[] };
+
+const NF = "nearest flame", MC = "min-cut containment", NONE = "no intervention";
+
+/** Hectares saved by minimum cut over nearest flame on the same fires: a dot for the mean, a bar for the 95 % interval. */
+function IntervalChart({ cards }: { cards: Card[] }) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(760);
+  const [hover, setHover] = useState<string | null>(null);
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setWidth(Math.max(300, Math.floor(e.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const narrow = width < 640;
+  const left = narrow ? 8 : 330;
+  const right = narrow ? 8 : 190;
+  const rowH = narrow ? 50 : 30;
+  const lines: ({ kind: "head"; text: string } | { kind: "row"; row: CardRow; id: string })[] = [];
+  for (const c of cards) {
+    lines.push({ kind: "head", text: c.title });
+    for (const r of c.rows) lines.push({ kind: "row", row: r, id: `${c.title}/${r.condition}` });
+  }
+  const all = cards.flatMap((c) => c.rows.map((r) => r.mincut_vs_nearest));
+  const hi = Math.max(...all.map((d) => d.hi), 1) * 1.05;
+  const lo = Math.min(0, ...all.map((d) => d.lo)) * 1.05;
+  const iw = width - left - right;
+  const x = (v: number) => left + ((v - lo) / (hi - lo)) * iw;
+  const top = 8;
+  const H = top + lines.length * rowH + 30;
+  const ticks = [0, 10, 20, 30, 40].filter((t) => t <= hi);
+  return (
+    <div ref={wrap}>
+      <svg width={width} height={H} role="img" aria-label="Hectares saved by minimum cut over nearest flame, by condition, with 95 percent intervals">
+        {ticks.map((t) => (
+          <g key={t}>
+            <line x1={x(t)} x2={x(t)} y1={top} y2={H - 26} stroke={t === 0 ? "var(--ink)" : "var(--rule)"} strokeWidth={t === 0 ? 1.2 : 0.7} />
+            <text x={x(t)} y={H - 10} textAnchor="middle" fontSize="12" fill="var(--ink-soft)" className="t-num">{t === 0 ? "0" : `+${t} ha`}</text>
+          </g>
+        ))}
+        {lines.map((l, i) => {
+          const y0 = top + i * rowH;
+          if (l.kind === "head") {
+            return (
+              <g key={i}>
+                <rect x="0" y={y0 + 2} width={narrow ? width : left - 6} height={rowH - 4} fill="var(--sheet)" />
+                <text x={narrow ? left : 0} y={y0 + rowH * 0.68} fontSize="14" fontWeight="600" fill="var(--ink)">{l.text}</text>
+              </g>
+            );
+          }
+          const d = l.row.mincut_vs_nearest;
+          const cy = narrow ? y0 + 34 : y0 + rowH / 2;
+          const on = hover === l.id;
+          return (
+            <g key={i} onPointerEnter={() => setHover(l.id)} onPointerLeave={() => setHover(null)}>
+              <rect x="0" y={y0} width={width} height={rowH} fill={on ? "var(--secondary)" : "transparent"} />
+              <text x={narrow ? left : 14} y={narrow ? y0 + 16 : cy + 4} fontSize="13" fill="var(--ink)">{l.row.condition_text}</text>
+              <line x1={x(d.lo)} x2={x(d.hi)} y1={cy} y2={cy} stroke="var(--s-mincut)" strokeWidth="2" strokeLinecap="round" />
+              <circle cx={x(d.mean)} cy={cy} r="5" fill="var(--s-mincut)" stroke="var(--paper)" strokeWidth="2" />
+              {narrow ? (
+                <text x={width - right} y={y0 + 16} textAnchor="end" fontSize="12.5" fill="var(--ink)" className="t-num">
+                  +{d.mean.toFixed(1)} ha ({d.lo.toFixed(1)} to {d.hi.toFixed(1)})
+                </text>
+              ) : (
+                <text x={width - right + 12} y={cy + 4} fontSize="12.5" fill="var(--ink)" className="t-num">
+                  +{d.mean.toFixed(1)} ha ({d.lo.toFixed(1)} to {d.hi.toFixed(1)})
+                  <tspan fill="var(--ink-soft)">{on ? `  better ${d.better}, worse ${d.worse} of ${d.n}` : ""}</tspan>
+                </text>
+              )}
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
+function Th({ children, left }: { children: React.ReactNode; left?: boolean }) {
+  return <th scope="col" className={`t-label px-2 py-1.5 align-bottom text-[13px] leading-tight ${left ? "text-left" : "text-right"}`}>{children}</th>;
+}
+function Td({ children, left, strong }: { children: React.ReactNode; left?: boolean; strong?: boolean }) {
+  return <td className={`t-num px-2 py-1.5 ${left ? "text-left" : "text-right"} ${strong ? "font-bold" : ""}`}>{children}</td>;
+}
+
+export function EvidenceView() {
+  const [ev, setEv] = useState<Evidence | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    getEvidence().then(setEv).catch((e: Error) => setError(e.message));
+  }, []);
+  if (error) return <p role="alert" className="border-l-4 border-destructive bg-paper px-4 py-3 text-sm">{error}</p>;
+  if (!ev) return <p className="t-label py-24 text-center text-ink-soft">Loading the results</p>;
+
+  const cards: Card[] = ev.scorecards ?? [];
+  const real = cards[0];
+  const worst = real?.rows.find((r) => r.condition === "worst_days");
+  const totalRuns = cards.reduce((s, c) => s + c.runs, 0);
+  const q = ev.quality;
+  const fi = ev.risk?.fault_injection;
+  const link = ev.link;
+
+  return (
+    <div className="flex flex-col gap-12">
+      <section>
+        <h2 className="t-title max-w-[34ch] text-[clamp(1.35rem,2.2vw,1.9rem)]">
+          {worst
+            ? `On the worst days on record, minimum cut burns ${worst.ha[MC].toFixed(0)} ha where nearest flame burns ${worst.ha[NF].toFixed(0)} ha, with ${Math.round((1 - worst.actions[MC] / worst.actions[NF]) * 100)} % fewer actions`
+            : "Minimum cut against nearest flame"}
+        </h2>
+        <p className="mt-2 max-w-[78ch] text-sm text-ink-soft">
+          Every comparison below pairs the two responses on the same fire, weather and units ({totalRuns.toLocaleString("en")} simulated runs in all).
+          The dot is the mean area saved by minimum cut; the bar is its 95 % interval. A bar that clears zero means the gain is not luck.
+          These are simulations with assumed fuel and unit rules, not measurements of real fires.
+        </p>
+        <div className="mt-5"><IntervalChart cards={cards} /></div>
+      </section>
+
+      {cards.map((c) => (
+        <section key={c.title}>
+          <h3 className="t-label text-base">{c.title}</h3>
+          <p className="mb-2 text-sm text-ink-soft">{c.note}</p>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[720px] border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-ink">
+                  <Th left>Condition</Th><Th>Fires</Th><Th>No response, ha</Th><Th>Nearest flame, ha</Th><Th>Minimum cut, ha</Th>
+                  <Th>Actions, nearest / min cut</Th><Th>Travel km, nearest / min cut</Th><Th>Contained after min, nearest / min cut</Th><Th>Ha saved per action, nearest / min cut</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {c.rows.map((r) => (
+                  <tr key={r.condition} className="border-b border-rule">
+                    <Td left>{r.condition_text}</Td><Td>{r.n}</Td><Td>{r.ha[NONE].toFixed(1)}</Td><Td>{r.ha[NF].toFixed(1)}</Td><Td strong>{r.ha[MC].toFixed(1)}</Td>
+                    <Td>{r.actions[NF].toFixed(1)} / {r.actions[MC].toFixed(1)}</Td>
+                    <Td>{r.travel_km[NF].toFixed(1)} / {r.travel_km[MC].toFixed(1)}</Td>
+                    <Td>{r.containment_min[NF].toFixed(0)} / {r.containment_min[MC].toFixed(0)}</Td>
+                    <Td>{r.ha_saved_per_action[NF].toFixed(1)} / {r.ha_saved_per_action[MC].toFixed(1)}</Td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ))}
+
+      <div className="grid gap-x-12 gap-y-10 lg:grid-cols-2">
+        {ev.surprises?.rows?.length > 0 && (
+          <section>
+            <h3 className="t-label text-base">What a surprise costs</h3>
+            <p className="mb-2 text-sm text-ink-soft">
+              The same {ev.surprises.rows[0].n} worst-day fires on real terrain, run again with a change two hours in that neither response was told about.
+            </p>
+            <table className="w-full border-collapse text-sm">
+              <thead><tr className="border-b border-ink"><Th left>Surprise</Th><Th>Response</Th><Th>Ha without / with</Th><Th>Extra ha, 95 % interval</Th><Th>Contained</Th></tr></thead>
+              <tbody>
+                {ev.surprises.rows.flatMap((r: Record<string, { ha_without: number; ha_with: number; contained_pct_with: number; extra_ha: Paired }> & { condition: string; condition_text: string }) =>
+                  [[NF, "Nearest flame"], [MC, "Minimum cut"]].map(([k, name], j) => (
+                    <tr key={r.condition + k} className="border-b border-rule">
+                      <Td left>{j === 0 ? r.condition_text.replace("A worst day, ", "").replace(/^./, (c) => c.toUpperCase()) : ""}</Td>
+                      <Td>{name}</Td>
+                      <Td strong={k === MC}>{r[k].ha_without.toFixed(1)} / {r[k].ha_with.toFixed(1)}</Td>
+                      <Td>{r[k].extra_ha.mean >= 0 ? "+" : ""}{r[k].extra_ha.mean.toFixed(1)} ({r[k].extra_ha.lo.toFixed(1)} to {r[k].extra_ha.hi.toFixed(1)})</Td>
+                      <Td>{r[k].contained_pct_with.toFixed(0)} %</Td>
+                    </tr>
+                  )))}
+              </tbody>
+            </table>
+            <p className="mt-2 max-w-[60ch] text-[13px] text-ink-soft">
+              Minimum cut plans further ahead, so a surprise costs it something; it re-plans and still ends below nearest flame in both cases.
+            </p>
+          </section>
+        )}
+
+        {ev.risk?.spatial_block && (
+          <section>
+            <h3 className="t-label text-base">Does the risk model only remember places</h3>
+            <p className="mb-2 text-sm text-ink-soft">
+              Tested twice: on a year it had not seen, and on a year and a {ev.risk.spatial_block.block_km} km block of ground it had not seen.
+            </p>
+            <table className="w-full border-collapse text-sm">
+              <thead><tr className="border-b border-ink"><Th left>Model</Th><Th>ROC AUC, new year</Th><Th>New year and new place</Th><Th>Fires in riskiest 5 %, new year</Th><Th>New year and new place</Th></tr></thead>
+              <tbody>
+                {[["gradient boosting", "Next-day fire"], ["boosting: without the last days' detections (new-fire risk)", "New-fire risk"]].map(([k, name]) => (
+                  <tr key={k} className="border-b border-rule">
+                    <Td left>{name}</Td>
+                    <Td>{ev.risk.pooled[k].roc_auc.toFixed(3)}</Td><Td strong>{ev.risk.spatial_block.pooled[k].roc_auc.toFixed(3)}</Td>
+                    <Td>{(ev.risk.pooled[k].fires_in_top_5pct * 100).toFixed(0)} %</Td><Td strong>{(ev.risk.spatial_block.pooled[k].fires_in_top_5pct * 100).toFixed(0)} %</Td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {ev.risk.shap_mean_abs_share && (
+              <p className="mt-2 max-w-[60ch] text-[13px] text-ink-soft">
+                What moves its predictions most (share of mean absolute SHAP value): {ev.risk.shap_mean_abs_share.slice(0, 5).map(([f, v]: [string, number]) => `${f.replaceAll("_", " ")} ${(v * 100).toFixed(0)} %`).join(", ")}.
+              </p>
+            )}
+          </section>
+        )}
+
+        {ev.copilot && (
+          <section>
+            <h3 className="t-label text-base">Can a language model be trusted with the briefing</h3>
+            <p className="mb-2 text-sm text-ink-soft">
+              {ev.copilot.situations} incident states from the simulator, each written up by a hosted model (Adaption inference), then every number checked against the state.
+            </p>
+            <table className="w-full border-collapse text-sm">
+              <thead><tr className="border-b border-ink"><Th left>Writer</Th><Th>Answered</Th><Th>Passed the number check</Th><Th>Mean words</Th><Th>Seconds each</Th></tr></thead>
+              <tbody>
+                {ev.copilot.rows.map((r: { name: string; passed: number; answered: number; n: number; words: number; seconds: number | null }) => (
+                  <tr key={r.name} className="border-b border-rule">
+                    <Td left>{r.name}</Td><Td>{r.answered} of {r.n}</Td><Td strong>{r.passed}</Td><Td>{r.words.toFixed(0)}</Td><Td>{r.seconds == null ? "" : r.seconds.toFixed(1)}</Td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="mt-2 max-w-[60ch] text-[13px] text-ink-soft">
+              An empty answer, or one that fails the check, is never shown: the desk keeps the template text. The check proves each number is in the state, not that it is attached to the right thing. Total cost of this test: {ev.copilot.credits.toFixed(3)} credits.
+            </p>
+          </section>
+        )}
+
+        {ev.fleet?.length > 0 && (
+          <section>
+            <h3 className="t-label text-base">How many crews does it take</h3>
+            <p className="mb-2 text-sm text-ink-soft">Strong wind and a late call-out, 30 fires on generated terrain, one helicopter.</p>
+            <table className="w-full border-collapse text-sm">
+              <thead><tr className="border-b border-ink"><Th left>Ground crews</Th><Th>Nearest flame, ha</Th><Th>Minimum cut, ha</Th><Th>Saved, with 95 % interval</Th></tr></thead>
+              <tbody>
+                {ev.fleet.map((f: { crews: number; nearest_ha: number; mincut_ha: number; mincut_vs_nearest: Paired }) => (
+                  <tr key={f.crews} className="border-b border-rule">
+                    <Td left>{f.crews}</Td><Td>{f.nearest_ha.toFixed(1)}</Td><Td strong>{f.mincut_ha.toFixed(1)}</Td>
+                    <Td>{f.mincut_vs_nearest.mean.toFixed(1)} ({f.mincut_vs_nearest.lo.toFixed(1)} to {f.mincut_vs_nearest.hi.toFixed(1)})</Td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="mt-2 max-w-[60ch] text-[13px] text-ink-soft">With two crews the interval includes zero: there the two responses cannot be told apart.</p>
+          </section>
+        )}
+
+        {link?.pooled && (
+          <section>
+            <h3 className="t-label text-base">Does it matter where the units wait</h3>
+            <p className="mb-2 text-sm text-ink-soft">
+              {link.pooled.vs_built.n} like-for-like cases started from satellite-recorded fires the risk map never saw, same planner, three stations.
+            </p>
+            <table className="w-full border-collapse text-sm">
+              <thead><tr className="border-b border-ink"><Th left>Station</Th><Th>Area burned, ha</Th><Th>Distance to the fire, km</Th></tr></thead>
+              <tbody>
+                {[["built", "Most built-up block"], ["risk", "Placed from the risk map"], ["even", "Centre of the fuel"]].map(([k, name]) => (
+                  <tr key={k} className="border-b border-rule">
+                    <Td left>{name}</Td><Td strong={k === "even"}>{link.pooled.means[k].ha.toFixed(1)}</Td><Td>{link.pooled.means[k].km.toFixed(1)}</Td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="mt-2 max-w-[60ch] text-[13px] text-ink-soft">
+              A station placed from the risk map beats the old one by {link.pooled.vs_built.mean.toFixed(1)} ha ({link.pooled.vs_built.lo.toFixed(1)} to{" "}
+              {link.pooled.vs_built.hi.toFixed(1)}). Against a plain central station the difference is {link.pooled.vs_even.mean.toFixed(1)} ha ({link.pooled.vs_even.lo.toFixed(1)} to{" "}
+              {link.pooled.vs_even.hi.toFixed(1)}){link.pooled.vs_even.lo <= 0 && link.pooled.vs_even.hi >= 0 ? ", which includes zero" : ""}. The gain is from being central, not from the risk map.
+            </p>
+          </section>
+        )}
+
+        {ev.timing && (
+          <section>
+            <h3 className="t-label text-base">How fast it thinks</h3>
+            <table className="w-full border-collapse text-sm">
+              <tbody>
+                <tr className="border-b border-rule"><Td left>One re-plan, mean</Td><Td>{ev.timing.plan_ms_mean.toFixed(1)} ms</Td></tr>
+                <tr className="border-b border-rule"><Td left>One re-plan, slowest seen</Td><Td>{ev.timing.plan_ms_max.toFixed(1)} ms</Td></tr>
+                <tr className="border-b border-rule"><Td left>A sixteen-hour fire with minimum cut</Td><Td>{ev.timing.run_s[MC].toFixed(2)} s</Td></tr>
+              </tbody>
+            </table>
+            <p className="mt-2 text-[13px] text-ink-soft">Measured one run at a time on this laptop&apos;s processor. No graphics card is used.</p>
+          </section>
+        )}
+
+        {q && (
+          <section>
+            <h3 className="t-label text-base">Is the data clean</h3>
+            <p className="mb-2 text-sm text-ink-soft">Every table and map layer is checked before use. Problems found, by dataset:</p>
+            <table className="w-full border-collapse text-sm">
+              <thead><tr className="border-b border-ink"><Th left>Dataset</Th><Th>Rows or cells</Th><Th>Problems</Th></tr></thead>
+              <tbody>
+                {q.datasets.map((d: { name: string; rows_in: number; problems: number }) => (
+                  <tr key={d.name} className="border-b border-rule"><Td left>{d.name}</Td><Td>{d.rows_in.toLocaleString("en")}</Td><Td strong={d.problems > 0}>{d.problems.toLocaleString("en")}</Td></tr>
+                ))}
+              </tbody>
+            </table>
+            {fi && (
+              <p className="mt-2 max-w-[60ch] text-[13px] text-ink-soft">
+                The public sources were clean, so the proof that the checks work is a planted-fault test: {Object.values(fi.planted as Record<string, number>).reduce((a, b) => a + b, 0).toLocaleString("en")} known
+                faults were put into a table of {fi.rows_planted_into.toLocaleString("en")} rows. After cleaning, {fi.rows_after_cleaning.toLocaleString("en")} rows remained,{" "}
+                {fi.values_left_missing} values were left missing, and temperature was within {fi.rmse_of_repaired_table_vs_truth.temperature_2m.toFixed(2)} °C of the original (root mean square).
+              </p>
+            )}
+          </section>
+        )}
+      </div>
+
+      <section>
+        <h3 className="t-label text-base">What this does not show</h3>
+        <ul className="mt-2 flex max-w-[78ch] list-disc flex-col gap-1.5 pl-5 text-sm">
+          <li>Nothing is calibrated against real fire behaviour. Spread rates, ember rules and what a crew can do in ten minutes are assumptions.</li>
+          <li>The baseline is a simple one. A stronger baseline would narrow the gap.</li>
+          <li>The planner assumes the current wind persists. It re-plans when the wind changes; it does not foresee the change.</li>
+          <li>The intervals treat fires as independent. On real terrain they share four sites, so the true uncertainty is wider.</li>
+          <li>Results written {ev.written}. Sources: the scorecard files named in data/results/evidence.json.</li>
+        </ul>
+      </section>
+    </div>
+  );
+}

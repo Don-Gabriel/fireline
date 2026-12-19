@@ -20,7 +20,18 @@ NumPy, SciPy (shortest paths, maximum flow, filters), pandas, matplotlib, pytest
 fire-risk model: LightGBM and scikit-learn. For the one-off data fetch only: rasterio, pyproj
 (also used for the regional grid), requests.
 
-Installed for later stages and not used yet: XGBoost, SHAP, OR-Tools, FastAPI, PyTorch. They will move to the list above when code depends on them.
+For the interface: FastAPI, Uvicorn and httpx (tests) on the Python side; Next.js, React, TypeScript,
+Tailwind CSS, shadcn/ui components (built on Base UI), lucide icons, class-variance-authority,
+tw-animate-css and the motion package (installed, not used yet) on the front end. Typefaces: Archivo
+and Newsreader, both under the SIL Open Font License, bundled from the Fontsource packages.
+
+Hosted language models, through Adaption's inference API (optional, online only): `gemma-4-31b-it`
+for the rewritten and Tamil briefings in the interface, and `gemma-4-31b-it` and
+`deepseek-v4.1-flash-1017` in `scripts/copilot_eval.py`. Only incident states produced by our own
+simulator are sent. The `adaption` Python package is the client.
+
+Installed for later stages and not used yet: XGBoost, the SHAP package (the SHAP values in the risk
+report come from LightGBM's own TreeSHAP), OR-Tools, PyTorch. They will move to the list above when code depends on them.
 
 ## Pretrained models
 

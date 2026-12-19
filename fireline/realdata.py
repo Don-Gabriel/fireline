@@ -71,7 +71,8 @@ def real_landscape(site: str) -> Landscape:
     burnable = ~water & (density >= 0.12)
     value = 1.0 + (SETTLEMENT_VALUE - 1.0) * frac[50]
     return Landscape(elevation=elevation, density=np.clip(density, 0.0, 1.0), moisture=moisture, burnable=burnable,
-                     value=value, passable=~water, grid=grid, source=f"real:{site}")
+                     value=value, passable=~water, grid=grid, source=f"real:{site}",
+                     shelter=np.clip(frac[10], 0.0, 1.0))      # tree-cover share: wind is weaker under canopy
 
 
 def cover_summary(site: str) -> dict:

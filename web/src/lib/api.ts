@@ -1,0 +1,230 @@
+// Types and calls for the local Python API (fireline/server.py).
+
+export type Option = { id: string; name: string };
+
+export type Meta = {
+  sites: { id: string; name: string; lat: number; lon: number; cover: Record<string, number> }[];
+  conditions: Option[];
+  stations: Option[];
+  ignitions: Option[];
+  strategies: Option[];
+  cover_names: string[];
+  risk_map: boolean;
+  dryness: Option[];
+  copilot: boolean;
+  copilot_model: string;
+  defaults: RunRequest;
+};
+
+export type RunRequest = {
+  site: string;
+  condition: string;
+  seed: number;
+  crews: number;
+  helis: number;
+  ignition: string;
+  station: string;
+  wind_shift_hour: number;
+  wind_shift_deg: number;
+  lose_crew_hour: number;
+  second_fire_hour: number;
+  second_fire_cell: [number, number] | null;
+  /** A reported incident: where the fire is, and the weather as observed (null = use the recorded day). */
+  ignition_cell: [number, number] | null;
+  wind_speed: number | null;
+  wind_from: number | null;
+  dryness: string;
+  dispatch_min: number;
+};
+
+export type SiteLayers = {
+  site: string;
+  name: string;
+  rows: number;
+  cols: number;
+  elevation: number[];
+  cover: number[];
+  density: number[];
+  built: number[];
+  burnable: number[];
+  water: number[];
+  stations: Record<string, [number, number]>;
+  risk_per_1000_days?: number[];
+  recorded_fires?: [number, number, string][];
+};
+
+export type Metrics = {
+  burned_ha: number;
+  final_ha: number;
+  value_lost: number;
+  contained: boolean;
+  containment_min: number | null;
+  failed_attacks: number;
+  travel_km: number;
+  actions: number;
+  line_cells: number;
+  extinguished_cells: number;
+  burnovers: number;
+  retreats: number;
+  spot_fires: number;
+  steps_run: number;
+};
+
+export type Run = {
+  key: "none" | "nearest" | "mincut";
+  name: string;
+  burn_step: number[];
+  out_step: number[];
+  line_step: number[];
+  plan_step: number[];
+  burned_ha: number[];
+  at_risk_ha: number[];
+  track: number[][][]; // [step][unit] = [uid, row, col, load, cooldown]
+  unit_kinds: Record<string, "crew" | "heli">;
+  metrics: Metrics;
+  contained_step: number | null;
+  briefings: Record<string, { text: string; prompt: string; unsupported_numbers: string[] }>;
+  order: Order | null;
+  run_seconds: number;
+  plan_ms_mean: number | null;
+  plan_ms_max: number | null;
+  replans: number;
+};
+
+export type OrderUnit = {
+  uid: number;
+  name: string;
+  kind: "crew" | "heli";
+  jobs: [number, number, "line" | "attack"][];
+  first_cell?: [number, number];
+  travel_km?: number;
+  start_min?: number;
+  bearing?: string;
+};
+
+/** The first plan as an order sheet (minimum-cut response only). */
+export type Order = {
+  step: number;
+  minute: number;
+  line_cells: number;
+  attack_cells: number;
+  standoff_min: number | null;
+  feasible: boolean;
+  units: OrderUnit[];
+  prompt: string;
+  text: string;
+  unsupported_numbers: string[];
+};
+
+export type Forecast = {
+  members: number;
+  hours: number[];
+  burn_chance_pct: number[][];
+  settlement: { reached_in_members: number; earliest_min: number | null; median_min: number | null; chance_within_pct: number[] } | null;
+};
+
+export type CopilotAnswer = {
+  ok: boolean;
+  text?: string;
+  reason?: string;
+  model?: string;
+  language?: string;
+  seconds?: number;
+  credits?: number;
+  unsupported_numbers?: string[];
+};
+
+export type Note = { step: number; kind: "wind" | "unit" | "fire"; text: string; cell?: [number, number] };
+
+export type Scenario = {
+  name: string;
+  site: string;
+  site_name: string;
+  condition: string;
+  condition_text: string;
+  weather_start: string;
+  steps: number;
+  dt_min: number;
+  cell_m: number;
+  cell_ha: number;
+  dispatch_delay: number;
+  ignition: [number, number];
+  station: [number, number] | null;
+  notes: Note[];
+  residence_steps: number;
+  crews: number;
+  helis: number;
+  wind_speed: number[];
+  wind_from: number[];
+  moisture_shift: number[];
+  observed_weather: boolean;
+  dryness_text: string | null;
+  reported_cell: [number, number] | null;
+};
+
+export type RunResult = { scenario: Scenario; forecast: Forecast; runs: Run[] };
+
+export type Region = {
+  rows: number;
+  cols: number;
+  cell_km: number;
+  sensors: string[];
+  risk_per_1000_days: number[];
+  elevation: number[];
+  fire_days: number[];
+  sites: Record<string, { name: string; row: number; col: number; size: number }>;
+};
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type Evidence = any;
+
+// Served by the Python server, the page and the API share an origin. Under `next dev` (port 3000)
+// the API is the Python server on port 8000.
+function base(): string {
+  if (typeof window === "undefined") return "";
+  return window.location.port === "3000" ? "http://127.0.0.1:8000" : "";
+}
+
+async function call<T>(path: string, init?: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(base() + path, init);
+  } catch {
+    throw new Error("The simulator is not answering. Start it with: python -m uvicorn fireline.server:app --port 8000");
+  }
+  if (!res.ok) {
+    const detail = await res.json().then((j) => j.detail as string).catch(() => "");
+    throw new Error(typeof detail === "string" && detail ? detail : `The simulator returned an error (${res.status}).`);
+  }
+  return res.json() as Promise<T>;
+}
+
+export const getMeta = () => call<Meta>("/api/meta");
+export const getSite = (site: string) => call<SiteLayers>(`/api/site/${site}`);
+export const getRegion = () => call<Region>("/api/region");
+export const getEvidence = () => call<Evidence>("/api/evidence");
+export const postRun = (q: RunRequest) =>
+  call<RunResult>("/api/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(q) });
+
+export const postCopilot = (prompt: string, language: "en" | "ta") =>
+  call<CopilotAnswer>("/api/copilot", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt, language }) });
+
+export const STRATEGY_COLOUR: Record<Run["key"], string> = {
+  none: "var(--s-none)",
+  nearest: "var(--s-nearest)",
+  mincut: "var(--s-mincut)",
+};
+
+export function clock(step: number, dtMin: number): string {
+  const m = Math.round(step * dtMin);
+  return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`;
+}
+
+export function compass(deg: number): string {
+  const names = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
+  return names[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+}
+
+export function ha(v: number): string {
+  return v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(0) : v.toFixed(1);
+}

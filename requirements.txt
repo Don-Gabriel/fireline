@@ -59,3 +59,11 @@ tqdm
 rasterio>=1.4
 pyproj>=3.6
 requests>=2.31
+
+# the interface: local API (fireline/server.py) and its tests
+fastapi>=0.110
+uvicorn>=0.29
+httpx>=0.27
+
+# optional, online only: hosted-model briefing and dataset tools (fireline/copilot.py, scripts/adaption_tools.py)
+adaption>=0.21

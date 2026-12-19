@@ -78,8 +78,12 @@ def directional_spread(
     wind_speed_ms,
     wind_from_deg,
     fuel: FuelBed,
+    waf=None,
 ) -> np.ndarray:
     """Rate of spread (m/min) out of every cell in each of the 8 directions. Shape (8, H, W).
+
+    waf is the wind adjustment factor (10 m wind to midflame wind), a scalar or a field; None uses
+    fuel.waf everywhere. A field lets tree canopy shelter the fuel under it.
 
     wind_speed_ms is the 10 m wind; wind_from_deg is the meteorological direction the wind
     blows FROM (0 = from the north, so the fire is pushed south). Both may be scalars or fields.
@@ -87,7 +91,7 @@ def directional_spread(
     k_w, b = wind_coefficients(fuel)
     k_s = slope_coefficient(fuel)
 
-    u_mid = fuel.waf * np.asarray(wind_speed_ms, dtype=float) * FT_PER_M * 60.0     # ft/min
+    u_mid = (fuel.waf if waf is None else waf) * np.asarray(wind_speed_ms, dtype=float) * FT_PER_M * 60.0     # ft/min
     phi_w = k_w * np.power(np.maximum(u_mid, 0.0), b)
     toward = np.deg2rad(np.asarray(wind_from_deg, dtype=float) + 180.0)
     w_east, w_north = np.sin(toward), np.cos(toward)
@@ -118,10 +122,15 @@ def directional_spread(
     return out
 
 
-def head_rate(density, moisture, wind_speed_ms, fuel: FuelBed, tan_slope: float = 0.0) -> float:
+def canopy_waf(fuel: FuelBed, shelter):
+    """Wind adjustment factor under a given share of tree canopy: open value with none, sheltered value with full."""
+    return fuel.waf * (1.0 - (1.0 - fuel.canopy_waf_ratio) * np.clip(shelter, 0.0, 1.0))
+
+
+def head_rate(density, moisture, wind_speed_ms, fuel: FuelBed, tan_slope: float = 0.0, shelter: float = 0.0) -> float:
     """Head-fire spread rate (m/min) when wind and upslope point the same way. Used by tests and docs."""
     k_w, b = wind_coefficients(fuel)
-    u_mid = fuel.waf * wind_speed_ms * FT_PER_M * 60.0
+    u_mid = float(canopy_waf(fuel, shelter)) * wind_speed_ms * FT_PER_M * 60.0
     phi = k_w * u_mid ** b + slope_coefficient(fuel) * tan_slope ** 2
     r0 = fuel.r_ref * density ** fuel.density_exp * float(moisture_damping(moisture, fuel.m_ext))
     return float(r0 * (1.0 + phi))

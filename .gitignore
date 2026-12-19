@@ -18,3 +18,5 @@ tools/*.ps1
 data/briefings_upload.*
 .pytest_cache/
 data/real/_parts/
+# local preview configuration
+.claude/

@@ -16,7 +16,7 @@ import numpy as np
 
 from .config import FuelBed, Spotting
 from .landscape import Landscape, Weather
-from .physics import directional_spread, edge_times, moisture_damping, shift
+from .physics import canopy_waf, directional_spread, edge_times, moisture_damping, shift
 
 
 class FireSim:
@@ -75,7 +75,8 @@ class FireSim:
         return directional_spread(
             density=land.density, moisture=np.clip(land.moisture + ms, 0.0, None), burnable=self.can_burn,
             tan_slope=land.tan_slope, up_east=land.up_east, up_north=land.up_north,
-            wind_speed_ms=ws, wind_from_deg=wf, fuel=self.fuel)
+            wind_speed_ms=ws, wind_from_deg=wf, fuel=self.fuel,
+            waf=None if land.shelter is None else canopy_waf(self.fuel, land.shelter))
 
     def edge_times(self, **weather_override) -> np.ndarray:
         return edge_times(self.rates(**weather_override), self.land.grid.cell_m)

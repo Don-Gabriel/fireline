@@ -1,6 +1,6 @@
 # Fire-risk model: what it is and how it was validated
 
-Written by `scripts/build_risk_model.py` from the numbers of its last run (19 Dec 2026, 20:58). Every figure is in `outputs/risk_metrics.json`.
+Written by `scripts/build_risk_model.py` from the numbers of its last run (19 Dec 2026, 21:46). Every figure is in `outputs/risk_metrics.json`.
 
 ## What it predicts
 
@@ -50,6 +50,18 @@ Year by year (next-day model / new-fire model / persistence baseline):
 | 2023 | 220 | 0.860 / 0.836 / 0.625 | 1.00 / 0.44 / 0.86 % | 54 / 42 / 28 % |
 | 2024 | 408 | 0.884 / 0.796 / 0.774 | 6.75 / 0.32 / 9.61 % | 58 / 27 / 58 % |
 
+## Held out in space as well as time
+
+The test above holds out a year, not a place: every cell of a test year was also in the training years, and neighbouring cells look alike. To see how much of the skill is the model having memorised places, the region was cut into 12 km blocks dealt into four interleaved groups, and each group in each test year was predicted by a model that had seen neither that year nor any cell of that group.
+
+| Model | ROC AUC, year held out | ROC AUC, year and place held out | Fires in the top 5 %, year held out | year and place held out |
+|---|---|---|---|---|
+| Next-day fire | 0.869 | 0.843 | 53 % | 46 % |
+| New-fire risk | 0.817 | 0.791 | 31 % | 29 % |
+
+Reading: holding the place out as well costs 0.026 of ROC AUC for the next-day model and 0.026 for the new-fire model. The skill is not just memory of places.
+The inputs that count fires around a cell reach up to a few kilometres, so a little information still crosses block edges.
+
 ## Are the probabilities right?
 
 Over the test years the model predicted 815 fire cell-days in total; 879 happened.
@@ -70,16 +82,31 @@ Share of the model's total gain, top ten inputs:
 
 | Input | Share |
 |---|---|
-| fires_yesterday_nearby | 23.7 % |
-| fires_last_3_days_nearby | 12.2 % |
-| rh_min_3d | 6.6 % |
-| fires_nearby_per_year_before | 5.2 % |
-| elevation | 4.2 % |
+| fires_yesterday_nearby | 23.8 % |
+| fires_last_3_days_nearby | 12.9 % |
+| rh_min_3d | 6.3 % |
+| fires_nearby_per_year_before | 5.1 % |
 | fuel_moisture_min | 4.2 % |
-| day_of_year | 3.7 % |
-| km_to_settlement | 3.5 % |
-| gust_max | 3.2 % |
-| rain_today | 2.9 % |
+| elevation | 4.1 % |
+| km_to_settlement | 4.1 % |
+| day_of_year | 3.8 % |
+| tmax_3d | 3.1 % |
+| gust_max | 2.8 % |
+
+Gain says what the trees split on. What moves individual predictions is better shown by SHAP values (LightGBM's TreeSHAP, over all 408 fire cell-days of 2024 and as many other cell-days). Share of the mean absolute SHAP value, top ten inputs:
+
+| Input | Share |
+|---|---|
+| fires_last_3_days_nearby | 12.6 % |
+| fires_yesterday_nearby | 11.2 % |
+| fires_nearby_per_year_before | 7.4 % |
+| elevation | 6.1 % |
+| tmax_3d | 5.3 % |
+| day_of_year | 4.8 % |
+| fuel_moisture_min | 4.8 % |
+| grass | 4.7 % |
+| rain_today | 4.6 % |
+| km_to_settlement | 4.1 % |
 
 ## Using the model: where to station units
 
@@ -89,12 +116,12 @@ Mean distance from a later fire to its nearest base, and the share of later fire
 
 | Bases | From the model's risk map | From where it burned before | In the largest towns | Even coverage |
 |---|---|---|---|---|
-| 1 | 23.2 km, 19 % | 24.5 km, 13 % | 43.5 km, 1 % | 25.4 km, 6 % |
-| 2 | 20.3 km, 22 % | 21.6 km, 15 % | 23.8 km, 17 % | 19.9 km, 10 % |
-| 3 | 16.0 km, 41 % | 15.9 km, 35 % | 20.0 km, 19 % | 18.9 km, 11 % |
-| 4 | 13.7 km, 50 % | 14.4 km, 43 % | 15.0 km, 32 % | 16.9 km, 15 % |
+| 1 | 24.5 km, 13 % | 24.5 km, 13 % | 43.5 km, 1 % | 25.4 km, 6 % |
+| 2 | 20.5 km, 15 % | 21.6 km, 15 % | 23.8 km, 17 % | 19.9 km, 10 % |
+| 3 | 15.6 km, 35 % | 15.9 km, 35 % | 20.0 km, 19 % | 18.9 km, 11 % |
+| 4 | 14.6 km, 37 % | 14.4 km, 43 % | 15.0 km, 32 % | 16.9 km, 15 % |
 
-Reading: on mean distance the model's map gave the closest bases in 2 of 4 cases, tied in 1, and was beaten by a simpler rule in 1; averaged over the cases it is 0.4 km closer than the best simple rule. On the share of later fires within 10 km it was the best in 4 of 4. A mixed result: a modest edge for the model's map on one measure and not on the other. We would not claim more than that it is no worse than the best simple rule.
+Reading: on mean distance the model's map gave the closest bases in 1 of 4 cases, tied in 1, and was beaten by a simpler rule in 2; averaged over the cases it is 0.1 km farther than the best simple rule. On the share of later fires within 10 km it was the best in 0 of 4. That is not evidence that the model improves siting. Its ranking of cells is real (see the tables above) but it does not translate into better-placed bases here.
 
 ## Limits
 

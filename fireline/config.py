@@ -60,5 +60,8 @@ class FuelBed:
     r_ref: float = 1.0          # no-wind, no-slope spread of dry full-density fuel, m/min (assumption)
     density_exp: float = 1.0    # how strongly vegetation density scales spread   (assumption)
     m_ext: float = 0.30         # moisture of extinction, fraction                (assumption)
-    waf: float = 0.4            # wind adjustment factor: 10 m wind -> midflame   (assumption)
+    waf: float = 0.4            # wind adjustment factor: 10 m wind -> midflame, open ground (assumption)
+    canopy_waf_ratio: float = 0.4   # under closed tree canopy the midflame wind is this share of the open value,
+                                    # i.e. 0.16 of the 10 m wind. Sheltered factors of 0.1 to 0.2 are the range
+                                    # given for forest stands (Albini and Baughman 1979; Andrews 2012). ASSUMPTION.
     max_lb: float = 6.0         # numerical cap on the ellipse length-to-breadth ratio

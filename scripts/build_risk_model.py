@@ -35,6 +35,7 @@ LGBM = dict(n_estimators=300, learning_rate=0.05, num_leaves=15, min_child_sampl
             subsample_freq=1, colsample_bytree=0.8, reg_lambda=1.0, verbose=-1, n_jobs=8, random_state=0)
 FIRST_TEST_YEAR = 2020           # each test year is predicted by a model trained on all earlier years
 SITING_TRAIN_UNTIL = 2021        # bases are chosen with data up to here and judged on the fires after it
+BLOCK_KM = 12                     # side of the blocks held out together in the space-and-time test
 EARLY_FOLD_FROM = 2020           # second fold for the simulator link: trained from here on, tested on fires before
 ALL = "everything known that morning"
 NEW = "boosting: without the last days' detections (new-fire risk)"
@@ -186,6 +187,33 @@ def main() -> None:
                                      if k in ("gradient boosting", "logistic regression", "yesterday's fires only", NEW)}
                            for ty in sorted(set(yr_all))}}
 
+    # ---- 3b. held out in space as well as time ------------------------------------------------
+    # The test above holds out a year but not a place: a cell in the test year was also in the training
+    # years. Here the region is cut into 12 km blocks dealt into four interleaved groups. Each group in
+    # each test year is predicted by a model that saw neither that year nor any cell of that group.
+    cols_n0 = L["meta"]["cols"]
+
+    def block_group(cells):
+        return ((cells // cols_n0) // BLOCK_KM % 2) * 2 + ((cells % cols_n0) // BLOCK_KM % 2)
+
+    sp_truth, sp_pred = [], {"gradient boosting": [], NEW: []}
+    new_cols0 = w_idx + s_idx + h_idx
+    for ty in [y for y in years if y >= FIRST_TEST_YEAR]:
+        Xtr = np.concatenate([data[y][0] for y in years if y < ty]); ytr = np.concatenate([data[y][1] for y in years if y < ty])
+        gtr = block_group(np.concatenate([data[y][3] for y in years if y < ty]))
+        Xte, yte, _, cte = data[ty]
+        gte = block_group(cte)
+        for grp in range(4):
+            Xs, ys, kept = sample_training(Xtr[gtr != grp], ytr[gtr != grp], rng)
+            sp_truth.append(yte[gte == grp])
+            for name, cols in (("gradient boosting", list(range(len(FEATURES)))), (NEW, new_cols0)):
+                m = lgb.LGBMClassifier(**LGBM).fit(Xs[:, cols], ys)
+                sp_pred[name].append(undo_sampling(m.predict_proba(Xte[gte == grp][:, cols])[:, 1], kept))
+    sp_y = np.concatenate(sp_truth)
+    results["spatial_block"] = {"block_km": BLOCK_KM, "groups": 4,
+                                "pooled": {k: scores(sp_y, np.concatenate(v)) for k, v in sp_pred.items()}}
+    print("held out in space and time:", {k: round(v["roc_auc"], 3) for k, v in results["spatial_block"]["pooled"].items()}, flush=True)
+
     # calibration of the main model: predicted against observed fire cell-days, by risk band
     p = P["gradient boosting"]
     edges = np.quantile(p, [0, 0.5, 0.9, 0.99, 0.999, 1.0])
@@ -269,6 +297,14 @@ def main() -> None:
                                          "unit": "mean predicted chance of a detected fire per cell per dry-season day",
                                          "sensors": sensors}))
 
+    # What moves the prediction, case by case: mean absolute SHAP value (LightGBM's own TreeSHAP) over every
+    # fire cell-day and an equal number of other cell-days of the last test year.
+    Xl_, yl_ = data[years[-1]][0], data[years[-1]][1]
+    pick = np.concatenate([np.flatnonzero(yl_ == 1), rng.choice(np.flatnonzero(yl_ == 0), size=int((yl_ == 1).sum()), replace=False)])
+    contrib = final.booster_.predict(Xl_[pick], pred_contrib=True)[:, :-1]
+    shap_share = np.abs(contrib).mean(axis=0)
+    shap_rank = sorted(zip(FEATURES, (shap_share / shap_share.sum()).round(4).tolist()), key=lambda kv: -kv[1])
+    results["shap_mean_abs_share"] = shap_rank
     gain = final.booster_.feature_importance(importance_type="gain")
     importance = sorted(zip(FEATURES, (gain / gain.sum()).round(4).tolist()), key=lambda kv: -kv[1])
     results.update({"sensors": sensors, "fire_detections_used": int(len(fires)), "fire_cell_days": int(len(fd)),
@@ -394,6 +430,26 @@ def main() -> None:
         md.append(f"| {ty} | {g['fire_cell_days']} | {g['roc_auc']:.3f} / {lg['roc_auc']:.3f} / {pf['roc_auc']:.3f} | "
                   f"{g['average_precision'] * 100:.2f} / {lg['average_precision'] * 100:.2f} / {pf['average_precision'] * 100:.2f} % | "
                   f"{g['fires_in_top_5pct'] * 100:.0f} / {lg['fires_in_top_5pct'] * 100:.0f} / {pf['fires_in_top_5pct'] * 100:.0f} % |")
+    sb = results["spatial_block"]["pooled"]
+    drop = main_m["roc_auc"] - sb["gradient boosting"]["roc_auc"]
+    drop_new = R[NEW]["roc_auc"] - sb[NEW]["roc_auc"]
+    md += ["", "## Held out in space as well as time", "",
+           "The test above holds out a year, not a place: every cell of a test year was also in the training years, "
+           "and neighbouring cells look alike. To see how much of the skill is the model having memorised places, the "
+           f"region was cut into {BLOCK_KM} km blocks dealt into four interleaved groups, and each group in each test "
+           "year was predicted by a model that had seen neither that year nor any cell of that group.", "",
+           "| Model | ROC AUC, year held out | ROC AUC, year and place held out | Fires in the top 5 %, year held out | year and place held out |",
+           "|---|---|---|---|---|",
+           f"| Next-day fire | {main_m['roc_auc']:.3f} | {sb['gradient boosting']['roc_auc']:.3f} | "
+           f"{main_m['fires_in_top_5pct'] * 100:.0f} % | {sb['gradient boosting']['fires_in_top_5pct'] * 100:.0f} % |",
+           f"| New-fire risk | {R[NEW]['roc_auc']:.3f} | {sb[NEW]['roc_auc']:.3f} | "
+           f"{R[NEW]['fires_in_top_5pct'] * 100:.0f} % | {sb[NEW]['fires_in_top_5pct'] * 100:.0f} % |", "",
+           (f"Reading: holding the place out as well costs {drop:.3f} of ROC AUC for the next-day model and {drop_new:.3f} for "
+            "the new-fire model. " + ("The skill is not just memory of places." if max(drop, drop_new) < 0.03 else
+                                       "Part of the skill is knowing the place; the right-hand columns are the fairer figures "
+                                       "for a place the model has no history of.")),
+           "The inputs that count fires around a cell reach up to a few kilometres, so a little information still crosses "
+           "block edges."]
     c = results["calibration"]
     md += ["", "## Are the probabilities right?", "",
            f"Over the test years the model predicted {c['predicted_total']:.0f} fire cell-days in total; {c['observed_total']} happened.", "",
@@ -408,6 +464,10 @@ def main() -> None:
     md += ["", "## What the model leans on", "", "Share of the model's total gain, top ten inputs:", "",
            "| Input | Share |", "|---|---|"]
     md += [f"| {k} | {v * 100:.1f} % |" for k, v in importance[:10]]
+    md += ["", "Gain says what the trees split on. What moves individual predictions is better shown by SHAP values "
+           f"(LightGBM's TreeSHAP, over all {int((yl_ == 1).sum())} fire cell-days of {years[-1]} and as many other cell-days). "
+           "Share of the mean absolute SHAP value, top ten inputs:", "", "| Input | Share |", "|---|---|"]
+    md += [f"| {k} | {v * 100:.1f} % |" for k, v in shap_rank[:10]]
     s = results["siting"]
     md += ["", "## Using the model: where to station units", "",
            f"Bases were chosen using only data up to {s['decided_with_data_until']}, then judged against the "

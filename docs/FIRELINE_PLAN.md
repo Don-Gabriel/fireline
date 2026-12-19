@@ -509,7 +509,7 @@ a Claude plugin and an MCP server that sign in through the browser without an AP
 It is not a tool for tabular or geospatial models. It cannot train our ignition model or our
 simulator. Using it well means finding the part of this problem that is a language task.
 
-### 10.2 Our use: the Incident Briefing Copilot (steps 1 and 5 built; step 2 running; 3 and 4 not started)
+### 10.2 Our use: the Incident Briefing Copilot (steps 1 and 5 built; step 2 running; 3 and 4 not started; hosted inference added, see 15f)
 
 Status at 19:20 on 19 Dec: 2,513 situation-and-briefing pairs generated and uploaded; the
 Adaptive Data run was launched at about 18:32 for an estimated 26 credits and 42 minutes and
@@ -600,7 +600,7 @@ What this adds to the plan (DESIGN):
 
 ---
 
-## 11. Interface (NOT BUILT)
+## 11. Interface (first version BUILT, see section 15e; the text below is the original design)
 
 A local web application; nothing loads from the internet at run time.
 
@@ -992,7 +992,7 @@ added after the first run. Model settings were not tuned. This is stated in RISK
 - The organisers' dataset will need its own rule sets (`WEATHER_RULES` and `FIRE_RULES` are
   the templates) once its columns are known at hour 12.
 
-## 15d. Risk model linked to the simulator (19 Dec, 21:20)
+## 15d. Risk model linked to the simulator (19 Dec, 21:00)
 
 The risk model (1 km cells, whole region) and the simulator (100 m cells, 6.4 km sites) now
 share data through `fireline/risklink.py`. Generated report with every number:
@@ -1052,6 +1052,208 @@ three stations (336 like-for-like cases, 1,008 runs):
 - The intervals above treat cases as independent, which they are not (few fire clusters, each
   reused under several weather windows). Read them as optimistic.
 
+## 15e. The interface (19 Dec, 21:30)
+
+A local web application served by one Python process. Run
+`.venv\Scripts\python -m uvicorn fireline.server:app --port 8000` and open `http://localhost:8000`.
+
+**How it is put together**
+
+| Piece | Where | Notes |
+|---|---|---|
+| API over the simulator | `fireline/server.py` (FastAPI) | `/api/run` runs the three strategies on one scenario and returns per-cell burn, put-out, line and plan times, unit tracks, burned-area series, metrics and hourly dispatches. Also `/api/meta`, `/api/site/{site}`, `/api/region`, `/api/evidence` |
+| Front end | `web/` (Next.js, TypeScript, Tailwind, shadcn/ui) | Built once to static files in `web/out`, which the Python server serves. No Node at run time |
+| Results for the evidence view | `scripts/build_evidence.py` writes `data/results/evidence.json` | Gathered from the scorecard runs and reports; nothing typed by hand |
+
+**What a judge can do with it**
+
+- *One fire, three responses.* Pick a place, a kind of weather and a fire number; the same fire
+  runs with no response, nearest flame and minimum cut on three synchronised maps (real contours
+  and land cover, fire, built and planned line, units), with one shared clock, the burned-area
+  curves, an end-of-fire table and the written dispatch with its number check.
+- *Make it harder.* Turn the wind 90 degrees, withdraw a crew, or start a second fire (by clicking
+  a map) at a chosen hour, and watch the re-plan. This is the adaptability evidence, triggered by hand.
+- *Change the response.* Number of crews and helicopters, where the units wait, and whether
+  fires start anywhere or where the risk model expects them.
+- *Where fire is likely.* The regional risk map with recorded fires and the held-out validation,
+  including what the model does not do.
+- *The evidence.* Paired differences with 95 % intervals for every scorecard, fleet size, the
+  station test, speed, data quality, and a list of what is not shown.
+
+**Design** (tokens in `web/src/app/globals.css`): a printed survey map sheet rather than a dark
+dashboard, because it has to read on a projector. Cool paper, indigo ink, sepia contours; flame
+orange is reserved for fire that is burning. One type family (Archivo, using its width axis) plus
+Newsreader italic for the written dispatch; both bundled, no font service. The two response
+colours were checked with a colour-blindness validator; the no-response fire is drawn dashed in
+grey as context.
+
+**Checked**
+
+- Rendered and looked at in a browser at 1440, 768 and 375 pixels wide; no horizontal overflow,
+  no console errors. On a phone one map shows at a time with a switch between responses.
+- A what-if run through the interface (wind turn at 2 h, crew withdrawn at 3 h): minimum cut 24 ha,
+  nearest flame 300 ha, no response 629 ha on that fire.
+- The built files contain no address outside this machine; fonts are bundled.
+- Keyboard: the sliders and the play key (space) were driven from the keyboard; arrow keys step the
+  clock. Focus styles are defined for every control but not every control was tabbed through.
+- A second fire placed by clicking a map (worst day at Masinagudi, two hours in): minimum cut 193 ha,
+  nearest flame 213 ha, no response 783 ha. A hard case where the planner's lead is small.
+- Reduced motion: written so that a run opens on its final state and does not auto-play. Not tested.
+- `tests/test_server.py` (4 tests): timelines agree with the metrics, the same request gives the same
+  answer, what-if events reach the simulator on time, bad requests are refused.
+
+**Not done**
+
+- No Lighthouse or frame-rate measurement, and no screen-reader test.
+- (Closed in 15f) No predicted arrival contours or burn-probability cone on the map.
+- (Partly closed in 15f) The dispatch was the template text only; a hosted model can now rewrite it. The
+  fine-tuned model is still not connected.
+- The what-if controls apply from the start of a run; they cannot be injected into a run in progress.
+
+## 15f. Second pass: gaps closed (19 Dec, 22:20)
+
+The team lead's review of the first interface was that nobody would use it. This pass makes the platform
+something a duty officer could operate, fixes a physics fault we had missed, and adds the tests the audit
+in 15b listed as missing. **The real-terrain numbers in 15, 15b and 15d are superseded by the ones here**:
+the physics changed, so every real-terrain run was repeated.
+
+### What was wrong and what was done
+
+| Gap | Fix | Where |
+|---|---|---|
+| Forest burned as fast as grass in wind. Wind at flame height was the same share of the 10 m wind everywhere | Tree canopy now shelters the fuel under it: the wind adjustment factor falls from 0.40 in the open to 0.16 under closed canopy, in proportion to the cell's tree-cover share (ESA WorldCover). Sheltered factors of 0.1 to 0.2 are the published range for forest stands (Albini and Baughman 1979; Andrews 2012). ASSUMPTION within that range | `fireline/physics.py` (`canopy_waf`), `config.py`, `realdata.py` |
+| Adaptability was only tested on generated terrain | Two new real-terrain conditions: an unforecast 90 degree wind turn and a withdrawn crew, both two hours in, on the same fires and weather as the worst-days condition | `fireline/scenarios.py` |
+| The risk model was held out by year but not by place | A second test holds out 12 km blocks of ground as well as the year | `scripts/build_risk_model.py` |
+| No account of what drives the risk model's predictions | SHAP values (LightGBM's TreeSHAP) alongside the gain table | `docs/RISK_MODEL.md` |
+| The interface compared strategies; it did not help anyone decide anything | A duty desk: mark the fire, enter the weather and units, get an order | `web/src/components/incident-view.tsx`, `fireline/server.py` |
+| Adaption was used for one stalled dataset run | A hosted model writes the briefing, in English or Tamil, behind the number check; measured on 40 incident states | `fireline/copilot.py`, `scripts/copilot_eval.py` |
+
+### Results after the physics change (FACT: outputs/scorecard_real_v4.csv, 2,400 runs)
+
+Four real sites, 20 fires per site and condition, 4 crews and 1 helicopter. Area burned in hectares.
+
+| Condition | No response | Nearest flame | Minimum cut | Minimum cut saves, 95 % interval | Contained |
+|---|---|---|---|---|---|
+| A dry afternoon | 84.0 | 5.4 | 3.8 | 1.6 (0.6 to 2.9) | both 100 % |
+| One of the worst days on record | 157.0 | 17.3 | 10.7 | 6.6 (4.2 to 9.3) | both 100 % |
+| Dry afternoon, second fire after four hours | 117.3 | 8.1 | 5.2 | 2.9 (0.8 to 6.5) | both 100 % |
+| Worst day, wind turns 90 degrees after two hours | 165.9 | 19.2 | 11.8 | 7.4 (3.9 to 11.6) | both 100 % |
+| Worst day, a crew withdrawn after two hours | 157.0 | 17.3 | 11.4 | 5.9 (3.7 to 8.4) | both 100 % |
+
+Reading: fires are smaller than before, because most of these sites are part forest and forest now
+burns slower in wind. The planner's lead over nearest flame is smaller in hectares (6.6 on the worst days,
+was 22.5) and still clear of zero in every condition. On the worst days it burns 38 % less with 28 % fewer
+actions. With fires this small both responses contain everything; the older, larger gaps came partly from
+fires that the old physics made too fast.
+
+**What a surprise costs** (the same 80 worst-day fires, with and without the change):
+
+| Surprise | Response | Without | With | Extra hectares, 95 % interval |
+|---|---|---|---|---|
+| Wind turns 90 degrees | Nearest flame | 17.3 | 19.2 | +1.9 (-0.8 to 5.2) |
+| | Minimum cut | 10.7 | 11.8 | +1.1 (0.1 to 2.1) |
+| A crew is withdrawn | Nearest flame | 17.3 | 17.3 | 0.0 (-0.8 to 0.6) |
+| | Minimum cut | 10.7 | 11.4 | +0.7 (0.3 to 1.2) |
+
+The planner pays a little for a surprise because it commits to a line; it re-plans and still finishes
+below nearest flame. Every fire was still contained.
+
+**Ablations on real terrain** (worst days, hectares): full planner 10.7; with the wind ensemble 11.1; without
+the feasibility check 11.2; without re-planning 130.3 (1 % contained). Re-planning is what the planner
+cannot do without. The ensemble still does not help, and the feasibility check matters little now that
+fires are slower.
+
+**Fires started by predicted risk** (outputs/scorecard_real_riskign_v2.csv): dry afternoon 6.6 against 4.1,
+saving 2.6 (0.3 to 6.5); worst days 15.7 against 10.7, saving 5.0 (2.5 to 8.1); two fires 9.0 against 5.2,
+saving 3.9 (0.5 to 9.2).
+
+**Where the units wait** (docs/RISK_LINK.md, 336 cases from recorded fires): old station 8.1 ha, station from
+the risk map 6.3, central station 6.2. Risk map against old station: 1.7 ha less (1.2 to 2.3). Risk map
+against a plain central station: 0.15 ha more burned (interval from 0.52 more to 0.19 less), which includes zero. The earlier
+conclusion stands: the gain comes from being central.
+
+**Risk model held out in space as well as time** (docs/RISK_MODEL.md):
+
+| Model | ROC AUC, new year | New year and new place | Fires in riskiest 5 %, new year | New year and new place |
+|---|---|---|---|---|
+| Next-day fire | 0.869 | 0.843 | 53 % | 46 % |
+| New-fire risk | 0.817 | 0.791 | 31 % | 29 % |
+
+About 0.026 of ROC AUC is knowing the place. The right-hand columns are the fairer figures for ground the
+model has no history of. Largest SHAP shares: detections nearby in the last three days 13 %, detections
+nearby yesterday 11 %, fires nearby in earlier years 7 %, elevation 6 %, three-day maximum temperature 5 %.
+
+### The duty desk (the interface's first view)
+
+1. Pick a map sheet and click where the fire is. The plan is computed at once (about 3 s).
+2. Say what the weather is: wind speed, the direction it blows from, and one of three fuel-dryness levels
+   taken from the site's own record (median afternoon, driest 10 %, driest 1 %). Or pick a recorded day.
+   Observed weather is held constant; that is stated on the page.
+3. Say what there is to send: crews, helicopters, how long before they set out, where they wait.
+4. Read the order: a headline (for example "Build 1.3 km of fire line and put out 2 burning edges"),
+   what each unit does, in which direction, how far, and when it can start; the outcome with this plan
+   against nearest flame and against nobody acting; when fire reaches built-up ground if nobody acts.
+5. The map opens as a close-up of the fire with numbered units, the line still to be built, and an orange
+   shading of where the fire goes if nobody acts within 1, 2, 4 or 8 hours. The shading is the share of
+   24 forecasts with the wind varied by 15 degrees and 20 %. Travel-time forecasts ignore ember spotting.
+6. Play the plan forward on the clock. Copy or print the order.
+
+Default incident (Masinagudi, 8 m/s from the east, driest 1 %, units out after 60 minutes): planner 15 ha
+contained after 3 h 10 min; nearest flame 834 ha, not contained in 16 h; nobody acts 939 ha. This default was
+chosen to show a plan with a line in it; it is one case, not a result.
+
+### Adaption (FACT unless marked)
+
+- **Adaptive Data run** (2,513 briefing pairs, launched 18:32): still `running`, 1,000 of 2,513 rows processed
+  at 22:14. The platform's interim evaluation on 100 rows scores the dataset 7.0 before and 6.5 after:
+  prompt quality up (7.84 to 9.02), completion quality down (5.86 to 4.06). We report that as it is.
+- **Hosted inference, in the product.** The order's briefing can be rewritten, or put into Tamil for field
+  crews, by `gemma-4-31b-it`. Every number in the answer must be in the incident state or the answer is
+  dropped and the template text stays. Without a key or a connection the buttons do nothing harmful and
+  the rest of the page is unaffected. One call costs about 0.0001 credits and takes about 4 s.
+- **Measured** (`scripts/copilot_eval.py`, 40 incident states from 14 fires not used in any scorecard):
+
+  | Writer | Answered | Passed the number check | Mean words | Numbers quoted | Seconds each |
+  |---|---|---|---|---|---|
+  | Fixed template | 40 of 40 | 40 | 91 | 12 | |
+  | gemma-4-31b-it, English | 40 of 40 | 40 | 115 | 20 | 3.9 |
+  | gemma-4-31b-it, Tamil | 39 of 40 | 39 | 100 | 22 | 4.7 |
+  | deepseek-v4.1-flash-1017, English | 1 of 40 | 1 | 126 | 18 | 4.3 |
+
+  Reading: the Gemma model kept every number right in all 79 answers it gave, in both languages, and one
+  Tamil request failed with a server error. The DeepSeek model returned an empty answer 39 times: it spent
+  its whole output allowance (700 tokens) reasoning. It is not usable as configured and is not offered in
+  the interface. The number check proves a number in the answer exists in the state; it does not prove the
+  number is attached to the right thing, and it says nothing about the quality of the Tamil. A first run
+  with four parallel requests was mostly refused by the service's rate limit; the script now waits.
+  This test cost 0.046 credits, of which 0.038 went on the empty DeepSeek answers.
+- **Fine-tune (AutoScientist): not started.** The smallest trainable models on the account are 4 billion
+  parameters (Gemma 3 4B, Qwen3 4B), which will not run on the laptop's 4 GB card, so a tuned model would
+  be served online like the hosted one. The API gives no price before launch. It needs the team lead's
+  go-ahead and a dataset that has finished processing.
+- Credits used in this pass: about 0.06 (inference only: the test above, a first attempt, and a few trial calls).
+
+### Checked
+
+- 58 tests pass (`pytest tests`), including: canopy sheltering, the surprise conditions reuse the worst-day
+  fire, the order sheet's jobs come from the plan, the forecast probability never falls with time, a marked
+  fire starts where it was marked or is refused, and a hosted-model answer with a number that is not in
+  the state is rejected.
+- The interface was opened in a browser at 1440, 768 and 390 pixels: no horizontal overflow, no console
+  errors. A fire was marked by clicking the map, the plan was played forward, and the Rewrite and In Tamil
+  buttons returned answers that passed the number check.
+- With reduced motion set in the browser, the comparison opens on its final state and does not auto-play.
+  Keyboard focus shows a solid outline.
+
+### Still open
+
+- Nothing is calibrated against real fire behaviour. The organisers' data arrives at 04:00.
+- The planner assumes the wind persists.
+- Observed weather in the duty desk is constant; there is no forecast feed.
+- No road data: ground units travel across country at one speed.
+- The Tamil briefing has not been read by a Tamil speaker on the team. NOT VERIFIED.
+- No Lighthouse measurement and no screen-reader test.
+- Slides and rehearsal are not started.
 ## 15a. Status at the first draft (about 17:15)
 
 | Item | State |

@@ -1,0 +1,2100 @@
+{
+ "written": "19 Dec 2026, 22:22",
+ "missing": [],
+ "scorecards": [
+  {
+   "title": "Real Nilgiris terrain and recorded weather",
+   "note": "Four sites, 20 fires per site and condition. Fires start anywhere with fuel.",
+   "source": "outputs/scorecard_real_v4.csv",
+   "runs": 1200,
+   "rows": [
+    {
+     "condition": "dry_day",
+     "condition_text": "A dry afternoon",
+     "n": 80,
+     "ha": {
+      "no intervention": 83.9875,
+      "nearest flame": 5.3875,
+      "min-cut containment": 3.8
+     },
+     "actions": {
+      "nearest flame": 5.2375,
+      "min-cut containment": 4.1875
+     },
+     "travel_km": {
+      "nearest flame": 8.875805357884179,
+      "min-cut containment": 4.848463273621676
+     },
+     "contained_pct": {
+      "no intervention": 0.0,
+      "nearest flame": 100.0,
+      "min-cut containment": 100.0
+     },
+     "containment_min": {
+      "nearest flame": 144.875,
+      "min-cut containment": 126.0
+     },
+     "value_lost": {
+      "no intervention": 105.57250005509704,
+      "nearest flame": 6.350500002503395,
+      "min-cut containment": 4.196000001765787
+     },
+     "mincut_vs_nearest": {
+      "mean": 1.5875,
+      "lo": 0.5875,
+      "hi": 2.8875,
+      "better": 19,
+      "worse": 7,
+      "n": 80
+     },
+     "ha_saved_per_action": {
+      "nearest flame": 15.007159904534607,
+      "min-cut containment": 19.149253731343283
+     }
+    },
+    {
+     "condition": "worst_days",
+     "condition_text": "One of the worst days on record",
+     "n": 80,
+     "ha": {
+      "no intervention": 157.0375,
+      "nearest flame": 17.3,
+      "min-cut containment": 10.725
+     },
+     "actions": {
+      "nearest flame": 15.6625,
+      "min-cut containment": 11.325
+     },
+     "travel_km": {
+      "nearest flame": 14.781274659616153,
+      "min-cut containment": 10.403345353687936
+     },
+     "contained_pct": {
+      "no intervention": 0.0,
+      "nearest flame": 100.0,
+      "min-cut containment": 100.0
+     },
+     "containment_min": {
+      "nearest flame": 241.625,
+      "min-cut containment": 179.125
+     },
+     "value_lost": {
+      "no intervention": 225.40750008895992,
+      "nearest flame": 19.412000018730758,
+      "min-cut containment": 12.600000005587935
+     },
+     "mincut_vs_nearest": {
+      "mean": 6.575,
+      "lo": 4.25,
+      "hi": 9.312812500000001,
+      "better": 45,
+      "worse": 13,
+      "n": 80
+     },
+     "ha_saved_per_action": {
+      "nearest flame": 8.921787709497206,
+      "min-cut containment": 12.919426048565121
+     }
+    },
+    {
+     "condition": "two_fires",
+     "condition_text": "A dry afternoon, second fire after four hours",
+     "n": 80,
+     "ha": {
+      "no intervention": 117.3375,
+      "nearest flame": 8.1125,
+      "min-cut containment": 5.175
+     },
+     "actions": {
+      "nearest flame": 7.675,
+      "min-cut containment": 5.7875
+     },
+     "travel_km": {
+      "nearest flame": 14.283051648282736,
+      "min-cut containment": 7.926316694482348
+     },
+     "contained_pct": {
+      "no intervention": 0.0,
+      "nearest flame": 100.0,
+      "min-cut containment": 100.0
+     },
+     "containment_min": {
+      "nearest flame": 300.0,
+      "min-cut containment": 292.0
+     },
+     "value_lost": {
+      "no intervention": 148.4265000494197,
+      "nearest flame": 9.07850000243634,
+      "min-cut containment": 5.589000001922249
+     },
+     "mincut_vs_nearest": {
+      "mean": 2.9375,
+      "lo": 0.8375,
+      "hi": 6.513125000000002,
+      "better": 20,
+      "worse": 10,
+      "n": 80
+     },
+     "ha_saved_per_action": {
+      "nearest flame": 14.231270358306189,
+      "min-cut containment": 19.38012958963283
+     }
+    },
+    {
+     "condition": "wind_turn",
+     "condition_text": "A worst day, wind turns 90\u00b0 after two hours",
+     "n": 80,
+     "ha": {
+      "no intervention": 165.9,
+      "nearest flame": 19.225,
+      "min-cut containment": 11.85
+     },
+     "actions": {
+      "nearest flame": 16.4875,
+      "min-cut containment": 11.975
+     },
+     "travel_km": {
+      "nearest flame": 14.928859377806043,
+      "min-cut containment": 10.881719611040465
+     },
+     "contained_pct": {
+      "no intervention": 0.0,
+      "nearest flame": 100.0,
+      "min-cut containment": 100.0
+     },
+     "containment_min": {
+      "nearest flame": 242.875,
+      "min-cut containment": 186.375
+     },
+     "value_lost": {
+      "no intervention": 231.75599999595434,
+      "nearest flame": 21.89500001743436,
+      "min-cut containment": 13.875000005587935
+     },
+     "mincut_vs_nearest": {
+      "mean": 7.375,
+      "lo": 3.8875,
+      "hi": 11.6125,
+      "better": 38,
+      "worse": 14,
+      "n": 80
+     },
+     "ha_saved_per_action": {
+      "nearest flame": 8.896133434420015,
+      "min-cut containment": 12.864300626304802
+     }
+    },
+    {
+     "condition": "crew_lost",
+     "condition_text": "A worst day, a crew is withdrawn after two hours",
+     "n": 80,
+     "ha": {
+      "no intervention": 157.0375,
+      "nearest flame": 17.3375,
+      "min-cut containment": 11.4375
+     },
+     "actions": {
+      "nearest flame": 15.6125,
+      "min-cut containment": 11.475
+     },
+     "travel_km": {
+      "nearest flame": 11.848366526075775,
+      "min-cut containment": 8.932268555137581
+     },
+     "contained_pct": {
+      "no intervention": 0.0,
+      "nearest flame": 100.0,
+      "min-cut containment": 100.0
+     },
+     "containment_min": {
+      "nearest flame": 241.625,
+      "min-cut containment": 186.125
+     },
+     "value_lost": {
+      "no intervention": 225.40750008895992,
+      "nearest flame": 19.452500018663706,
+      "min-cut containment": 13.408500004000961
+     },
+     "mincut_vs_nearest": {
+      "mean": 5.9,
+      "lo": 3.7,
+      "hi": 8.4125,
+      "better": 46,
+      "worse": 12,
+      "n": 80
+     },
+     "ha_saved_per_action": {
+      "nearest flame": 8.947958366693355,
+      "min-cut containment": 12.688453159041394
+     }
+    }
+   ]
+  },
+  {
+   "title": "Real terrain, fires started by predicted risk",
+   "note": "The same four sites and weather; ignition points drawn in proportion to predicted risk.",
+   "source": "outputs/scorecard_real_riskign_v2.csv",
+   "runs": 720,
+   "rows": [
+    {
+     "condition": "dry_day",
+     "condition_text": "A dry afternoon",
+     "n": 80,
+     "ha": {
+      "no intervention": 76.45,
+      "nearest flame": 6.625,
+      "min-cut containment": 4.0625
+     },
+     "actions": {
+      "nearest flame": 5.9125,
+      "min-cut containment": 4.4125
+     },
+     "travel_km": {
+      "nearest flame": 8.678823060867341,
+      "min-cut containment": 5.111698953425017
+     },
+     "contained_pct": {
+      "no intervention": 0.0,
+      "nearest flame": 100.0,
+      "min-cut containment": 100.0
+     },
+     "containment_min": {
+      "nearest flame": 142.125,
+      "min-cut containment": 124.375
+     },
+     "value_lost": {
+      "no intervention": 96.03999997396022,
+      "nearest flame": 7.120000000670553,
+      "min-cut containment": 4.53949999883771
+     },
+     "mincut_vs_nearest": {
+      "mean": 2.5625,
+      "lo": 0.325,
+      "hi": 6.475,
+      "better": 15,
+      "worse": 7,
+      "n": 80
+     },
+     "ha_saved_per_action": {
+      "nearest flame": 11.809725158562367,
+      "min-cut containment": 16.405099150141645
+     }
+    },
+    {
+     "condition": "worst_days",
+     "condition_text": "One of the worst days on record",
+     "n": 80,
+     "ha": {
+      "no intervention": 144.3125,
+      "nearest flame": 15.6875,
+      "min-cut containment": 10.6625
+     },
+     "actions": {
+      "nearest flame": 14.0875,
+      "min-cut containment": 11.425
+     },
+     "travel_km": {
+      "nearest flame": 14.637153786945799,
+      "min-cut containment": 10.971252724952517
+     },
+     "contained_pct": {
+      "no intervention": 0.0,
+      "nearest flame": 100.0,
+      "min-cut containment": 100.0
+     },
+     "containment_min": {
+      "nearest flame": 237.625,
+      "min-cut containment": 186.0
+     },
+     "value_lost": {
+      "no intervention": 207.53449996598064,
+      "nearest flame": 18.20150000024587,
+      "min-cut containment": 12.396499993652105
+     },
+     "mincut_vs_nearest": {
+      "mean": 5.025,
+      "lo": 2.475,
+      "hi": 8.05,
+      "better": 38,
+      "worse": 17,
+      "n": 80
+     },
+     "ha_saved_per_action": {
+      "nearest flame": 9.130434782608695,
+      "min-cut containment": 11.698030634573303
+     }
+    },
+    {
+     "condition": "two_fires",
+     "condition_text": "A dry afternoon, second fire after four hours",
+     "n": 80,
+     "ha": {
+      "no intervention": 109.35,
+      "nearest flame": 9.0,
+      "min-cut containment": 5.15
+     },
+     "actions": {
+      "nearest flame": 7.825,
+      "min-cut containment": 5.5625
+     },
+     "travel_km": {
+      "nearest flame": 14.517406175420717,
+      "min-cut containment": 8.424959379168813
+     },
+     "contained_pct": {
+      "no intervention": 0.0,
+      "nearest flame": 100.0,
+      "min-cut containment": 100.0
+     },
+     "containment_min": {
+      "nearest flame": 295.75,
+      "min-cut containment": 287.125
+     },
+     "value_lost": {
+      "no intervention": 135.68999995496125,
+      "nearest flame": 9.8940000096336,
+      "min-cut containment": 5.653999998234212
+     },
+     "mincut_vs_nearest": {
+      "mean": 3.85,
+      "lo": 0.45,
+      "hi": 9.15,
+      "better": 17,
+      "worse": 9,
+      "n": 80
+     },
+     "ha_saved_per_action": {
+      "nearest flame": 12.824281150159745,
+      "min-cut containment": 18.732584269662922
+     }
+    }
+   ]
+  },
+  {
+   "title": "Generated terrain",
+   "note": "60 fires per condition on stand-in terrain, used before the real data was fetched.",
+   "source": "outputs/scorecard_v5_60.csv",
+   "runs": 720,
+   "rows": [
+    {
+     "condition": "steady",
+     "condition_text": "Steady wind",
+     "n": 60,
+     "ha": {
+      "no intervention": 187.9,
+      "nearest flame": 10.85,
+      "min-cut containment": 5.266666666666667
+     },
+     "actions": {
+      "nearest flame": 10.85,
+      "min-cut containment": 9.65
+     },
+     "travel_km": {
+      "nearest flame": 9.379477551309646,
+      "min-cut containment": 5.239873910218612
+     },
+     "contained_pct": {
+      "no intervention": 0.0,
+      "nearest flame": 100.0,
+      "min-cut containment": 100.0
+     },
+     "containment_min": {
+      "nearest flame": 204.66666666666666,
+      "min-cut containment": 137.16666666666666
+     },
+     "value_lost": {
+      "no intervention": 214.3,
+      "nearest flame": 11.25,
+      "min-cut containment": 5.266666666666667
+     },
+     "mincut_vs_nearest": {
+      "mean": 5.583333333333333,
+      "lo": 2.8,
+      "hi": 8.98375,
+      "better": 19,
+      "worse": 0,
+      "n": 60
+     },
+     "ha_saved_per_action": {
+      "nearest flame": 16.317972350230416,
+      "min-cut containment": 18.92573402417962
+     }
+    },
+    {
+     "condition": "windshift",
+     "condition_text": "Wind turns 90\u00b0 a quarter of the way in",
+     "n": 60,
+     "ha": {
+      "no intervention": 307.6666666666667,
+      "nearest flame": 19.45,
+      "min-cut containment": 4.0
+     },
+     "actions": {
+      "nearest flame": 17.116666666666667,
+      "min-cut containment": 7.25
+     },
+     "travel_km": {
+      "nearest flame": 11.128889348681188,
+      "min-cut containment": 3.850177209029621
+     },
+     "contained_pct": {
+      "no intervention": 0.0,
+      "nearest flame": 96.66666666666667,
+      "min-cut containment": 100.0
+     },
+     "containment_min": {
+      "nearest flame": 228.44827586206895,
+      "min-cut containment": 124.33333333333333
+     },
+     "value_lost": {
+      "no intervention": 338.46666666666664,
+      "nearest flame": 25.45,
+      "min-cut containment": 4.4
+     },
+     "mincut_vs_nearest": {
+      "mean": 15.45,
+      "lo": 7.482916666666667,
+      "hi": 25.36833333333334,
+      "better": 17,
+      "worse": 1,
+      "n": 60
+     },
+     "ha_saved_per_action": {
+      "nearest flame": 16.83836416747809,
+      "min-cut containment": 41.88505747126437
+     }
+    },
+    {
+     "condition": "second_ignition",
+     "condition_text": "Second fire a quarter of the way in",
+     "n": 60,
+     "ha": {
+      "no intervention": 276.8333333333333,
+      "nearest flame": 20.333333333333332,
+      "min-cut containment": 7.766666666666667
+     },
+     "actions": {
+      "nearest flame": 20.1,
+      "min-cut containment": 14.416666666666666
+     },
+     "travel_km": {
+      "nearest flame": 17.781051830359,
+      "min-cut containment": 8.408048555502978
+     },
+     "contained_pct": {
+      "no intervention": 0.0,
+      "nearest flame": 98.33333333333333,
+      "min-cut containment": 100.0
+     },
+     "containment_min": {
+      "nearest flame": 388.9830508474576,
+      "min-cut containment": 309.6666666666667
+     },
+     "value_lost": {
+      "no intervention": 310.43333333333334,
+      "nearest flame": 23.133333333333333,
+      "min-cut containment": 7.766666666666667
+     },
+     "mincut_vs_nearest": {
+      "mean": 12.566666666666666,
+      "lo": 6.86625,
+      "hi": 19.016666666666666,
+      "better": 22,
+      "worse": 3,
+      "n": 60
+     },
+     "ha_saved_per_action": {
+      "nearest flame": 12.761194029850746,
+      "min-cut containment": 18.6635838150289
+     }
+    },
+    {
+     "condition": "severe",
+     "condition_text": "Strong wind, late call-out",
+     "n": 60,
+     "ha": {
+      "no intervention": 231.18333333333334,
+      "nearest flame": 53.916666666666664,
+      "min-cut containment": 27.733333333333334
+     },
+     "actions": {
+      "nearest flame": 43.516666666666666,
+      "min-cut containment": 26.416666666666668
+     },
+     "travel_km": {
+      "nearest flame": 19.201924125551905,
+      "min-cut containment": 16.409497540552206
+     },
+     "contained_pct": {
+      "no intervention": 0.0,
+      "nearest flame": 95.0,
+      "min-cut containment": 100.0
+     },
+     "containment_min": {
+      "nearest flame": 332.10526315789474,
+      "min-cut containment": 282.5
+     },
+     "value_lost": {
+      "no intervention": 241.58333333333334,
+      "nearest flame": 61.11666666666667,
+      "min-cut containment": 32.93333333333333
+     },
+     "mincut_vs_nearest": {
+      "mean": 26.183333333333334,
+      "lo": 12.482916666666666,
+      "hi": 42.333333333333336,
+      "better": 37,
+      "worse": 4,
+      "n": 60
+     },
+     "ha_saved_per_action": {
+      "nearest flame": 4.073535044044427,
+      "min-cut containment": 7.701577287066246
+     }
+    }
+   ]
+  }
+ ],
+ "surprises": {
+  "source": "outputs/scorecard_real_v4.csv",
+  "rows": [
+   {
+    "condition": "wind_turn",
+    "condition_text": "A worst day, wind turns 90\u00b0 after two hours",
+    "n": 80,
+    "nearest flame": {
+     "ha_without": 17.3,
+     "ha_with": 19.225,
+     "contained_pct_with": 100.0,
+     "extra_ha": {
+      "mean": 1.925,
+      "lo": -0.8375,
+      "hi": 5.175312500000001,
+      "better": 26,
+      "worse": 28,
+      "n": 80
+     }
+    },
+    "min-cut containment": {
+     "ha_without": 10.725,
+     "ha_with": 11.85,
+     "contained_pct_with": 100.0,
+     "extra_ha": {
+      "mean": 1.125,
+      "lo": 0.125,
+      "hi": 2.15,
+      "better": 22,
+      "worse": 17,
+      "n": 80
+     }
+    },
+    "mincut_vs_nearest": {
+     "mean": 7.375,
+     "lo": 3.9,
+     "hi": 11.5125,
+     "better": 38,
+     "worse": 14,
+     "n": 80
+    }
+   },
+   {
+    "condition": "crew_lost",
+    "condition_text": "A worst day, a crew is withdrawn after two hours",
+    "n": 80,
+    "nearest flame": {
+     "ha_without": 17.3,
+     "ha_with": 17.3375,
+     "contained_pct_with": 100.0,
+     "extra_ha": {
+      "mean": 0.0375,
+      "lo": -0.75,
+      "hi": 0.6375,
+      "better": 8,
+      "worse": 3,
+      "n": 80
+     }
+    },
+    "min-cut containment": {
+     "ha_without": 10.725,
+     "ha_with": 11.4375,
+     "contained_pct_with": 100.0,
+     "extra_ha": {
+      "mean": 0.7125,
+      "lo": 0.3,
+      "hi": 1.2125,
+      "better": 27,
+      "worse": 1,
+      "n": 80
+     }
+    },
+    "mincut_vs_nearest": {
+     "mean": 5.9,
+     "lo": 3.6371875000000005,
+     "hi": 8.3,
+     "better": 46,
+     "worse": 12,
+     "n": 80
+    }
+   }
+  ]
+ },
+ "fleet": [
+  {
+   "crews": 2,
+   "n": 30,
+   "nearest_ha": 53.6,
+   "mincut_ha": 50.333333333333336,
+   "nearest_contained_pct": 96.66666666666667,
+   "mincut_contained_pct": 90.0,
+   "mincut_vs_nearest": {
+    "mean": 3.2666666666666666,
+    "lo": -16.200833333333332,
+    "hi": 23.20416666666668,
+    "better": 16,
+    "worse": 6,
+    "n": 30
+   }
+  },
+  {
+   "crews": 4,
+   "n": 30,
+   "nearest_ha": 40.63333333333333,
+   "mincut_ha": 21.6,
+   "nearest_contained_pct": 100.0,
+   "mincut_contained_pct": 100.0,
+   "mincut_vs_nearest": {
+    "mean": 19.033333333333335,
+    "lo": 4.233333333333333,
+    "hi": 40.235833333333346,
+    "better": 17,
+    "worse": 3,
+    "n": 30
+   }
+  },
+  {
+   "crews": 6,
+   "n": 30,
+   "nearest_ha": 36.5,
+   "mincut_ha": 18.833333333333332,
+   "nearest_contained_pct": 100.0,
+   "mincut_contained_pct": 100.0,
+   "mincut_vs_nearest": {
+    "mean": 17.666666666666668,
+    "lo": 8.999166666666667,
+    "hi": 27.8,
+    "better": 19,
+    "worse": 1,
+    "n": 30
+   }
+  },
+  {
+   "crews": 8,
+   "n": 30,
+   "nearest_ha": 33.333333333333336,
+   "mincut_ha": 17.666666666666668,
+   "nearest_contained_pct": 100.0,
+   "mincut_contained_pct": 100.0,
+   "mincut_vs_nearest": {
+    "mean": 15.666666666666666,
+    "lo": 7.2325,
+    "hi": 25.400833333333335,
+    "better": 19,
+    "worse": 1,
+    "n": 30
+   }
+  }
+ ],
+ "timing": {
+  "plan_ms_mean": 7.505513308809891,
+  "plan_ms_max": 51.48859997279942,
+  "run_s": {
+   "no intervention": 0.4815313800005242,
+   "nearest flame": 0.11310617499984796,
+   "min-cut containment": 0.2561631550022866
+  },
+  "runs": 60
+ },
+ "risk": {
+  "pooled": {
+   "gradient boosting": {
+    "cell_days": 2570976,
+    "fire_cell_days": 879,
+    "base_rate": 0.00034189350659049326,
+    "roc_auc": 0.8690911398618619,
+    "average_precision": 0.020911323525290917,
+    "lift_over_chance": 61.16326611121541,
+    "fires_in_top_1pct": 0.30716723549488056,
+    "fires_in_top_5pct": 0.5278725824800911,
+    "fires_in_top_10pct": 0.6416382252559727
+   },
+   "logistic regression": {
+    "cell_days": 2570976,
+    "fire_cell_days": 879,
+    "base_rate": 0.00034189350659049326,
+    "roc_auc": 0.8087187048056343,
+    "average_precision": 0.037841731601215255,
+    "lift_over_chance": 110.68280289552445,
+    "fires_in_top_1pct": 0.2627986348122867,
+    "fires_in_top_5pct": 0.37656427758816835,
+    "fires_in_top_10pct": 0.4857792946530148
+   },
+   "yesterday's fires only": {
+    "cell_days": 2570976,
+    "fire_cell_days": 879,
+    "base_rate": 0.00034189350659049326,
+    "roc_auc": 0.6816416425141031,
+    "average_precision": 0.043859650512071496,
+    "lift_over_chance": 128.28453792369,
+    "fires_in_top_1pct": 0.31968145620022753,
+    "fires_in_top_5pct": 0.39590443686006827,
+    "fires_in_top_10pct": 0.41751990898748575
+   },
+   "past fires only": {
+    "cell_days": 2570976,
+    "fire_cell_days": 879,
+    "base_rate": 0.00034189350659049326,
+    "roc_auc": 0.7483405006767908,
+    "average_precision": 0.000816034872775166,
+    "lift_over_chance": 2.38681009450285,
+    "fires_in_top_1pct": 0.020477815699658702,
+    "fires_in_top_5pct": 0.12286689419795221,
+    "fires_in_top_10pct": 0.30489192263936293
+   },
+   "dryness only": {
+    "cell_days": 2570976,
+    "fire_cell_days": 879,
+    "base_rate": 0.00034189350659049326,
+    "roc_auc": 0.6458603584318309,
+    "average_precision": 0.0005533623411159298,
+    "lift_over_chance": 1.618522523677894,
+    "fires_in_top_1pct": 0.027303754266211604,
+    "fires_in_top_5pct": 0.1080773606370876,
+    "fires_in_top_10pct": 0.15699658703071673
+   },
+   "boosting: without the last days' detections (new-fire risk)": {
+    "cell_days": 2570976,
+    "fire_cell_days": 879,
+    "base_rate": 0.00034189350659049326,
+    "roc_auc": 0.8165721684117541,
+    "average_precision": 0.001814534189430005,
+    "lift_over_chance": 5.307308136750849,
+    "fires_in_top_1pct": 0.09897610921501707,
+    "fires_in_top_5pct": 0.3083048919226394,
+    "fires_in_top_10pct": 0.4778156996587031
+   },
+   "boosting: weather + terrain only (no fire information at all)": {
+    "cell_days": 2570976,
+    "fire_cell_days": 879,
+    "base_rate": 0.00034189350659049326,
+    "roc_auc": 0.8122262553630492,
+    "average_precision": 0.001593791350117636,
+    "lift_over_chance": 4.661660193583662,
+    "fires_in_top_1pct": 0.08304891922639362,
+    "fires_in_top_5pct": 0.27417519908987487,
+    "fires_in_top_10pct": 0.4539249146757679
+   },
+   "boosting: weather only": {
+    "cell_days": 2570976,
+    "fire_cell_days": 879,
+    "base_rate": 0.00034189350659049326,
+    "roc_auc": 0.7242723048699973,
+    "average_precision": 0.0009559094397161702,
+    "lift_over_chance": 2.795927449014471,
+    "fires_in_top_1pct": 0.053469852104664393,
+    "fires_in_top_5pct": 0.20705346985210465,
+    "fires_in_top_10pct": 0.3321956769055745
+   },
+   "boosting: terrain and land cover only": {
+    "cell_days": 2570976,
+    "fire_cell_days": 879,
+    "base_rate": 0.00034189350659049326,
+    "roc_auc": 0.7594443615159621,
+    "average_precision": 0.0009304199630760228,
+    "lift_over_chance": 2.7213736006704674,
+    "fires_in_top_1pct": 0.02844141069397042,
+    "fires_in_top_5pct": 0.17178612059158135,
+    "fires_in_top_10pct": 0.310580204778157
+   }
+  },
+  "by_year": {
+   "2020": {
+    "gradient boosting": {
+     "cell_days": 517608,
+     "fire_cell_days": 96,
+     "base_rate": 0.00018546853989891965,
+     "roc_auc": 0.8545362031862707,
+     "average_precision": 0.021180215329856956,
+     "lift_over_chance": 114.19842600475624,
+     "fires_in_top_1pct": 0.14583333333333334,
+     "fires_in_top_5pct": 0.40625,
+     "fires_in_top_10pct": 0.5625
+    },
+    "logistic regression": {
+     "cell_days": 517608,
+     "fire_cell_days": 96,
+     "base_rate": 0.00018546853989891965,
+     "roc_auc": 0.8009951138009038,
+     "average_precision": 0.019544078055636183,
+     "lift_over_chance": 105.37678285647638,
+     "fires_in_top_1pct": 0.19791666666666666,
+     "fires_in_top_5pct": 0.3229166666666667,
+     "fires_in_top_10pct": 0.4479166666666667
+    },
+    "yesterday's fires only": {
+     "cell_days": 517608,
+     "fire_cell_days": 96,
+     "base_rate": 0.00018546853989891965,
+     "roc_auc": 0.5943338532085568,
+     "average_precision": 0.01364818325703461,
+     "lift_over_chance": 73.58759207611637,
+     "fires_in_top_1pct": 0.1875,
+     "fires_in_top_5pct": 0.20833333333333334,
+     "fires_in_top_10pct": 0.20833333333333334
+    },
+    "boosting: without the last days' detections (new-fire risk)": {
+     "cell_days": 517608,
+     "fire_cell_days": 96,
+     "base_rate": 0.00018546853989891965,
+     "roc_auc": 0.8356011953990117,
+     "average_precision": 0.0010817072716948636,
+     "lift_over_chance": 5.832295182160781,
+     "fires_in_top_1pct": 0.08333333333333333,
+     "fires_in_top_5pct": 0.34375,
+     "fires_in_top_10pct": 0.5625
+    }
+   },
+   "2021": {
+    "gradient boosting": {
+     "cell_days": 511920,
+     "fire_cell_days": 84,
+     "base_rate": 0.0001640881387716831,
+     "roc_auc": 0.8691811951298387,
+     "average_precision": 0.002092328965583092,
+     "lift_over_chance": 12.751250524539241,
+     "fires_in_top_1pct": 0.16666666666666666,
+     "fires_in_top_5pct": 0.44047619047619047,
+     "fires_in_top_10pct": 0.5476190476190477
+    },
+    "logistic regression": {
+     "cell_days": 511920,
+     "fire_cell_days": 84,
+     "base_rate": 0.0001640881387716831,
+     "roc_auc": 0.7629497394812847,
+     "average_precision": 0.0024221980627680147,
+     "lift_over_chance": 14.761567051097643,
+     "fires_in_top_1pct": 0.07142857142857142,
+     "fires_in_top_5pct": 0.17857142857142858,
+     "fires_in_top_10pct": 0.27380952380952384
+    },
+    "yesterday's fires only": {
+     "cell_days": 511920,
+     "fire_cell_days": 84,
+     "base_rate": 0.0001640881387716831,
+     "roc_auc": 0.5590530020962815,
+     "average_precision": 0.001986834780773844,
+     "lift_over_chance": 12.108338821116025,
+     "fires_in_top_1pct": 0.13095238095238096,
+     "fires_in_top_5pct": 0.15476190476190477,
+     "fires_in_top_10pct": 0.19047619047619047
+    },
+    "boosting: without the last days' detections (new-fire risk)": {
+     "cell_days": 511920,
+     "fire_cell_days": 84,
+     "base_rate": 0.0001640881387716831,
+     "roc_auc": 0.8459537029904296,
+     "average_precision": 0.0007949222558884609,
+     "lift_over_chance": 4.84448334802882,
+     "fires_in_top_1pct": 0.08333333333333333,
+     "fires_in_top_5pct": 0.2976190476190476,
+     "fires_in_top_10pct": 0.42857142857142855
+    }
+   },
+   "2022": {
+    "gradient boosting": {
+     "cell_days": 511920,
+     "fire_cell_days": 71,
+     "base_rate": 0.00013869354586654165,
+     "roc_auc": 0.8193170636619587,
+     "average_precision": 0.0038930887818993598,
+     "lift_over_chance": 28.069718439858033,
+     "fires_in_top_1pct": 0.22535211267605634,
+     "fires_in_top_5pct": 0.4507042253521127,
+     "fires_in_top_10pct": 0.5915492957746479
+    },
+    "logistic regression": {
+     "cell_days": 511920,
+     "fire_cell_days": 71,
+     "base_rate": 0.00013869354586654165,
+     "roc_auc": 0.7553299376172203,
+     "average_precision": 0.0017982559779331504,
+     "lift_over_chance": 12.965678876387864,
+     "fires_in_top_1pct": 0.1267605633802817,
+     "fires_in_top_5pct": 0.352112676056338,
+     "fires_in_top_10pct": 0.49295774647887325
+    },
+    "yesterday's fires only": {
+     "cell_days": 511920,
+     "fire_cell_days": 71,
+     "base_rate": 0.00013869354586654165,
+     "roc_auc": 0.5590649134830945,
+     "average_precision": 0.0016557408041670758,
+     "lift_over_chance": 11.93812440097478,
+     "fires_in_top_1pct": 0.1267605633802817,
+     "fires_in_top_5pct": 0.15492957746478872,
+     "fires_in_top_10pct": 0.15492957746478872
+    },
+    "boosting: without the last days' detections (new-fire risk)": {
+     "cell_days": 511920,
+     "fire_cell_days": 71,
+     "base_rate": 0.00013869354586654165,
+     "roc_auc": 0.7994859234315886,
+     "average_precision": 0.0021167188847879483,
+     "lift_over_chance": 15.2618412887415,
+     "fires_in_top_1pct": 0.1267605633802817,
+     "fires_in_top_5pct": 0.352112676056338,
+     "fires_in_top_10pct": 0.5352112676056338
+    }
+   },
+   "2023": {
+    "gradient boosting": {
+     "cell_days": 511920,
+     "fire_cell_days": 220,
+     "base_rate": 0.0004297546491639319,
+     "roc_auc": 0.8599579476610941,
+     "average_precision": 0.00997372726136516,
+     "lift_over_chance": 23.20795663471842,
+     "fires_in_top_1pct": 0.2727272727272727,
+     "fires_in_top_5pct": 0.5363636363636364,
+     "fires_in_top_10pct": 0.6227272727272727
+    },
+    "logistic regression": {
+     "cell_days": 511920,
+     "fire_cell_days": 220,
+     "base_rate": 0.0004297546491639319,
+     "roc_auc": 0.8081414669461865,
+     "average_precision": 0.010008869499243287,
+     "lift_over_chance": 23.289729427511926,
+     "fires_in_top_1pct": 0.21363636363636362,
+     "fires_in_top_5pct": 0.39090909090909093,
+     "fires_in_top_10pct": 0.5181818181818182
+    },
+    "yesterday's fires only": {
+     "cell_days": 511920,
+     "fire_cell_days": 220,
+     "base_rate": 0.0004297546491639319,
+     "roc_auc": 0.6253065317035906,
+     "average_precision": 0.008594150054031694,
+     "lift_over_chance": 19.997805889363203,
+     "fires_in_top_1pct": 0.17727272727272728,
+     "fires_in_top_5pct": 0.2818181818181818,
+     "fires_in_top_10pct": 0.3090909090909091
+    },
+    "boosting: without the last days' detections (new-fire risk)": {
+     "cell_days": 511920,
+     "fire_cell_days": 220,
+     "base_rate": 0.0004297546491639319,
+     "roc_auc": 0.8361362215076306,
+     "average_precision": 0.004390634775031048,
+     "lift_over_chance": 10.216607972881336,
+     "fires_in_top_1pct": 0.20454545454545456,
+     "fires_in_top_5pct": 0.41818181818181815,
+     "fires_in_top_10pct": 0.5409090909090909
+    }
+   },
+   "2024": {
+    "gradient boosting": {
+     "cell_days": 517608,
+     "fire_cell_days": 408,
+     "base_rate": 0.0007882412945704085,
+     "roc_auc": 0.8842441483553978,
+     "average_precision": 0.06754765898866946,
+     "lift_over_chance": 85.69413890639025,
+     "fires_in_top_1pct": 0.36519607843137253,
+     "fires_in_top_5pct": 0.5833333333333334,
+     "fires_in_top_10pct": 0.696078431372549
+    },
+    "logistic regression": {
+     "cell_days": 517608,
+     "fire_cell_days": 408,
+     "base_rate": 0.0007882412945704085,
+     "roc_auc": 0.8242481859333061,
+     "average_precision": 0.09082705122816871,
+     "lift_over_chance": 115.22747140223026,
+     "fires_in_top_1pct": 0.34558823529411764,
+     "fires_in_top_5pct": 0.4485294117647059,
+     "fires_in_top_10pct": 0.5294117647058824
+    },
+    "yesterday's fires only": {
+     "cell_days": 517608,
+     "fire_cell_days": 408,
+     "base_rate": 0.0007882412945704085,
+     "roc_auc": 0.7737504075489438,
+     "average_precision": 0.09608157151608175,
+     "lift_over_chance": 121.89360311101971,
+     "fires_in_top_1pct": 0.41911764705882354,
+     "fires_in_top_5pct": 0.5759803921568627,
+     "fires_in_top_10pct": 0.5857843137254902
+    },
+    "boosting: without the last days' detections (new-fire risk)": {
+     "cell_days": 517608,
+     "fire_cell_days": 408,
+     "base_rate": 0.0007882412945704085,
+     "roc_auc": 0.7955859795581032,
+     "average_precision": 0.003161353421078129,
+     "lift_over_chance": 4.010641719552471,
+     "fires_in_top_1pct": 0.0661764705882353,
+     "fires_in_top_5pct": 0.27450980392156865,
+     "fires_in_top_10pct": 0.44362745098039214
+    }
+   }
+  },
+  "calibration": {
+   "bands": [
+    {
+     "band": "lowest half",
+     "cell_days": 1285488,
+     "predicted_fires": 61.490099086466195,
+     "observed_fires": 62
+    },
+    {
+     "band": "50-90 %",
+     "cell_days": 1028390,
+     "predicted_fires": 239.40874016792264,
+     "observed_fires": 253
+    },
+    {
+     "band": "90-99 %",
+     "cell_days": 231388,
+     "predicted_fires": 267.0910077280523,
+     "observed_fires": 294
+    },
+    {
+     "band": "99-99.9 %",
+     "cell_days": 23139,
+     "predicted_fires": 135.88659277709874,
+     "observed_fires": 166
+    },
+    {
+     "band": "top 0.1 %",
+     "cell_days": 2571,
+     "predicted_fires": 111.19564856666207,
+     "observed_fires": 104
+    }
+   ],
+   "predicted_total": 815.072088326202,
+   "observed_total": 879
+  },
+  "siting": {
+   "decided_with_data_until": 2021,
+   "judged_on_years": [
+    2022,
+    2023,
+    2024
+   ],
+   "fire_cell_days_judged": 699,
+   "candidate_cells": 704,
+   "rows": [
+    {
+     "bases": 1,
+     "model risk map": {
+      "mean_km": 24.505305099517777,
+      "within_10_km": 0.12732474964234622
+     },
+     "where it burned before": {
+      "mean_km": 24.505305099517777,
+      "within_10_km": 0.12732474964234622
+     },
+     "largest towns": {
+      "mean_km": 43.51539793717075,
+      "within_10_km": 0.008583690987124463
+     },
+     "even coverage of the region": {
+      "mean_km": 25.356474798641038,
+      "within_10_km": 0.058655221745350504
+     }
+    },
+    {
+     "bases": 2,
+     "model risk map": {
+      "mean_km": 20.524398564501137,
+      "within_10_km": 0.15021459227467812
+     },
+     "where it burned before": {
+      "mean_km": 21.55366997997567,
+      "within_10_km": 0.15450643776824036
+     },
+     "largest towns": {
+      "mean_km": 23.823019615572388,
+      "within_10_km": 0.1688125894134478
+     },
+     "even coverage of the region": {
+      "mean_km": 19.914057085517033,
+      "within_10_km": 0.10014306151645208
+     }
+    },
+    {
+     "bases": 3,
+     "model risk map": {
+      "mean_km": 15.5921014354641,
+      "within_10_km": 0.351931330472103
+     },
+     "where it burned before": {
+      "mean_km": 15.948639650677684,
+      "within_10_km": 0.3490701001430615
+     },
+     "largest towns": {
+      "mean_km": 20.000000330179237,
+      "within_10_km": 0.1917024320457797
+     },
+     "even coverage of the region": {
+      "mean_km": 18.932745464675186,
+      "within_10_km": 0.11444921316165951
+     }
+    },
+    {
+     "bases": 4,
+     "model risk map": {
+      "mean_km": 14.63362325274681,
+      "within_10_km": 0.3676680972818312
+     },
+     "where it burned before": {
+      "mean_km": 14.404957510937994,
+      "within_10_km": 0.43490701001430615
+     },
+     "largest towns": {
+      "mean_km": 14.973262257193028,
+      "within_10_km": 0.3190271816881259
+     },
+     "even coverage of the region": {
+      "mean_km": 16.937291174665003,
+      "within_10_km": 0.15450643776824036
+     }
+    }
+   ]
+  },
+  "sensors": [
+   "modis",
+   "viirs"
+  ],
+  "fire_detections_used": 3580,
+  "fire_cell_days": 2183,
+  "per_year": {
+   "2017": {
+    "cell_days": 511920,
+    "fire_cell_days": 303
+   },
+   "2018": {
+    "cell_days": 511920,
+    "fire_cell_days": 191
+   },
+   "2019": {
+    "cell_days": 511920,
+    "fire_cell_days": 552
+   },
+   "2020": {
+    "cell_days": 517608,
+    "fire_cell_days": 96
+   },
+   "2021": {
+    "cell_days": 511920,
+    "fire_cell_days": 84
+   },
+   "2022": {
+    "cell_days": 511920,
+    "fire_cell_days": 71
+   },
+   "2023": {
+    "cell_days": 511920,
+    "fire_cell_days": 220
+   },
+   "2024": {
+    "cell_days": 517608,
+    "fire_cell_days": 408
+   }
+  },
+  "importance_gain_share": [
+   [
+    "fires_yesterday_nearby",
+    0.2383
+   ],
+   [
+    "fires_last_3_days_nearby",
+    0.1291
+   ],
+   [
+    "rh_min_3d",
+    0.063
+   ],
+   [
+    "fires_nearby_per_year_before",
+    0.0511
+   ],
+   [
+    "fuel_moisture_min",
+    0.0425
+   ],
+   [
+    "elevation",
+    0.0407
+   ],
+   [
+    "km_to_settlement",
+    0.0406
+   ],
+   [
+    "day_of_year",
+    0.0384
+   ],
+   [
+    "tmax_3d",
+    0.0306
+   ],
+   [
+    "gust_max",
+    0.0283
+   ],
+   [
+    "rain_30d",
+    0.027
+   ],
+   [
+    "rain_today",
+    0.0241
+   ],
+   [
+    "km_to_farmland",
+    0.0235
+   ],
+   [
+    "tree",
+    0.0233
+   ],
+   [
+    "grass",
+    0.0217
+   ],
+   [
+    "tmax",
+    0.0216
+   ],
+   [
+    "rain_7d",
+    0.0211
+   ],
+   [
+    "rh_min",
+    0.0198
+   ],
+   [
+    "wind_afternoon",
+    0.0195
+   ],
+   [
+    "slope",
+    0.0191
+   ],
+   [
+    "relief",
+    0.0165
+   ],
+   [
+    "crop",
+    0.014
+   ],
+   [
+    "fires_per_year_before",
+    0.0119
+   ],
+   [
+    "sunward",
+    0.0111
+   ],
+   [
+    "days_since_rain",
+    0.0091
+   ],
+   [
+    "rain_3d",
+    0.0074
+   ],
+   [
+    "built",
+    0.0034
+   ],
+   [
+    "shrub",
+    0.0024
+   ],
+   [
+    "water",
+    0.001
+   ]
+  ],
+  "shap_mean_abs_share": [
+   [
+    "fires_last_3_days_nearby",
+    0.126
+   ],
+   [
+    "fires_yesterday_nearby",
+    0.1115
+   ],
+   [
+    "fires_nearby_per_year_before",
+    0.0736
+   ],
+   [
+    "elevation",
+    0.0612
+   ],
+   [
+    "tmax_3d",
+    0.0533
+   ],
+   [
+    "day_of_year",
+    0.048
+   ],
+   [
+    "fuel_moisture_min",
+    0.0475
+   ],
+   [
+    "grass",
+    0.0474
+   ],
+   [
+    "rain_today",
+    0.0463
+   ],
+   [
+    "km_to_settlement",
+    0.0406
+   ],
+   [
+    "rh_min_3d",
+    0.0322
+   ],
+   [
+    "tmax",
+    0.0304
+   ],
+   [
+    "crop",
+    0.0268
+   ],
+   [
+    "rain_7d",
+    0.0248
+   ],
+   [
+    "rain_30d",
+    0.0246
+   ],
+   [
+    "gust_max",
+    0.0222
+   ],
+   [
+    "fires_per_year_before",
+    0.0207
+   ],
+   [
+    "rh_min",
+    0.0205
+   ],
+   [
+    "km_to_farmland",
+    0.0197
+   ],
+   [
+    "slope",
+    0.0191
+   ],
+   [
+    "wind_afternoon",
+    0.0188
+   ],
+   [
+    "tree",
+    0.0164
+   ],
+   [
+    "sunward",
+    0.0149
+   ],
+   [
+    "relief",
+    0.0147
+   ],
+   [
+    "built",
+    0.0119
+   ],
+   [
+    "shrub",
+    0.0115
+   ],
+   [
+    "days_since_rain",
+    0.0072
+   ],
+   [
+    "rain_3d",
+    0.0066
+   ],
+   [
+    "water",
+    0.0016
+   ]
+  ],
+  "spatial_block": {
+   "block_km": 12,
+   "groups": 4,
+   "pooled": {
+    "gradient boosting": {
+     "cell_days": 2570976,
+     "fire_cell_days": 879,
+     "base_rate": 0.00034189350659049326,
+     "roc_auc": 0.8428487699080274,
+     "average_precision": 0.025751577697107994,
+     "lift_over_chance": 75.32046441569958,
+     "fires_in_top_1pct": 0.27189988623435724,
+     "fires_in_top_5pct": 0.45733788395904434,
+     "fires_in_top_10pct": 0.5688282138794084
+    },
+    "boosting: without the last days' detections (new-fire risk)": {
+     "cell_days": 2570976,
+     "fire_cell_days": 879,
+     "base_rate": 0.00034189350659049326,
+     "roc_auc": 0.7905754514837253,
+     "average_precision": 0.0015301945725007032,
+     "lift_over_chance": 4.475646781831135,
+     "fires_in_top_1pct": 0.09215017064846416,
+     "fires_in_top_5pct": 0.28668941979522183,
+     "fires_in_top_10pct": 0.42775881683731515
+    }
+   }
+  },
+  "fault_injection": {
+   "planted": {
+    "missing temperature_2m": 461,
+    "missing relative_humidity_2m": 461,
+    "missing wind_speed_10m": 461,
+    "impossible humidity": 115,
+    "temperature spike": 115,
+    "text in wind speed": 46,
+    "duplicate rows": 230
+   },
+   "rows_planted_into": 23088,
+   "rows_after_cleaning": 23088,
+   "order_restored": true,
+   "values_left_missing": 0,
+   "rmse_of_repaired_table_vs_truth": {
+    "temperature_2m": 0.38544880635537365,
+    "relative_humidity_2m": 0.5229821116781044,
+    "wind_speed_10m": 0.05400034993035039
+   }
+  },
+  "grid": {
+   "rows": 79,
+   "cols": 72,
+   "cell_m": 1000.0
+  }
+ },
+ "link": {
+  "used": [
+   {
+    "fold": "held_out",
+    "site": "masinagudi",
+    "test_years": "2022-2024",
+    "detections": 6,
+    "start_cells": 5,
+    "station_built": [
+     33,
+     33
+    ],
+    "station_risk": [
+     41,
+     23
+    ],
+    "station_even": [
+     30,
+     30
+    ]
+   },
+   {
+    "fold": "held_out",
+    "site": "ooty",
+    "test_years": "2022-2024",
+    "detections": 2,
+    "start_cells": 2,
+    "station_built": [
+     27,
+     11
+    ],
+    "station_risk": [
+     23,
+     39
+    ],
+    "station_even": [
+     31,
+     32
+    ]
+   },
+   {
+    "fold": "held_out",
+    "site": "coonoor",
+    "test_years": "2022-2024",
+    "detections": 8,
+    "start_cells": 8,
+    "station_built": [
+     30,
+     31
+    ],
+    "station_risk": [
+     29,
+     41
+    ],
+    "station_even": [
+     34,
+     33
+    ]
+   },
+   {
+    "fold": "held_out",
+    "site": "mukurthi",
+    "test_years": "2022-2024",
+    "detections": 0,
+    "start_cells": 0,
+    "station_built": [
+     58,
+     32
+    ],
+    "station_risk": [
+     28,
+     31
+    ],
+    "station_even": [
+     31,
+     31
+    ]
+   },
+   {
+    "fold": "held_out_early",
+    "site": "masinagudi",
+    "test_years": "2017-2019",
+    "detections": 25,
+    "start_cells": 24,
+    "station_built": [
+     33,
+     33
+    ],
+    "station_risk": [
+     36,
+     30
+    ],
+    "station_even": [
+     30,
+     30
+    ]
+   },
+   {
+    "fold": "held_out_early",
+    "site": "ooty",
+    "test_years": "2017-2019",
+    "detections": 4,
+    "start_cells": 4,
+    "station_built": [
+     27,
+     11
+    ],
+    "station_risk": [
+     24,
+     43
+    ],
+    "station_even": [
+     31,
+     32
+    ]
+   },
+   {
+    "fold": "held_out_early",
+    "site": "coonoor",
+    "test_years": "2017-2019",
+    "detections": 11,
+    "start_cells": 11,
+    "station_built": [
+     30,
+     31
+    ],
+    "station_risk": [
+     36,
+     33
+    ],
+    "station_even": [
+     34,
+     33
+    ]
+   },
+   {
+    "fold": "held_out_early",
+    "site": "mukurthi",
+    "test_years": "2017-2019",
+    "detections": 95,
+    "start_cells": 30,
+    "station_built": [
+     58,
+     32
+    ],
+    "station_risk": [
+     37,
+     22
+    ],
+    "station_even": [
+     31,
+     31
+    ]
+   }
+  ],
+  "pooled": {
+   "means": {
+    "built": {
+     "ha": 8.056547619047619,
+     "km": 3.274265304440538,
+     "contained": 1.0,
+     "value_lost": 9.030119040759192
+    },
+    "risk": {
+     "ha": 6.333333333333333,
+     "km": 2.708751032531725,
+     "contained": 1.0,
+     "value_lost": 7.398333323099429
+    },
+    "even": {
+     "ha": 6.178571428571429,
+     "km": 2.4652477734565945,
+     "contained": 1.0,
+     "value_lost": 7.270714276071105
+    }
+   },
+   "vs_built": {
+    "n": 336,
+    "mean": 1.7232142857142858,
+    "lo": 1.193452380952381,
+    "hi": 2.2708333333333335,
+    "better": 115,
+    "worse": 32
+   },
+   "vs_even": {
+    "n": 336,
+    "mean": -0.15476190476190477,
+    "lo": -0.5238839285714286,
+    "hi": 0.1905505952380955,
+    "better": 59,
+    "worse": 63
+   }
+  },
+  "by_site": {
+   "coonoor": {
+    "fires": 19,
+    "means": {
+     "built": {
+      "ha": 5.473684210526316,
+      "km": 2.6669785860251043,
+      "contained": 1.0,
+      "value_lost": 9.228421030468063
+     },
+     "risk": {
+      "ha": 5.7105263157894735,
+      "km": 2.765437568120614,
+      "contained": 1.0,
+      "value_lost": 9.63894734061078
+     },
+     "even": {
+      "ha": 5.934210526315789,
+      "km": 2.9004831086641154,
+      "contained": 1.0,
+      "value_lost": 9.992105240100308
+     }
+    },
+    "vs_built": {
+     "n": 76,
+     "mean": -0.23684210526315788,
+     "lo": -0.6578947368421053,
+     "hi": 0.11842105263157894,
+     "better": 7,
+     "worse": 10
+    },
+    "vs_even": {
+     "n": 76,
+     "mean": 0.2236842105263158,
+     "lo": -0.1845394736842104,
+     "hi": 0.6447368421052632,
+     "better": 11,
+     "worse": 6
+    }
+   },
+   "masinagudi": {
+    "fires": 29,
+    "means": {
+     "built": {
+      "ha": 8.793103448275861,
+      "km": 2.588245641049923,
+      "contained": 1.0,
+      "value_lost": 8.890344825027318
+     },
+     "risk": {
+      "ha": 7.844827586206897,
+      "km": 2.494574408206311,
+      "contained": 1.0,
+      "value_lost": 7.962758618053691
+     },
+     "even": {
+      "ha": 9.137931034482758,
+      "km": 2.646424511466609,
+      "contained": 1.0,
+      "value_lost": 9.454482750003708
+     }
+    },
+    "vs_built": {
+     "n": 116,
+     "mean": 0.9482758620689655,
+     "lo": 0.41379310344827586,
+     "hi": 1.5258620689655173,
+     "better": 39,
+     "worse": 17
+    },
+    "vs_even": {
+     "n": 116,
+     "mean": 1.293103448275862,
+     "lo": 0.7931034482758621,
+     "hi": 1.853448275862069,
+     "better": 44,
+     "worse": 9
+    }
+   },
+   "ooty": {
+    "fires": 6,
+    "means": {
+     "built": {
+      "ha": 8.666666666666666,
+      "km": 3.0132124572425485,
+      "contained": 1.0,
+      "value_lost": 9.936666653181115
+     },
+     "risk": {
+      "ha": 8.333333333333334,
+      "km": 3.0949665416417766,
+      "contained": 1.0,
+      "value_lost": 10.233333290865025
+     },
+     "even": {
+      "ha": 6.75,
+      "km": 2.6886690726162006,
+      "contained": 1.0,
+      "value_lost": 7.659999979659915
+     }
+    },
+    "vs_built": {
+     "n": 24,
+     "mean": 0.3333333333333333,
+     "lo": -2.875,
+     "hi": 3.6666666666666665,
+     "better": 5,
+     "worse": 4
+    },
+    "vs_even": {
+     "n": 24,
+     "mean": -1.5833333333333333,
+     "lo": -3.9583333333333335,
+     "hi": 0.375,
+     "better": 4,
+     "worse": 5
+    }
+   },
+   "mukurthi": {
+    "fires": 30,
+    "means": {
+     "built": {
+      "ha": 8.858333333333333,
+      "km": 4.374243136820836,
+      "contained": 1.0,
+      "value_lost": 8.858333333333333
+     },
+     "risk": {
+      "ha": 4.866666666666666,
+      "km": 2.8026438616846496,
+      "contained": 1.0,
+      "value_lost": 4.866666666666666
+     },
+     "even": {
+      "ha": 3.3583333333333334,
+      "km": 1.9697769545835626,
+      "contained": 1.0,
+      "value_lost": 3.3583333333333334
+     }
+    },
+    "vs_built": {
+     "n": 120,
+     "mean": 3.9916666666666667,
+     "lo": 2.95,
+     "hi": 5.15,
+     "better": 64,
+     "worse": 1
+    },
+    "vs_even": {
+     "n": 120,
+     "mean": -1.5083333333333333,
+     "lo": -2.1,
+     "hi": -1.0083333333333333,
+     "better": 0,
+     "worse": 43
+    }
+   }
+  },
+  "by_condition": {
+   "dry_day": {
+    "means": {
+     "built": {
+      "ha": 4.916666666666667,
+      "km": 3.274265304440537,
+      "contained": 1.0,
+      "value_lost": 5.445238086616709
+     },
+     "risk": {
+      "ha": 3.886904761904762,
+      "km": 2.708751032531725,
+      "contained": 1.0,
+      "value_lost": 4.40976189600215
+     },
+     "even": {
+      "ha": 3.7976190476190474,
+      "km": 2.4652477734565945,
+      "contained": 1.0,
+      "value_lost": 4.349047609383152
+     }
+    },
+    "vs_built": {
+     "n": 168,
+     "mean": 1.0297619047619047,
+     "lo": 0.5357142857142857,
+     "hi": 1.5535714285714286,
+     "better": 40,
+     "worse": 9
+    },
+    "vs_even": {
+     "n": 168,
+     "mean": -0.08928571428571429,
+     "lo": -0.5059523809523809,
+     "hi": 0.2976190476190476,
+     "better": 17,
+     "worse": 22
+    }
+   },
+   "worst_days": {
+    "means": {
+     "built": {
+      "ha": 11.196428571428571,
+      "km": 3.274265304440537,
+      "contained": 1.0,
+      "value_lost": 12.614999994901675
+     },
+     "risk": {
+      "ha": 8.779761904761905,
+      "km": 2.708751032531725,
+      "contained": 1.0,
+      "value_lost": 10.386904750196706
+     },
+     "even": {
+      "ha": 8.55952380952381,
+      "km": 2.4652477734565945,
+      "contained": 1.0,
+      "value_lost": 10.19238094275906
+     }
+    },
+    "vs_built": {
+     "n": 168,
+     "mean": 2.4166666666666665,
+     "lo": 1.4700892857142858,
+     "hi": 3.3988095238095237,
+     "better": 75,
+     "worse": 23
+    },
+    "vs_even": {
+     "n": 168,
+     "mean": -0.22023809523809523,
+     "lo": -0.8275297619047618,
+     "hi": 0.3453869047619053,
+     "better": 42,
+     "worse": 41
+    }
+   }
+  }
+ },
+ "copilot": {
+  "situations": 40,
+  "rows": [
+   {
+    "name": "Fixed template",
+    "n": 40,
+    "answered": 40,
+    "passed": 40,
+    "words": 90.9,
+    "numbers": 12.1,
+    "seconds": null
+   },
+   {
+    "name": "gemma-4-31b-it, English",
+    "n": 40,
+    "answered": 40,
+    "passed": 40,
+    "words": 115.1,
+    "numbers": 20.475,
+    "seconds": 3.9224999999999994
+   },
+   {
+    "name": "gemma-4-31b-it, Tamil",
+    "n": 40,
+    "answered": 39,
+    "passed": 39,
+    "words": 99.64102564102564,
+    "numbers": 22.384615384615383,
+    "seconds": 4.725641025641026
+   },
+   {
+    "name": "deepseek-v4.1-flash-1017, English",
+    "n": 40,
+    "answered": 1,
+    "passed": 1,
+    "words": 126.0,
+    "numbers": 18.0,
+    "seconds": 4.3
+   }
+  ],
+  "credits": 0.04580958499999999,
+  "written": "19 Dec 2026, 22:21",
+  "source": "outputs/copilot_eval.csv",
+  "seconds_total": 411.2
+ },
+ "quality": {
+  "datasets": [
+   {
+    "name": "weather: masinagudi",
+    "rows_in": 23088,
+    "rows_out": 23088,
+    "problems": 0
+   },
+   {
+    "name": "weather: ooty",
+    "rows_in": 23088,
+    "rows_out": 23088,
+    "problems": 0
+   },
+   {
+    "name": "weather: coonoor",
+    "rows_in": 23088,
+    "rows_out": 23088,
+    "problems": 0
+   },
+   {
+    "name": "weather: mukurthi",
+    "rows_in": 23088,
+    "rows_out": 23088,
+    "problems": 0
+   },
+   {
+    "name": "fire detections: modis",
+    "rows_in": 634,
+    "rows_out": 601,
+    "problems": 33
+   },
+   {
+    "name": "fire detections: viirs",
+    "rows_in": 3358,
+    "rows_out": 2979,
+    "problems": 379
+   },
+   {
+    "name": "layer: elevation",
+    "rows_in": 5688,
+    "rows_out": 5688,
+    "problems": 0
+   },
+   {
+    "name": "layer: relief",
+    "rows_in": 5688,
+    "rows_out": 5688,
+    "problems": 0
+   },
+   {
+    "name": "layer: slope",
+    "rows_in": 5688,
+    "rows_out": 5688,
+    "problems": 0
+   },
+   {
+    "name": "layer: sunward",
+    "rows_in": 5688,
+    "rows_out": 5688,
+    "problems": 0
+   },
+   {
+    "name": "layer: land-cover shares",
+    "rows_in": 5688,
+    "rows_out": 5688,
+    "problems": 0
+   }
+  ],
+  "planted_findings": [
+   {
+    "check": "not a number",
+    "column": "wind_speed_10m",
+    "failed": 46,
+    "action": "set to missing"
+   },
+   {
+    "check": "duplicate row",
+    "column": "time",
+    "failed": 230,
+    "action": "kept the first"
+   },
+   {
+    "check": "outside -10 to 50",
+    "column": "temperature_2m",
+    "failed": 53,
+    "action": "set to missing"
+   },
+   {
+    "check": "outside 0 to 100",
+    "column": "relative_humidity_2m",
+    "failed": 115,
+    "action": "set to missing"
+   },
+   {
+    "check": "isolated jump over 12.0",
+    "column": "temperature_2m",
+    "failed": 57,
+    "action": "set to missing"
+   },
+   {
+    "check": "missing value",
+    "column": "temperature_2m",
+    "failed": 566,
+    "action": "interpolated up to 6 steps (0 left missing)"
+   },
+   {
+    "check": "missing value",
+    "column": "relative_humidity_2m",
+    "failed": 575,
+    "action": "interpolated up to 6 steps (0 left missing)"
+   },
+   {
+    "check": "missing value",
+    "column": "wind_speed_10m",
+    "failed": 506,
+    "action": "interpolated up to 6 steps (0 left missing)"
+   }
+  ]
+ }
+}
