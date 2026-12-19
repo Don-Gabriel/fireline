@@ -1323,10 +1323,21 @@ id `d4da6704-08ec-48a9-837e-6979a57fbdd1`, 1,200 rows, ready in 13 seconds.
 | Search | up to 3 iterations, target win rate 0.7 (the platform's defaults) |
 | Price | 150 credits listed, voucher applied, order total 0 credits. Balance 973.822 before and after launch |
 | Status at 23:26 | `running`, 0 iterations completed |
+| **Finished 00:21, 20 Dec** | `succeeded` after 56 minutes. 3 of 3 iterations. **Best win rate 0.199 against the target of 0.7.** |
+| Best recipe found | LoRA rank 16, alpha 32, dropout 0.05, 3 epochs, learning rate 1e-4, warm-up 0.06 |
+| Adapter | available to download; not downloaded, not run by us |
 
 Check it with `python scripts/finetune_briefing_model.py status` (the run id is in
 `outputs/finetune_state.json`; `adopt` re-reads it from the account). The platform says it will send an
-email when the run is ready. NOT KNOWN: how long it takes, and what win rate it reaches.
+email when the run is ready.
+
+**Result (FACT, read from the platform at 00:30 on 20 Dec).** The run took 56 minutes and did not reach
+its target: best win rate 0.199 where the platform aims for 0.7. Read plainly, the tuned 2B model did not
+beat the bar on held-out rows, so it has no place in the product and the template plus the hosted model
+stay as they are. NOT KNOWN: why. Candidates, none tested: 1,200 rows is a small set; a 2B model may be
+too small for 100 to 150 word briefings with exact figures; the judge may prefer longer answers than ours.
+What we can still claim for the sponsor track: hosted inference inside the product, a measured number
+guardrail, and a complete teacher-filter-student run with its result reported as it came out.
 
 ### Not done, and honest limits
 
@@ -1340,7 +1351,7 @@ email when the run is ready. NOT KNOWN: how long it takes, and what win rate it 
 
 ## 15h. The presentation deck (19 Dec, 23:08)
 
-Built as 15 slides, 16:9. Source in `docs/deck/` (one HTML file per slide, `deck.css`, `deck.json`); the
+Built as 15 slides, 16:9 (16 since section 15i added the real-fires slide). Source in `docs/deck/` (one HTML file per slide, `deck.css`, `deck.json`); the
 pictures in it are screenshots of the running interface.
 
 | # | Slide | What it has to carry |
@@ -1367,10 +1378,108 @@ plan's tables or the running interface. Two loose wordings were corrected on the
 "unseen" incident states).
 
 Not done: no rehearsal, no timing of the talk, team name and ID not filled in. The slide on the briefing
-model says the fine-tune "is now training" (true from 23:25); it needs the win rate, or the same plain
-statement, when the talk is given. The slides were checked in a local render, not inside the hosted viewer.
+model said the fine-tune "is now training" (true from 23:25); since 00:31 on 20 Dec it carries the result
+(win rate 0.20, target 0.70, not in use). The slides were checked in a local render, not inside the hosted viewer.
 An offline copy for the venue is `outputs/deck/Fireline_deck_offline.pdf` (pictures of the slides, 2.2 MB,
 not committed).
+
+## 15i. The fire model against real fires (20 Dec, 00:28)
+
+The largest gap named in every earlier section was that nothing had been compared with a real fire. The
+organisers' data is not here yet, so this uses what is: the satellite fire record we already hold.
+
+### Method (built: `fireline/growth.py`, `scripts/validate_growth.py`, `tests/test_growth.py`)
+
+1. **What real fires did.** VIIRS passes about every 12 hours with 375 m pixels. Where a fire seen on one
+   pass is seen again on the next (6 to 30 hours later, within 3 km), the distance of the later detections
+   from the earlier ones says how far it moved.
+2. **Taking out fires that only started nearby.** The rate of unrelated detections is measured on passes
+   5 to 9 days later, ring by ring, separately for each year, and subtracted.
+3. **The same fires in the simulator.** Each is started from its first-pass detections, run for the same
+   hours under the recorded weather (nearest of the four weather points), free-burning, with embers as in
+   the scorecards. Its active cells are grouped into 375 m pixels and measured the same way.
+4. **Fit and test.** The base spread rate is multiplied by 0.25 to 4. The multiplier is chosen on
+   2017 to 2020 and judged on 2021 to 2024. Misfit = mean absolute log ratio of simulated to observed
+   distance at the 50th, 75th and 90th percentiles.
+
+### What the record holds (FACT, `outputs/growth_validation.json`)
+
+- 3,358 VIIRS detections; 2,979 after dropping low confidence, in 713 overpasses.
+- **408 fires seen twice**; 393 have an unbroken weather record. Median 12.6 hours between passes.
+- The re-sightings are real: within 250 m of the earlier fire, next-pass detections are 27 times as dense
+  as the chance rate; at 2 to 3 km still 3.3 times.
+
+### Result, simulator as built (FACT)
+
+Distance within which half, and nine in ten, of the later detections lie. Satellite / simulator, metres.
+
+| Year | Fires | Half within | Nine in ten within | Simulator ÷ satellite (half) |
+|---|---|---|---|---|
+| 2017 | 60 | 983 / 492 | 2,329 / 927 | 0.50 |
+| 2018 | 42 | 414 / 545 | 1,131 / 1,072 | 1.32 |
+| 2019 | 113 | 1,435 / 581 | 2,696 / 973 | 0.40 |
+| 2020 | 13 | 494 / 258 | 1,909 / 698 | 0.52 |
+| 2021 | 3 | 698 / 175 | 1,721 / 812 | 0.25 |
+| 2022 | 6 | 1,466 / 477 | 2,792 / 980 | 0.33 |
+| 2023 | 30 | 650 / 659 | 1,673 / 1,474 | 1.01 |
+| 2024 | 126 | 311 / 558 | 785 / 1,290 | 1.79 |
+| All | 393 | 896 / 550 | 2,489 / 1,024 | 0.61 |
+
+Reading it:
+
+- **The scale is right.** In every year with 30 or more fires the simulated distance is between 0.4 and
+  1.8 times the observed one. A model wrong by a factor of ten would show here, and it does not.
+- **The detail is not.** The simulated half-distance stays between 490 and 660 m in those years. The real
+  one runs from 311 m (2024) to 1,435 m (2019). Recorded wind and humidity do not explain the difference.
+  INFERENCE, not tested: fuel state after a dry monsoon, how hard the fires were fought, or many separate
+  ignitions on the same days in the busy years (which our chance allowance would under-count).
+- **A single correction does not hold.** Fitted on 2017 to 2020 the best multiplier is 2.0 (400 of 400
+  bootstrap resamples; unchanged with a 180-minute "still hot" time and with embers off). On 2021 to 2024
+  that makes things worse: misfit 0.28 as built, 0.91 fitted, simulated distances 2.1 to 2.8 times the
+  observed ones. So the base rate stays at 1.0 m/min and the uncertainty is carried as a range instead.
+- The simulated fire is also wider than the real one looks: 7 active pixels at the second pass against 2
+  seen (medians). Real fires here are patchy or fought; ours burn as one free front.
+
+### Does the planner's result survive that range (FACT)
+
+The five real-terrain conditions again, same 80 fires each, with every spread rate halved and doubled
+(`outputs/scorecard_real_spread05.csv`, `outputs/scorecard_real_spread2.csv`, 1,200 runs each;
+`scripts/scorecard.py --spread`). Hectares burned, nearest flame / minimum cut.
+
+| Condition | Half the rate | As built | Double the rate | Saved at double (95 % CI) | Contained at double |
+|---|---|---|---|---|---|
+| Dry afternoon | 1.1 / 1.1 | 5.4 / 3.8 | 102 / 52 | 49 (17 to 89) | 94 % / 98 % |
+| Worst days | 1.6 / 1.6 | 17.3 / 10.7 | 225 / 167 | 58 (25 to 96) | 88 % / 94 % |
+| Second fire | 2.2 / 2.1 | 8.1 / 5.2 | 151 / 73 | 78 (40 to 126) | 91 % / 94 % |
+| Wind turn | 1.6 / 1.6 | 19.2 / 11.8 | 292 / 242 | 50 (11 to 89) | 80 % / 84 % |
+| Crew lost | 1.6 / 1.6 | 17.3 / 11.4 | 244 / 245 | -2 (-43 to 47) | 81 % / 79 % |
+
+- At half the rate the fires are small enough that both responses stop them at the same size. Minimum cut
+  travels about half as far (2.8 against 5.3 km on worst days) and that is its only advantage.
+- At double the rate minimum cut burns less in four conditions, with intervals clear of zero, using about
+  half the actions (58 against 105 on worst days). With a crew withdrawn the two cannot be told apart.
+- At double the rate not every fire is contained in 16 hours by either response.
+- So the headline (38 % less burned) is a statement about the rate as built. Across the range the record
+  supports, the honest claim is: equal when fires are slow, better in four of five conditions when they
+  are fast, and no different in the fifth.
+
+### Limits of this check
+
+- Real fires may have been fought; the simulated ones are not. That biases the real distances short.
+- In busy years unrelated fires on the same day may be counted as spread. That biases them long.
+- Terrain away from the four cached sites is interpolated from 1 km layers. Measured cost on the four
+  sites, 48 fires: burned area 0.96 times that on the detailed terrain at the median (quartiles 0.76 to
+  1.11; Mukurthi 0.69).
+- Each fire counts in proportion to its detections, so a few large fires weigh heavily (2019 above all).
+- A 375 m pixel cannot resolve movement much below 400 m, which is where most fires sit.
+- This is a check of scale. It is not a calibration, and the fuel, ember and crew parameters are still
+  assumptions.
+
+### Where it shows
+
+Evidence page of the interface (section "Does the fire move the way real fires here did"),
+`data/results/evidence.json` (`growth`), and the deck: a new slide 8 ("Checked against 393 real fires"), with
+slides 7, 14, 15 and 16 corrected to match. The deck now has 16 slides. 67 tests pass.
 
 ## 15a. Status at the first draft (about 17:15)
 

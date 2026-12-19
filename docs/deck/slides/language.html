@@ -23,8 +23,8 @@
 </div>
 <div class="side-card" style="width:600px">
 <p class="t">Teaching a small model</p>
-<p class="b">Gemma wrote 1,200 briefings and all 1,200 passed the check. Qwen3.5 2B, a 2-billion-parameter model, is now training on them with Adaption AutoScientist.</p>
+<p class="b">Gemma wrote 1,200 briefings; all 1,200 passed the check. Adaption AutoScientist tuned Qwen3.5 2B on them: win rate 0.20, target 0.70. It is not in use.</p>
 </div>
 </div>
-<aside>Fine-tune run started 23:25 on 19 Dec; put its win rate on this slide when it finishes, or say plainly that it is still training. The 40 states come from 14 fires that are in none of the scorecards. This is how we used the Adaption credits: hosted inference inside the product, a measured guardrail, and a teacher and student fine-tune where our number check is the filter between them. The model makes no decisions. Remove it and the platform still works, which matters for the offline rule.</aside>
+<aside>The fine-tune ran from 23:25 to 00:21: three rounds, best win rate 0.199 against the platform target of 0.70, so the small model did not earn a place in the product and we say so. Its adapter can be downloaded; we have not run it ourselves. The 40 states come from 14 fires that are in none of the scorecards. This is how we used the Adaption credits: hosted inference inside the product, a measured guardrail, and a teacher and student fine-tune where our number check is the filter between them. The model makes no decisions. Remove it and the platform still works, which matters for the offline rule.</aside>
 </section>

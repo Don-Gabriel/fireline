@@ -131,6 +131,22 @@ def main() -> None:
     sur = surprises(OUT / "scorecard_real_v4.csv", rng)
     if sur:
         ev["surprises"] = sur
+    # The growth check against satellite records, and the scorecard repeated at the fast end of what it supports.
+    # Kept out of "scorecards": it is a sensitivity run, not a fifth set of results.
+    fast = scorecard(OUT / "scorecard_real_spread2.csv", rng, "Real terrain, every spread rate doubled",
+                     "The same fires as the first table, with fire travelling twice as fast.")
+    slow = scorecard(OUT / "scorecard_real_spread05.csv", rng, "Real terrain, every spread rate halved",
+                     "The same fires as the first table, with fire travelling half as fast.")
+    gv = OUT / "growth_validation.json"
+    if gv.exists():
+        g = json.loads(gv.read_text(encoding="utf-8"))
+        ev["growth"] = {k: v for k, v in g.items() if k != "rings_by_year"}
+        if fast:
+            ev["growth"]["doubled"] = fast
+        if slow:
+            ev["growth"]["halved"] = slow
+    else:
+        ev["missing"].append("outputs/growth_validation.json (python scripts/validate_growth.py)")
     ev["fleet"] = fleet(rng)
     timing = OUT / "scorecard_timing.csv"
     if timing.exists():

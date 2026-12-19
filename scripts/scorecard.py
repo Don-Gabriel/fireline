@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 from concurrent.futures import ProcessPoolExecutor
+from dataclasses import replace
 import sys
 import time
 from pathlib import Path
@@ -39,10 +40,12 @@ def strategies(ablations: bool):
 
 def run_one(job) -> dict:
     """One strategy on one scenario. Top-level so that it can run in a worker process."""
-    condition, site, kind, seed, k, crews, helis, ablations, ignition, station = job
+    condition, site, kind, seed, k, crews, helis, ablations, ignition, station, spread = job
     pol = strategies(ablations)[k]
     sc = (make_real_scenario(site, seed, kind, n_crews=crews, n_helis=helis, ignition=ignition, station=station) if site
           else make_scenario(seed, kind, n_crews=crews, n_helis=helis))
+    if spread != 1.0:                       # the same fires with every spread rate multiplied (a sensitivity run)
+        sc = replace(sc, fuel=replace(sc.fuel, r_ref=sc.fuel.r_ref * spread))
     env = FirelineEnv(sc)
     t0 = time.perf_counter()
     m = env.run(pol)
@@ -71,6 +74,8 @@ def main() -> None:
     ap.add_argument("--crews", type=int, default=4)
     ap.add_argument("--helis", type=int, default=1)
     ap.add_argument("--ablations", action="store_true")
+    ap.add_argument("--spread", type=float, default=1.0,
+                    help="multiply the base spread rate, for example 2.0 (see scripts/validate_growth.py for why)")
     ap.add_argument("--out", default="outputs/scorecard.csv")
     ap.add_argument("--jobs", type=int, default=1,
                     help="worker processes; timings (plan_ms, run_s) are only trustworthy with 1")
@@ -81,7 +86,8 @@ def main() -> None:
     # With --sites the scenarios use real terrain and recorded weather; otherwise generated terrain.
     cases = ([(f"{site}/{c}", site, c) for site in args.sites for c in args.conditions] if args.sites
              else [(c, None, c) for c in args.conditions])
-    jobs = [(condition, site, kind, seed, k, args.crews, args.helis, args.ablations, args.ignition, args.station)
+    jobs = [(condition, site, kind, seed, k, args.crews, args.helis, args.ablations, args.ignition, args.station,
+             args.spread)
             for condition, site, kind in cases for seed in range(args.seeds)
             for k in range(len(strategies(args.ablations)))]
     t_start = time.perf_counter()

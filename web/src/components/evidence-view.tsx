@@ -12,6 +12,7 @@ type CardRow = {
   actions: Record<string, number>;
   travel_km: Record<string, number>;
   containment_min: Record<string, number>;
+  contained_pct: Record<string, number>;
   ha_saved_per_action: Record<string, number>;
   mincut_vs_nearest: Paired;
 };
@@ -117,6 +118,10 @@ export function EvidenceView() {
   const q = ev.quality;
   const fi = ev.risk?.fault_injection;
   const link = ev.link;
+  const growth = ev.growth;
+  type GrowthYear = { fires: number; observed_m: Record<string, number | null>; simulated_m: Record<string, number | null>; simulated_over_observed: Record<string, number | null> };
+  const growthYears: [string, GrowthYear][] = growth ? Object.entries(growth.by_year_as_built as Record<string, GrowthYear>) : [];
+  const metres = (v: number | null) => (v == null ? "n/a" : v.toLocaleString("en", { maximumFractionDigits: 0 }));
 
   return (
     <div className="flex flex-col gap-12">
@@ -161,6 +166,81 @@ export function EvidenceView() {
           </div>
         </section>
       ))}
+
+      {growth && (
+        <section>
+          <h3 className="t-label text-base">Does the fire move the way real fires here did</h3>
+          <p className="mb-2 max-w-[78ch] text-sm text-ink-soft">
+            {growth.fires_seen_twice} fires were seen by the VIIRS satellite on two passes in a row, about {growth.hours_between_passes.median.toFixed(0)} hours apart.
+            How far the later detections lie from the earlier ones says how far the fire moved. Fires that only started nearby are estimated from passes five to nine days later and taken out.
+            The {growth.with_weather} with a complete weather record were then run in the simulator from the first pass, under the recorded weather, and measured the same way.
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-ink">
+                  <Th left>Year</Th><Th>Fires seen twice</Th><Th>Half the later detections within, m: satellite / simulator</Th>
+                  <Th>Nine in ten within, m: satellite / simulator</Th><Th>Simulator ÷ satellite, at the half-way mark</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {growthYears.map(([year, r]) => (
+                  <tr key={year} className="border-b border-rule">
+                    <Td left>{year}</Td><Td>{r.fires}</Td>
+                    <Td>{metres(r.observed_m.q50)} / {metres(r.simulated_m.q50)}</Td>
+                    <Td>{metres(r.observed_m.q90)} / {metres(r.simulated_m.q90)}</Td>
+                    <Td strong>{r.simulated_over_observed.q50 == null ? "n/a" : r.simulated_over_observed.q50.toFixed(2)}</Td>
+                  </tr>
+                ))}
+                <tr className="border-b border-ink">
+                  <Td left>All years</Td><Td>{growth.all.as_built.fires}</Td>
+                  <Td>{metres(growth.all.as_built.observed_m.q50)} / {metres(growth.all.as_built.simulated_m.q50)}</Td>
+                  <Td>{metres(growth.all.as_built.observed_m.q90)} / {metres(growth.all.as_built.simulated_m.q90)}</Td>
+                  <Td strong>{growth.all.as_built.simulated_over_observed.q50.toFixed(2)}</Td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 max-w-[78ch] text-[13px] text-ink-soft">
+            The scale is right and the detail is not. The simulated distance hardly changes from year to year; the real one does, and the simulator does not explain why.
+            A rate fitted to {growth.fit_years[0]} to {growth.fit_years[1]} ({growth.best_multiplier} times the rate used here) made {growth.test_years[0]} to {growth.test_years[1]} worse
+            (misfit {growth.test.as_built.misfit.toFixed(2)} as built, {growth.test.fitted.misfit.toFixed(2)} fitted), so the rate was left alone and the first table was run again at half and at double the rate.
+            The real fires may have been fought, a satellite pixel is 375 m across, and terrain away from the four sites is interpolated from 1 km layers
+            (on the four sites that changes the burned area by a factor of {growth.terrain_check.ratio_median.toFixed(2)} at the median).
+          </p>
+          {growth.doubled && real && (
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full min-w-[720px] border-collapse text-sm">
+                <thead>
+                  <tr className="border-b border-ink">
+                    <Th left>Condition</Th>
+                    {growth.halved && <Th>Half the rate, ha: nearest / min cut</Th>}
+                    <Th>As built, ha: nearest / min cut</Th><Th>Double the rate, ha: nearest / min cut</Th>
+                    <Th>Saved at double the rate, 95 % interval</Th><Th>Contained at double the rate: nearest / min cut</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {real.rows.map((r) => {
+                    const fast = (growth.doubled.rows as CardRow[]).find((x) => x.condition === r.condition);
+                    const slow = growth.halved ? (growth.halved.rows as CardRow[]).find((x) => x.condition === r.condition) : undefined;
+                    if (!fast) return null;
+                    return (
+                      <tr key={r.condition} className="border-b border-rule">
+                        <Td left>{r.condition_text}</Td>
+                        {growth.halved && <Td>{slow ? `${slow.ha[NF].toFixed(1)} / ${slow.ha[MC].toFixed(1)}` : ""}</Td>}
+                        <Td>{r.ha[NF].toFixed(1)} / {r.ha[MC].toFixed(1)}</Td>
+                        <Td strong>{fast.ha[NF].toFixed(0)} / {fast.ha[MC].toFixed(0)}</Td>
+                        <Td>{fast.mincut_vs_nearest.mean.toFixed(0)} ({fast.mincut_vs_nearest.lo.toFixed(0)} to {fast.mincut_vs_nearest.hi.toFixed(0)})</Td>
+                        <Td>{fast.contained_pct[NF].toFixed(0)} % / {fast.contained_pct[MC].toFixed(0)} %</Td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
 
       <div className="grid gap-x-12 gap-y-10 lg:grid-cols-2">
         {ev.surprises?.rows?.length > 0 && (
@@ -321,7 +401,9 @@ export function EvidenceView() {
       <section>
         <h3 className="t-label text-base">What this does not show</h3>
         <ul className="mt-2 flex max-w-[78ch] list-disc flex-col gap-1.5 pl-5 text-sm">
-          <li>Nothing is calibrated against real fire behaviour. Spread rates, ember rules and what a crew can do in ten minutes are assumptions.</li>
+          {growth
+            ? <li>The spread rate is not fitted to real fires. Against satellite records it is the right scale, but it does not explain why fires travelled farther in some years than in others. Ember rules and what a crew can do in ten minutes are assumptions.</li>
+            : <li>Nothing is calibrated against real fire behaviour. Spread rates, ember rules and what a crew can do in ten minutes are assumptions.</li>}
           <li>The baseline is a simple one. A stronger baseline would narrow the gap.</li>
           <li>The planner assumes the current wind persists. It re-plans when the wind changes; it does not foresee the change.</li>
           <li>The intervals treat fires as independent. On real terrain they share four sites, so the true uncertainty is wider.</li>

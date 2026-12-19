@@ -54,8 +54,11 @@ def load_terrain(site: str) -> dict:
 
 def real_landscape(site: str) -> Landscape:
     t = load_terrain(site)
-    elevation, cover = t["elevation"], t["cover"]
-    grid = GridSpec()
+    return landscape_from_layers(t["elevation"], t["cover"], GridSpec(), f"real:{site}")
+
+
+def landscape_from_layers(elevation: np.ndarray, cover: np.ndarray, grid: GridSpec, source: str) -> Landscape:
+    """A landscape from an elevation grid and the land-cover fractions per cell (classes in COVER_CLASSES order)."""
     frac = dict(zip(COVER_CLASSES, cover))
     density = sum(frac[c] * DENSITY[c] for c in COVER_CLASSES)
     moisture = sum(frac[c] * MOISTURE[c] for c in COVER_CLASSES)
@@ -71,7 +74,7 @@ def real_landscape(site: str) -> Landscape:
     burnable = ~water & (density >= 0.12)
     value = 1.0 + (SETTLEMENT_VALUE - 1.0) * frac[50]
     return Landscape(elevation=elevation, density=np.clip(density, 0.0, 1.0), moisture=moisture, burnable=burnable,
-                     value=value, passable=~water, grid=grid, source=f"real:{site}",
+                     value=value, passable=~water, grid=grid, source=source,
                      shelter=np.clip(frac[10], 0.0, 1.0))      # tree-cover share: wind is weaker under canopy
 
 
