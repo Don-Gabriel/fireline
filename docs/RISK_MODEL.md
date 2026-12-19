@@ -1,6 +1,6 @@
 # Fire-risk model: what it is and how it was validated
 
-Written by `scripts/build_risk_model.py` from the numbers of its last run (19 Dec 2026, 20:33). Every figure is in `outputs/risk_metrics.json`.
+Written by `scripts/build_risk_model.py` from the numbers of its last run (19 Dec 2026, 20:58). Every figure is in `outputs/risk_metrics.json`.
 
 ## What it predicts
 

@@ -10,6 +10,7 @@ from functools import lru_cache
 import numpy as np
 from scipy.ndimage import uniform_filter
 
+from . import risklink
 from .config import Spotting
 from .env import CREW, HELI, Scenario
 from .landscape import Weather, synthetic_landscape
@@ -85,19 +86,48 @@ def _site(site: str):
     return land, df, reference, dry, worst, base
 
 
+STATIONS = ("built", "risk", "even")
+IGNITIONS = ("uniform", "risk")
+
+
+@lru_cache(maxsize=None)
+def site_stations(site: str, risk_map: str = "all_years") -> dict:
+    """Where the units could wait on a site.
+
+    built  the most built-up block (the original rule)
+    risk   the cell with the least risk-weighted distance to fuel, from the fire-risk model
+    even   the same rule with the risk taken out: least distance to fuel. It separates what the risk map
+           adds from what merely being central adds.
+    """
+    land, base = _site(site)[0], _site(site)[5]
+    return {"built": base, "risk": risklink.risk_station(land, risklink.site_risk(site, risk_map)),
+            "even": risklink.risk_station(land, np.ones(land.density.shape))}
+
+
 def make_real_scenario(site: str, seed: int, condition: str = "dry_day", n_crews: int = 4, n_helis: int = 1,
-                       steps: int = 96, dispatch_delay: int = 6, spotting: bool = True) -> Scenario:
+                       steps: int = 96, dispatch_delay: int = 6, spotting: bool = True, ignition: str = "uniform",
+                       station: str = "built", risk_map: str = "all_years", ignition_cell=None) -> Scenario:
     """A fire on real terrain under a recorded stretch of dry-season weather.
 
     dry_day     starts on an afternoon drier than typical for the site
     worst_days  starts on one of the 5 % most dangerous afternoons on record (wind x dryness)
     two_fires   dry_day plus a second ignition four hours in
+
+    ignition       'uniform': anywhere with fuel. 'risk': in proportion to the fire-risk model's map.
+    ignition_cell  start the fire at this cell instead (for example a recorded detection).
+    station        where the units wait: see site_stations.
+    risk_map       which map of data/model/risk_map.npz to use for 'risk' choices.
+
+    With the defaults the scenario is exactly what it was before the risk model existed. With any other
+    choice the fire is kept at least 800 m from all three possible stations, so that the same seed gives
+    the same fire whichever station is chosen and stations can be compared like for like.
     """
     land, df, reference, dry, worst, base = _site(site)
     rng = np.random.default_rng(20_000 + seed)
     start = int(rng.choice(worst if condition == "worst_days" else dry))
     weather = weather_window(df, start, steps, reference)
     edge = 5
+    linked = ignition != "uniform" or station != "built" or ignition_cell is not None
 
     def random_cell():
         for _ in range(10_000):
@@ -107,10 +137,25 @@ def make_real_scenario(site: str, seed: int, condition: str = "dry_day", n_crews
                 return (r, c)
         raise RuntimeError(f"no ignition cell found on {site}")
 
-    ignition = random_cell()
-    events = [(steps // 4, "ignite", random_cell())] if condition == "two_fires" else []
+    if linked:
+        stations = site_stations(site, risk_map)
+        base = stations[station]
+        allowed = risklink.can_start_here(land, tuple(stations.values()))
+        weight = risklink.site_risk(site, risk_map) if ignition == "risk" else None
+        if ignition_cell is not None:
+            first = risklink.nearest_allowed(ignition_cell, allowed)
+            if first is None:
+                raise ValueError(f"{ignition_cell} on {site} is not near any cell where a fire may start")
+        else:
+            first = risklink.draw_ignition(rng, allowed, weight)
+        events = [(steps // 4, "ignite", risklink.draw_ignition(rng, allowed, weight))] if condition == "two_fires" else []
+        tag = f"-{'at%d_%d' % first if ignition_cell is not None else ignition}-{station}"
+    else:
+        first = random_cell()
+        events = [(steps // 4, "ignite", random_cell())] if condition == "two_fires" else []
+        tag = ""
     units = [(CREW, base)] * n_crews + [(HELI, base)] * n_helis
     when = df["time"].iloc[start]
-    return Scenario(name=f"{site}-{condition}-{seed}-{when:%Y%m%d%H}", land=land, weather=weather,
-                    ignitions=[ignition], units=units, steps=steps, dispatch_delay=dispatch_delay, events=events,
+    return Scenario(name=f"{site}-{condition}-{seed}-{when:%Y%m%d%H}{tag}", land=land, weather=weather,
+                    ignitions=[first], units=units, steps=steps, dispatch_delay=dispatch_delay, events=events,
                     spotting=Spotting() if spotting else None, seed=seed)

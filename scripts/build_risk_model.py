@@ -35,6 +35,7 @@ LGBM = dict(n_estimators=300, learning_rate=0.05, num_leaves=15, min_child_sampl
             subsample_freq=1, colsample_bytree=0.8, reg_lambda=1.0, verbose=-1, n_jobs=8, random_state=0)
 FIRST_TEST_YEAR = 2020           # each test year is predicted by a model trained on all earlier years
 SITING_TRAIN_UNTIL = 2021        # bases are chosen with data up to here and judged on the fires after it
+EARLY_FOLD_FROM = 2020           # second fold for the simulator link: trained from here on, tested on fires before
 ALL = "everything known that morning"
 NEW = "boosting: without the last days' detections (new-fire risk)"
 
@@ -232,6 +233,41 @@ def main() -> None:
             entry[name] = {"mean_km": float(d.mean()), "within_10_km": float((d <= 10).mean()), "cells": bases}
         siting["rows"].append(entry)
     results["siting"] = siting
+
+    # ---- 4c. risk maps for the simulator (fireline/risklink.py reads this file) ----------------
+    # held_out: new-fire risk from a model that saw nothing after SITING_TRAIN_UNTIL, so that scenarios
+    #           built from later recorded fires test it fairly.
+    # all_years: the same model trained on every year, for use by the platform.
+    call = np.concatenate([data[y][3] for y in years])
+    Xn, yn, kept_n = sample_training(Xall, yall, rng)
+    newfire = lgb.LGBMClassifier(**LGBM).fit(Xn[:, new_cols], yn)
+    pn = undo_sampling(newfire.predict_proba(Xall[:, new_cols])[:, 1], kept_n)
+    risk_all = np.bincount(call, weights=pn, minlength=n_cells) / np.maximum(np.bincount(call, minlength=n_cells), 1)
+    # held_out_early: a second fair fold, the other way round. Trained on EARLY_FOLD_FROM onwards using weather
+    #           and terrain only (the fire-history inputs would carry the earlier fires into it), to be tested
+    #           on the recorded fires of the years before.
+    late_years = [y for y in years if y >= EARLY_FOLD_FROM]
+    Xl = np.concatenate([data[y][0] for y in late_years]); yl = np.concatenate([data[y][1] for y in late_years])
+    cl = np.concatenate([data[y][3] for y in late_years])
+    Xs, ys, kept_l = sample_training(Xl, yl, rng)
+    late_model = lgb.LGBMClassifier(**LGBM).fit(Xs[:, w_idx + s_idx], ys)
+    pl = undo_sampling(late_model.predict_proba(Xl[:, w_idx + s_idx])[:, 1], kept_l)
+    risk_early = np.bincount(cl, weights=pl, minlength=n_cells) / np.maximum(np.bincount(cl, minlength=n_cells), 1)
+    shape = (L["meta"]["rows"], L["meta"]["cols"])
+    np.savez_compressed(ROOT / "data" / "model" / "risk_map.npz",
+                        held_out=risk_map.reshape(shape).astype(np.float32),
+                        held_out_early=risk_early.reshape(shape).astype(np.float32),
+                        all_years=risk_all.reshape(shape).astype(np.float32),
+                        meta=json.dumps({"origin_xy": L["meta"]["origin_xy"], "cell_m": L["meta"]["cell_m"],
+                                         "rows": shape[0], "cols": shape[1], "held_out_until": SITING_TRAIN_UNTIL,
+                                         "held_out_early_from": EARLY_FOLD_FROM,
+                                         "folds": {"held_out": {"trained_on": [years[0], SITING_TRAIN_UNTIL],
+                                                                "test_fires": [SITING_TRAIN_UNTIL + 1, years[-1]]},
+                                                   "held_out_early": {"trained_on": [EARLY_FOLD_FROM, years[-1]],
+                                                                      "test_fires": [years[0], EARLY_FOLD_FROM - 1],
+                                                                      "inputs": "weather and terrain only"}},
+                                         "unit": "mean predicted chance of a detected fire per cell per dry-season day",
+                                         "sensors": sensors}))
 
     gain = final.booster_.feature_importance(importance_type="gain")
     importance = sorted(zip(FEATURES, (gain / gain.sum()).round(4).tolist()), key=lambda kv: -kv[1])

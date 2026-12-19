@@ -21,7 +21,8 @@ from fireline.env import FirelineEnv                      # noqa: E402
 from fireline.mincut import MinCutContainment             # noqa: E402
 from fireline.policies import NearestFlame, NoIntervention  # noqa: E402
 from fireline.realdata import SITES                       # noqa: E402
-from fireline.scenarios import CONDITIONS, REAL_CONDITIONS, make_real_scenario, make_scenario  # noqa: E402
+from fireline.scenarios import (CONDITIONS, IGNITIONS, REAL_CONDITIONS, STATIONS, make_real_scenario,  # noqa: E402
+                                make_scenario)
 
 
 def strategies(ablations: bool):
@@ -38,9 +39,9 @@ def strategies(ablations: bool):
 
 def run_one(job) -> dict:
     """One strategy on one scenario. Top-level so that it can run in a worker process."""
-    condition, site, kind, seed, k, crews, helis, ablations = job
+    condition, site, kind, seed, k, crews, helis, ablations, ignition, station = job
     pol = strategies(ablations)[k]
-    sc = (make_real_scenario(site, seed, kind, n_crews=crews, n_helis=helis) if site
+    sc = (make_real_scenario(site, seed, kind, n_crews=crews, n_helis=helis, ignition=ignition, station=station) if site
           else make_scenario(seed, kind, n_crews=crews, n_helis=helis))
     env = FirelineEnv(sc)
     t0 = time.perf_counter()
@@ -63,6 +64,10 @@ def main() -> None:
     ap.add_argument("--conditions", nargs="+", default=None, choices=CONDITIONS + REAL_CONDITIONS)
     ap.add_argument("--sites", nargs="+", default=None, choices=list(SITES),
                     help="run on real Nilgiris terrain and recorded weather (data/real/)")
+    ap.add_argument("--ignition", default="uniform", choices=IGNITIONS,
+                    help="with --sites: where fires start. risk = in proportion to the fire-risk model's map")
+    ap.add_argument("--station", default="built", choices=STATIONS,
+                    help="with --sites: where the units wait (see fireline.scenarios.site_stations)")
     ap.add_argument("--crews", type=int, default=4)
     ap.add_argument("--helis", type=int, default=1)
     ap.add_argument("--ablations", action="store_true")
@@ -76,7 +81,7 @@ def main() -> None:
     # With --sites the scenarios use real terrain and recorded weather; otherwise generated terrain.
     cases = ([(f"{site}/{c}", site, c) for site in args.sites for c in args.conditions] if args.sites
              else [(c, None, c) for c in args.conditions])
-    jobs = [(condition, site, kind, seed, k, args.crews, args.helis, args.ablations)
+    jobs = [(condition, site, kind, seed, k, args.crews, args.helis, args.ablations, args.ignition, args.station)
             for condition, site, kind in cases for seed in range(args.seeds)
             for k in range(len(strategies(args.ablations)))]
     t_start = time.perf_counter()

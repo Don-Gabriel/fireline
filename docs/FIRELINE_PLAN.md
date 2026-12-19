@@ -985,13 +985,72 @@ added after the first run. Model settings were not tuned. This is stated in RISK
 
 **Not done**
 
-- The risk model and the simulator are not yet connected. The intended link: scenario
-  ignition points drawn in proportion to predicted risk, and stations placed by `choose_bases`.
+- ~~The risk model and the simulator are not yet connected.~~ Done, see section 15d.
 - No spatial-block validation; the test is split by year only.
 - No calibration fix (a yearly level correction would need a season-severity input).
 - No SHAP explanations; only the model's gain shares.
 - The organisers' dataset will need its own rule sets (`WEATHER_RULES` and `FIRE_RULES` are
   the templates) once its columns are known at hour 12.
+
+## 15d. Risk model linked to the simulator (19 Dec, 21:20)
+
+The risk model (1 km cells, whole region) and the simulator (100 m cells, 6.4 km sites) now
+share data through `fireline/risklink.py`. Generated report with every number:
+[RISK_LINK.md](RISK_LINK.md), rewritten by `scripts/risk_link_experiment.py`.
+
+**What crosses over**
+
+| Link | How to use it | Default |
+|---|---|---|
+| Fires start where the model says they are likely | `make_real_scenario(..., ignition="risk")`, `scorecard.py --ignition risk` | off: `uniform` |
+| Fires start where satellites really saw one | `make_real_scenario(..., ignition_cell=(r, c))` with `risklink.recorded_fires(site, y0, y1)` | off |
+| Units wait where the risk-weighted distance to fuel is least | `make_real_scenario(..., station="risk")`, `scorecard.py --station risk` | off: `built` |
+
+With the defaults every scenario is identical to before, so all earlier scorecards still stand
+(there is a test for this). `data/model/risk_map.npz` holds three maps: `all_years` for use, and
+two held-out maps for fair tests (`held_out`: trained to 2021, tested on fires of 2022 to 2024;
+`held_out_early`: trained from 2020 on weather and terrain only, tested on fires of 2017 to 2019).
+
+**Finding 1: the planner's advantage does not depend on where fires start.** Real terrain, 4
+sites x 20 scenarios per condition, 4 crews and 1 helicopter (`outputs/scorecard_real_riskign.csv`
+against `outputs/scorecard_real_v3.csv`). Area burned in ha; min-cut against nearest flame with a
+95 % interval:
+
+| Condition | Uniform ignitions: none / nearest flame / min-cut | min-cut better by | Risk-drawn ignitions: none / nearest flame / min-cut | min-cut better by |
+|---|---|---|---|---|
+| dry_day | 117.1 / 11.2 / 6.2 | 5.0 (2.3 to 8.1) | 112.4 / 12.9 / 6.8 | 6.1 (2.0 to 12.0) |
+| worst_days | 224.0 / 41.8 / 19.3 | 22.5 (17.2 to 28.3) | 217.3 / 38.0 / 18.5 | 19.4 (14.2 to 25.3) |
+| two_fires | 161.1 / 15.3 / 7.7 | 7.5 (3.4 to 13.0) | 155.4 / 17.7 / 8.9 | 8.7 (2.9 to 18.0) |
+
+**Finding 2: where the units wait matters, but the risk map is not what makes the difference.**
+84 recorded fires the maps never saw, each under four recorded weather windows, same planner,
+three stations (336 like-for-like cases, 1,008 runs):
+
+| Station | Mean area burned | Mean distance to the fire |
+|---|---|---|
+| built (most built-up block; the rule used so far) | 14.6 ha | 3.3 km |
+| risk (least risk-weighted distance to fuel) | 12.3 ha | 2.7 km |
+| even (least distance to fuel, no risk) | 11.8 ha | 2.5 km |
+
+- Risk-sited against built: 2.3 ha less burned (1.3 to 3.2).
+- Risk-sited against even: 0.6 ha MORE burned (0.0 to 1.1). The plain central station is at
+  least as good. The gain over the built station comes from being central, mostly at Mukurthi,
+  where the old rule left the units on the southern edge.
+- By site it goes both ways: at Masinagudi the risk station is the best of the three, at
+  Coonoor the built station is.
+- Our reading (not tested): inside a 6.4 km site the 1 km map has only about 40 values, which is
+  too coarse to place one station within the site. The model is a regional tool; its regional
+  siting test (section 15c) is where it shows a modest edge.
+
+**What we do with this**
+
+- We do not claim that the risk model improves the response inside a site. The honest claim is:
+  station siting is worth about a fifth of the burned area in these runs, and a simple central
+  rule captures it.
+- The default station stays `built` so that the earlier scorecards remain comparable. Moving to
+  `even` would lower every strategy's numbers; it is a scenario choice, not planner skill.
+- The intervals above treat cases as independent, which they are not (few fire clusters, each
+  reused under several weather windows). Read them as optimistic.
 
 ## 15a. Status at the first draft (about 17:15)
 
