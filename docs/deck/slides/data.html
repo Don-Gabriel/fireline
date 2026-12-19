@@ -1,0 +1,24 @@
+<section id="data" data-transition="fade">
+<h2>Real ground, real weather, real fires, all checked before use</h2>
+<hr class="rule">
+<div class="split">
+<div class="wide">
+<table>
+<tr><th style="width:30%">Source</th><th>What it gives</th><th class="r" style="width:17%">Rows or cells</th><th class="r" style="width:14%">Problems</th></tr>
+<tr><td>Copernicus DEM</td><td>Elevation, slope, which way a slope faces</td><td class="r">5,688</td><td class="r">0</td></tr>
+<tr><td>ESA WorldCover 2021</td><td>Share of tree, grass, crop, built-up, water</td><td class="r">5,688</td><td class="r">0</td></tr>
+<tr><td>ERA5 hourly weather</td><td>Jan to Apr, 2017 to 2024, four sites</td><td class="r">4 × 23,088</td><td class="r">0</td></tr>
+<tr><td>NASA FIRMS, MODIS</td><td>Satellite fire detections</td><td class="r">634</td><td class="r">33</td></tr>
+<tr><td>NASA FIRMS, VIIRS</td><td>Satellite fire detections</td><td class="r">3,358</td><td class="r">379</td></tr>
+</table>
+<p class="cap-under">Every table and map layer is checked for types, ranges, duplicates, gaps and spikes. 3,580 fire detections remain after cleaning. The organisers’ dataset goes through the same checks when it arrives.</p>
+</div>
+<div class="side-card">
+<p class="t">Does the cleaner work? We planted faults to find out.</p>
+<p class="k">1,889</p>
+<p class="b">known faults put into a clean weather table of 23,088 rows.</p>
+<p class="b">After cleaning: 23,088 rows, 0 values missing, temperature within 0.39 °C of the original.</p>
+</div>
+</div>
+<aside>The public sources turned out clean, so a clean report proves nothing. The fault-injection test is the proof: we damage a table in known ways and measure what the pipeline recovers.</aside>
+</section>

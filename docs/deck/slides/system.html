@@ -1,0 +1,20 @@
+<section id="system" data-transition="fade">
+<h2>Five parts, and a loop that re-plans as the fire moves</h2>
+<hr class="rule">
+<div class="flow">
+<div class="step"><p class="n">Data</p><p class="d">Elevation, land cover, eight dry seasons of hourly weather, satellite fire records. Every table is checked before use.</p></div>
+<div class="arr"><x-shape kind="arrow-right" style="width:36px;height:20px;background:#16223A"></x-shape></div>
+<div class="step"><p class="n">Risk model</p><p class="d">The chance of a fire in each 1 km square on a given day.</p></div>
+<div class="arr"><x-shape kind="arrow-right" style="width:36px;height:20px;background:#16223A"></x-shape></div>
+<div class="step"><p class="n">Fire simulator</p><p class="d">The minute fire reaches each 100 m cell, from wind, slope, fuel and moisture.</p></div>
+<div class="arr"><x-shape kind="arrow-right" style="width:36px;height:20px;background:#16223A"></x-shape></div>
+<div class="step"><p class="n">Planner</p><p class="d">The cheapest line that cuts the fire off, among cells a unit can reach first.</p></div>
+<div class="arr"><x-shape kind="arrow-right" style="width:36px;height:20px;background:#16223A"></x-shape></div>
+<div class="step"><p class="n">Duty desk</p><p class="d">Who does what, where and when, with a written briefing.</p></div>
+</div>
+<div class="loop">
+<div class="half"><p class="t">It plans again</p><p class="b">every 30 minutes, and at once when the wind turns, a second fire starts or a unit is lost.</p></div>
+<div class="half"><p class="t">It runs on one laptop</p><p class="b">with no connection and no graphics card. Only the optional hosted language model goes online.</p></div>
+</div>
+<aside>Left to right is one pass. The loop is what matters: the plan is recomputed from the current fire every thirty minutes and on every surprise. Without re-planning the planner fails; we show that number later.</aside>
+</section>

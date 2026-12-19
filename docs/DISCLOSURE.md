@@ -12,7 +12,8 @@ All code in `fireline/`, `scripts/` and `tests/` was written during the event.
 ## AI development tools
 
 - **Claude Code (Anthropic).** Used for research, design, writing the code, the tests and the
-  documentation, working with the team. Commits made with it carry a co-author line.
+  documentation, working with the team. Commits made with it carry a co-author line. The
+  presentation slides (`docs/deck/`) were also written with it, from the measured results.
 
 ## Libraries in use
 
@@ -29,6 +30,11 @@ Hosted language models, through Adaption's inference API (optional, online only)
 for the rewritten and Tamil briefings in the interface, and `gemma-4-31b-it` and
 `deepseek-v4.1-flash-1017` in `scripts/copilot_eval.py`. Only incident states produced by our own
 simulator are sent. The `adaption` Python package is the client.
+
+Fine-tuning, on Adaption's AutoScientist: `Qwen/Qwen3.5-2B` (Alibaba, open weights) is the base model for
+the small briefing model. Its training set (`data/briefings_teacher.csv`) is incident states from our own
+simulator, with briefings written by the hosted `gemma-4-31b-it` and kept only where every number passes
+our check. The account's free AutoScientist voucher covers the training run.
 
 Installed for later stages and not used yet: XGBoost, the SHAP package (the SHAP values in the risk
 report come from LightGBM's own TreeSHAP), OR-Tools, PyTorch. They will move to the list above when code depends on them.

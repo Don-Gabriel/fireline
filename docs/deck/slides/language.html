@@ -1,0 +1,30 @@
+<section id="language" data-transition="fade">
+<h2>A language model writes the briefing, and cannot invent a number</h2>
+<hr class="rule">
+<div class="flow">
+<div class="step"><p class="n">Incident state</p><p class="d">Every figure in it comes from the simulator.</p></div>
+<div class="arr"><x-shape kind="arrow-right" style="width:36px;height:20px;background:#16223A"></x-shape></div>
+<div class="step"><p class="n">Hosted model</p><p class="d">Gemma 31B on Adaption writes it, in English or Tamil.</p></div>
+<div class="arr"><x-shape kind="arrow-right" style="width:36px;height:20px;background:#16223A"></x-shape></div>
+<div class="step gate"><p class="n">Number check</p><p class="d">A number that is not in the state drops the whole answer.</p></div>
+<div class="arr"><x-shape kind="arrow-right" style="width:36px;height:20px;background:#16223A"></x-shape></div>
+<div class="step"><p class="n">Briefing</p><p class="d">A dropped answer, or no connection, leaves the template text.</p></div>
+</div>
+<div class="under">
+<div class="wide">
+<table class="tight">
+<tr><th style="width:46%">Writer, 40 incident states</th><th class="r">Answered</th><th class="r">Passed the check</th></tr>
+<tr><td>Fixed template</td><td class="r">40 of 40</td><td class="r">40</td></tr>
+<tr><td>Gemma 31B, English</td><td class="r">40 of 40</td><td class="r win">40</td></tr>
+<tr><td>Gemma 31B, Tamil</td><td class="r">39 of 40</td><td class="r win">39</td></tr>
+<tr><td>DeepSeek flash, English</td><td class="r">1 of 40</td><td class="r">1</td></tr>
+</table>
+<p class="cap-under">The check proves each number exists in the state, not that it sits beside the right thing. The Tamil has not yet been read by a Tamil speaker.</p>
+</div>
+<div class="side-card" style="width:600px">
+<p class="t">Teaching a small model</p>
+<p class="b">Gemma wrote 1,200 briefings and all 1,200 passed the check. Qwen3.5 2B, a 2-billion-parameter model, is now training on them with Adaption AutoScientist.</p>
+</div>
+</div>
+<aside>Fine-tune run started 23:25 on 19 Dec; put its win rate on this slide when it finishes, or say plainly that it is still training. The 40 states come from 14 fires that are in none of the scorecards. This is how we used the Adaption credits: hosted inference inside the product, a measured guardrail, and a teacher and student fine-tune where our number check is the filter between them. The model makes no decisions. Remove it and the platform still works, which matters for the offline rule.</aside>
+</section>

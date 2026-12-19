@@ -1,0 +1,9 @@
+<section id="idea" class="dark" data-transition="fade">
+<p class="say">Do not chase the flames. Cut the fire off where a crew can still get there first.</p>
+<div class="versus">
+<div class="side"><p class="name">Nearest flame, the baseline</p><p class="what">Every unit goes to the closest burning edge. It works on the fire where the fire already is.</p></div>
+<div class="side ours"><p class="name">Minimum cut, ours</p><p class="what">Find the cheapest set of cells that separates the fire from everything it could still reach, using only cells a unit can reach before the fire does.</p></div>
+</div>
+<p class="what" style="margin:44px 0 0; max-width:1500px">That is a minimum-cut problem on a graph, with a race condition on every cell. It has an exact answer, and we get it in about <span class="hot">8 milliseconds</span>.</p>
+<aside>This is the one idea. A fire line only helps if it closes, and it only closes if every cell in it is reached before the fire. So we forecast the minute fire reaches each cell, the minute a unit could reach it, keep the cells the unit wins, and solve for the cheapest closed line among them. Max-flow min-cut gives the optimum, not a heuristic.</aside>
+</section>

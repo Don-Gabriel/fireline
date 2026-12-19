@@ -1254,6 +1254,124 @@ chosen to show a plan with a line in it; it is one case, not a result.
 - The Tamil briefing has not been read by a Tamil speaker on the team. NOT VERIFIED.
 - No Lighthouse measurement and no screen-reader test.
 - Slides and rehearsal are not started.
+## 15g. The fine-tune: a small briefing model taught by a checked teacher (19 Dec, 22:45 to 23:26)
+
+The team lead asked for the fine-tune to be started. This section records what was decided and why, and
+the state of the run when it was launched.
+
+### Why not train on the first dataset
+
+- The 2,513 pairs uploaded at 18:32 are still being processed by Adaptive Data (1,000 rows after four hours),
+  and AutoScientist refuses a dataset that has not finished (`TRAINING_NOT_ELIGIBLE`).
+- Their completions come from our own template. A model trained on them learns to reproduce a template we
+  already have as code. That is not worth a training run.
+
+### What is trained instead (DESIGN, built)
+
+Teacher and student, with our number check as the filter between them:
+
+1. **States** from our simulator: the incident states in `data/briefings.csv` (shuffled with a fixed seed).
+2. **Teacher**: Adaption's hosted `gemma-4-31b-it` writes a briefing for each state under the rules in
+   `fireline/copilot.py` (use only the facts given, keep every number as given, 60 to 130 words).
+3. **Filter**: a briefing is kept only if every number in it appears in the state
+   (`fireline.briefing.unsupported_numbers`). Nothing else reaches the training set.
+4. **Student**: `Qwen/Qwen3.5-2B`, the smallest model the account can train, fine-tuned with LoRA by
+   AutoScientist on the kept pairs. Two billion parameters is small enough to try on the laptop in 4-bit
+   form, which a 31-billion-parameter teacher never could be.
+
+Scripts: `scripts/make_teacher_dataset.py` (paced to the service's limit of 25 requests a minute, resumable),
+`scripts/finetune_briefing_model.py` (upload, recipe, start, status, cancel), `tests/test_finetune_set.py`.
+
+What this is for: the hosted teacher needs a connection; the event's rule is that the core must work
+without one. The template already covers that rule. The student is an attempt to have natural wording
+offline as well. It stays behind the same number check, so a wrong figure still cannot reach the page.
+
+### Facts found on the way
+
+- The platform's CSV reader refuses fields that contain line breaks (this is why the upload called
+  `briefings_upload` failed at 18:03). JSON Lines works.
+- A training-ready ("raw") upload skips Adaptive Data and is ready in under a minute.
+- Price, read from the app's order page for a 1,200-row dataset: AutoScientist training is listed at
+  150 credits (one NVIDIA H100 for training, one for evaluation). The account carries an activated voucher,
+  "a full month of free AutoScientist", and the order total shown is **0 credits**. Balance 973.9 credits.
+- The app's own recipe for models under 10 billion parameters proposes Qwen3 4B Base, 4 epochs, LoRA rank 64.
+  The API's recipe for Qwen3.5-2B is 1 epoch, LoRA rank 16. AutoScientist searches from its starting recipe.
+- A dataset uploaded only to read that price (`wildfire_briefs_price_probe`, 1,200 template rows) is still
+  on the account, with two failed uploads. They hold simulator output only.
+
+### Status
+
+**Teacher set (FACT, `outputs/teacher_run.txt`).** Run from 22:29 to 23:21, 3,149 s at about 23 requests a
+minute. 1,200 states asked, 1,200 briefings kept, 0 rejected by the number check, 0 left unanswered.
+Cost 0.126 credits. Briefings are 97 to 146 words, median 116. File: `data/briefings_teacher.csv`.
+A caution on reading "0 rejected": it says the teacher copied every number faithfully on these states. It
+does not say the filter is idle; `tests/test_finetune_set.py` plants a wrong number and checks the row is
+dropped.
+
+**Upload (FACT).** 23:22, JSON Lines, training-ready. Dataset `wildfire_briefs_teacher_checked`,
+id `d4da6704-08ec-48a9-837e-6979a57fbdd1`, 1,200 rows, ready in 13 seconds.
+
+**Run (FACT, read from the app and the API).** Launched from the app at 23:25 on 19 Dec.
+
+| Setting | Value |
+|---|---|
+| Run id | `ef7401b8-7819-47fe-a631-9cede208b699` |
+| Method | Instruction tuning, "Tiny AutoScientist" (models under 10 billion parameters) |
+| Model | `Qwen/Qwen3.5-2B` (the app first proposed Qwen3.5 4B; changed by hand) |
+| Starting recipe | LoRA rank 16, alpha 32, 1 epoch, learning rate 5e-5, cosine schedule, warm-up 0.03, 5 evaluations |
+| Added data | 0 same-domain rows and 0 other-domain rows (the app proposed 9,400 of each; set to zero so the model sees only our checked rows) |
+| Search | up to 3 iterations, target win rate 0.7 (the platform's defaults) |
+| Price | 150 credits listed, voucher applied, order total 0 credits. Balance 973.822 before and after launch |
+| Status at 23:26 | `running`, 0 iterations completed |
+
+Check it with `python scripts/finetune_briefing_model.py status` (the run id is in
+`outputs/finetune_state.json`; `adopt` re-reads it from the account). The platform says it will send an
+email when the run is ready. NOT KNOWN: how long it takes, and what win rate it reaches.
+
+### Not done, and honest limits
+
+- The student has not been run offline. That needs the base model (several GB) downloaded on the venue
+  network and the adapter from the finished run. NOT TESTED.
+- The platform's win rate compares the tuned model with its own base on held-out rows. It is the platform's
+  measure, not ours. Ours is the number check on states the student never saw, and it can only be run once
+  the student can be called.
+- If the run fails or finishes too late, nothing else depends on it: the template and the hosted teacher
+  both work today.
+
+## 15h. The presentation deck (19 Dec, 23:08)
+
+Built as 15 slides, 16:9. Source in `docs/deck/` (one HTML file per slide, `deck.css`, `deck.json`); the
+pictures in it are screenshots of the running interface.
+
+| # | Slide | What it has to carry |
+|---|---|---|
+| 1 | Cover | The planned response at Masinagudi as the picture. Team name and ID are placeholders. |
+| 2 | Problem | 157 ha if left alone, 5 units, a decision every 10 minutes; the baseline we must beat. |
+| 3 | Idea | Do not chase the flames: cut the fire off where a crew can still arrive first. |
+| 4 | System | Data, risk model, simulator, planner, duty desk, and the re-planning loop. |
+| 5 | Data | The five sources, rows and problems found, and the planted-fault test (1,889). |
+| 6 | Risk model | 53 % of fires in the top 5 % of square-days against 40 % for the last-seen rule; where it loses. |
+| 7 | Physics | Spread, fuel and wind, embers; what is assumed; 60 tests. |
+| 8 | Result | One worst-day fire in three maps; 10.7 against 17.3 ha, 179 against 242 minutes. |
+| 9 | Conditions | The five real-terrain conditions with intervals; surprise costs; no re-planning collapses. |
+| 10 | Efficiency | Fewer actions and less travel; 7.5 ms per re-plan, 0.26 s per fire, about 3 s per answer. |
+| 11 | Duty desk | The order a duty officer gets, with the who-does-what table. One example, said as such. |
+| 12 | Briefing model | Hosted model behind the number check; 40 / 39 / 1 passed; teacher and student. |
+| 13 | Criteria | One row for each of the eight judged criteria. |
+| 14 | Limits | What is not shown, and what comes next. |
+| 15 | Close | Invite a judge to pick the fire; idea, evidence, caveat; repository address. |
+
+Checks made (FACT): every slide rendered at 1920 x 1080 with the deck's own fonts; content stays inside the
+margins on all 15; every figure on slides 8 to 13 was read back against `data/results/evidence.json`, the
+plan's tables or the running interface. Two loose wordings were corrected on the way ("2,400 paired runs",
+"unseen" incident states).
+
+Not done: no rehearsal, no timing of the talk, team name and ID not filled in. The slide on the briefing
+model says the fine-tune "is now training" (true from 23:25); it needs the win rate, or the same plain
+statement, when the talk is given. The slides were checked in a local render, not inside the hosted viewer.
+An offline copy for the venue is `outputs/deck/Fireline_deck_offline.pdf` (pictures of the slides, 2.2 MB,
+not committed).
+
 ## 15a. Status at the first draft (about 17:15)
 
 | Item | State |
