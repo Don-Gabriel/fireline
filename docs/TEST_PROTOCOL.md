@@ -52,7 +52,7 @@ in the dataset" and why.
 | Allocation and coordination | Area saved per action; idle unit-minutes; units sent to the same cell | frozen planner against the baselines |
 | Burned area and containment time | Hectares burned; minutes to containment; share contained | every scenario they give, paired |
 | Resource consumption and travel | Actions; kilometres travelled | same runs |
-| Adaptability | The same scenarios with a wind turn, a lost unit and a second fire, if their data does not already contain changes | same runs |
+| Adaptability | Every scenario they give is run four ways: as given; with the wind turned 90 degrees after two hours; with one ground unit withdrawn after two hours; and with the fire reported an hour late (units sent after 120 minutes instead of 60). These four were fixed in code before the data arrived. A second fire is used where their data contains one | same runs |
 | Function | Time from raw files to finished report; time per plan | timed on this laptop |
 
 Every comparison between strategies is paired: same fire, same weather, same units, same random
@@ -76,13 +76,26 @@ numbers. Differences are reported with 95 % intervals from resampling the scenar
 
 1. Copy the files into `data/organisers/` unchanged. Record the SHA-256 of each.
 2. Confirm `python scripts/freeze_models.py` prints "matches the freeze". Record the commit.
-3. Run the data-quality checks. Keep the report.
-4. Write `data/organisers/mapping.yaml`: which of their fields is which of ours, and unit conversions.
-   Names and units only.
-5. Run `python scripts/evaluate_on_organisers.py`. It writes `docs/ORGANISERS_TEST.md` and the raw
-   results.
+3. Run `python scripts/evaluate_on_organisers.py --propose`. It lists every file and writes a first
+   `data/organisers/mapping.yaml` guessed from file and column names.
+4. Read that mapping line by line against the dataset's own description and correct it: which of
+   their fields is which of ours, units, and which way up a grid is. Names and units only. A layer
+   whose values land mostly outside the possible range is refused, so a wrong unit stops the run
+   instead of producing numbers.
+5. Run `python scripts/evaluate_on_organisers.py`. It checks the freeze, cleans the data and lists
+   every fault it found, runs the scenarios, and writes `docs/ORGANISERS_TEST.md` and the raw results.
 6. Run it a second time. The two reports must be identical.
 7. Commit the report as it came out.
+
+This path was rehearsed before the data arrived, on a stand-in dataset we made ourselves with faults
+planted in it (five file formats, two wind units in one column, two date formats, gaps, repeats,
+impossible values). The result is in [REHEARSAL.md](REHEARSAL.md). The stand-in is made by
+`scripts/make_mock_organisers_data.py`; it is not the organisers' data and no number from it is a
+result.
+
+What a dataset may not say, and what we then assume, was also fixed beforehand: units are sent 60
+minutes after a fire starts; a cell with vegetation density above 0.05 can burn; a unit's actions per
+step and the fire intensity it can attack are those of our own crew and helicopter; embers are on.
 
 ## What is allowed after the data is opened, and what is not
 

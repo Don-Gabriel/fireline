@@ -1561,6 +1561,38 @@ honest to run on a foreign dataset.
 **Frozen.** `FROZEN.json` rewritten at 02:05 with the six new model files; committed and tagged
 `frozen-before-organisers-data-2`. The first tag stays.
 
+## 15l. The test on the organisers' data, rehearsed on a fake (20 Dec, 02:30)
+
+**Why.** When the real dataset arrives there will be one chance to run it cleanly. The path from raw
+files to a report had never been run.
+
+**What was built.**
+
+- `fireline/ingest.py`: lists every file with its hash, shape and probable content; proposes a mapping
+  from file and column names; loads GeoTIFF, CSV, JSON, NumPy, Excel and Parquet into the simulator's
+  terms. The mapping holds names, units and orientation only. A layer mostly outside its possible
+  range is refused, so a wrong unit stops the run.
+- `scripts/make_mock_organisers_data.py`: a stand-in dataset with planted faults, and the truth kept
+  beside it.
+- `scripts/evaluate_on_organisers.py`: one command. Freeze check, file list, data-quality report,
+  every scenario under three responses and four conditions, the frozen risk model against the
+  dataset's own fire history, and a report. 7 new tests; 84 pass.
+
+**What the rehearsal showed (FACT, `docs/REHEARSAL.md`; the stand-in is ours, so these are not results).**
+
+- 159 planted problems found and listed. Repaired layers against the truth: elevation off by 0.76 m
+  (root mean square), vegetation density by 0.0017, fuel moisture by 0.0001. Wind speed after
+  untangling two units, a spike and a gap: 0.29 m/s off.
+- Two runs wrote byte-identical reports. About 20 seconds for 24 scenarios under three responses.
+- On the stand-in's fires both responses put the fire out at 2 to 4 ha, so there was nothing to
+  separate them on area; the planner travelled less (4.0 against 9.5 km). With the fire reported an
+  hour late the planner was better in 2 scenarios and worse in 2. This matches what we wrote in the
+  protocol beforehand: no gain on small fires.
+- The risk model scored at chance, as it must: the stand-in's fire history was placed at random.
+
+**Added to the protocol before the data:** the four conditions every scenario is run under, and what
+we assume where a dataset is silent (units sent after 60 minutes, and the rest).
+
 ## 15a. Status at the first draft (about 17:15)
 
 | Item | State |

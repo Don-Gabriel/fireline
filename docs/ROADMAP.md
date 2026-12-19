@@ -226,10 +226,13 @@ prove ours was not tuned on it.
   run on it, and we may not train on theirs. So `fireline/portable.py` holds six small models trained
   on our data from those seven inputs, chosen by which inputs a dataset has. Frozen and tagged
   `frozen-before-organisers-data-2`. Scores in [RISK_PORTABLE.md](RISK_PORTABLE.md).
-- **A2. Rehearse on a fake.** `scripts/make_mock_organisers_data.py` builds a stand-in dataset in
-  several formats (CSV, JSON, GeoTIFF, NumPy) with planted faults: missing values, duplicates, mixed
-  units, shifted timestamps, a transposed grid. `scripts/evaluate_on_organisers.py` must take it from
-  raw files to a finished report with one command. We time it.
+- **A2. Rehearse on a fake (done 20 Dec, 02:30).** `scripts/make_mock_organisers_data.py` builds a
+  stand-in dataset in five formats (GeoTIFF, CSV, JSON, NumPy, Excel) with planted faults: missing and
+  impossible values, repeats, two wind units in one column, two date formats, a missing hour, a unit
+  and an ignition off the map. `fireline/ingest.py` reads it; `scripts/evaluate_on_organisers.py`
+  takes it from raw files to a finished report with one command, in about 20 seconds, and writes the
+  same report when run twice. Result: [REHEARSAL.md](REHEARSAL.md). Not rehearsed: a grid stored the
+  wrong way up. The loader can flip one, but only the dataset's description can say that it must.
 - **A3. The real run (when it arrives; this interrupts whatever else is going on).**
   1. Copy the files to `data/organisers/` unchanged and record their hashes.
   2. Run the data-quality pipeline. The report lists every fault found and every repair, with counts.
