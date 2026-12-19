@@ -1,67 +1,116 @@
 # FIRELINE
 
-Wildfire simulation and containment intelligence. Built during Ooty Hacks 2026
-("The Summit Expedition"), Mission 01: The Fireline, 19–20 December 2026.
+Wildfire simulation and containment planning for the Nilgiris, on real terrain and recorded weather.
+Built during Ooty Hacks 2026 ("The Summit Expedition"), Mission 01: The Fireline, 19–20 December 2026.
 
-**Status: work in progress.** The simulator, the firefighting units, two baseline strategies
-and our containment planner run and are tested, on generated terrain and on four real
-Nilgiris sites (real elevation, land cover and recorded weather). The organisers' datasets
-have not been released yet, and the unit rules are placeholders. The fire-risk model and the
-interface are built. The spread rate has been checked against 393 real fires seen twice by
-satellite: the scale is right, the year-to-year differences are not explained, and it is not
-fitted to them.
+![The same fire under three responses: left alone, nearest flame, and our minimum-cut planner](docs/img/compare.png)
 
-## What it does
+**The idea.** Crews usually chase the nearest flame. We instead ask: what is the cheapest line that
+separates the fire from everything else, using only ground a unit can reach *before the fire does*?
+That is a minimum-cut problem with a race condition. We solve it exactly, and solve it again every
+30 minutes and whenever the wind changes.
 
-- **Fire simulator.** A 64 × 64 grid of 100 m cells stepped every 10 minutes. Each cell
-  records the minute it ignites, so fire can cross several cells in one step or take many
-  steps to cross one. Spread rate uses the published Rothermel wind and slope factors and
-  Anderson's fire-shape ellipse; the base spread rate is a parameter to be fitted to data.
-  Wind is weaker under tree canopy than in the open, so grass carries a wind-driven fire
-  faster than forest. Optional ember spotting lets an intense fire jump a thin control line.
-- **Forecast.** Minutes until fire reaches every cell, solved as a shortest-path problem. A wind
-  ensemble is available but off by default: our own ablation showed it did not help.
-- **Units.** Ground crews and a helicopter with speed, capacity and cooldown. They can build
-  fireline on unburned cells or extinguish burning edge cells that are not too intense.
-- **Containment planner.** Finds the cheapest set of cells to treat that separates the fire
-  from everything else, restricted to cells a unit can reach before the fire does. This is a
-  minimum-cut problem. It re-plans every 30 minutes and whenever the wind changes.
-- **Scorecard.** Runs every strategy on identical scenarios and reports paired differences
-  with confidence intervals.
-- **Check against real fires.** `scripts\validate_growth.py` takes every fire the VIIRS satellite
-  saw on two passes in a row, runs it in the simulator under the recorded weather, and compares how
-  far it moved. The simulated distance is 0.4 to 1.8 times the observed one depending on the year.
-  A rate fitted on 2017 to 2020 fails on 2021 to 2024, so the rate is kept and the scorecard is
-  repeated at half and at double the rate (`scripts\scorecard.py --spread`). Section 15i of the plan.
-- **Data-quality pipeline.** Every table and map layer is checked before use (types, ranges,
-  duplicates, gaps, spikes, missing values) and a report of everything found and done is
-  written to [docs/DATA_QUALITY.md](docs/DATA_QUALITY.md). A fault-injection test plants known
-  errors in a clean table and measures what the cleaner recovers.
-- **Fire-risk model.** The chance that a 1 km cell of the Nilgiris region has a detected fire
-  on a given day, from weather, terrain, land cover and satellite fire records. Each test year
-  is predicted from earlier years only. Results: [docs/RISK_MODEL.md](docs/RISK_MODEL.md).
-- **Risk model linked to the simulator.** Scenario fires can start in proportion to predicted
-  risk or where satellites recorded a real fire, and the units' station can be placed from the
-  risk map. A like-for-like test on recorded fires the map never saw is in
-  [docs/RISK_LINK.md](docs/RISK_LINK.md); it reports that a plain central station does as well.
-- **Interface.** A local web application. *Plan an incident*: mark a fire on the map, enter the
-  wind and dryness (or pick a recorded day) and the units available, and get an order sheet (who
-  builds what, where, starting when), a forecast of where the fire goes if nobody acts, and a
-  written briefing to copy or print. *Compare three responses*: the same fire under no response,
-  nearest flame and the planner, with what-if controls (wind turn, lost crew, second fire). Also
-  the regional risk map and the evidence with intervals. Start it with `.venv\Scripts\python -m uvicorn fireline.server:app --port 8000`
-  and open http://localhost:8000. It needs no Node and no connection. Front end in [web/](web/README.md).
-- **Hosted-model briefing (optional, online).** The order's briefing can be rewritten, or put
-  into Tamil, by a hosted language model on Adaption. Every number in the answer is checked
-  against the simulator state; an answer that fails, or no connection, leaves the template text.
-  `scripts\copilot_eval.py` measures how often the model passes.
-- **Small briefing model (trained, below target).** `scripts\make_teacher_dataset.py` has the hosted model write
-  briefings for simulator states and keeps only those that pass the number check;
-  `scripts\finetune_briefing_model.py` uploads them and manages a fine-tune of a 2-billion-parameter
-  model on Adaption, small enough to try offline. The run finished with a best win rate of 0.20 against
-  a target of 0.70, so it is not used in the product. See section 15g of the plan.
-- **Briefing generator.** Turns a simulation state into a plain-language incident briefing,
-  with a check that every number in the briefing exists in the state.
+**The result.** On 80 fires started on the worst days in eight dry seasons of recorded Nilgiris
+weather, with the same fire, the same weather and the same units for both responses:
+
+| | Nearest flame | Minimum cut (ours) | Change |
+|---|---|---|---|
+| Area burned | 17.3 ha | **10.7 ha** | 38 % less |
+| Firefighting actions | 15.7 | **11.3** | 28 % fewer |
+| Distance travelled by units | 14.8 km | **10.4 km** | 30 % less |
+| Time to containment | 242 min | **179 min** | 63 min sooner |
+
+Left alone, the same fires burn 157 ha. The saving is 6.6 ha per fire, 95 % interval 4.2 to 9.3.
+Every figure in this file is read from [data/results/evidence.json](data/results/evidence.json),
+which a script builds from the raw runs.
+
+## What is in the box
+
+| Part | What it does | Where |
+|---|---|---|
+| Fire simulator | 64 × 64 grid, 100 m cells, 10-minute step. Rothermel wind and slope factors, Anderson's fire ellipse, canopy wind sheltering, ember spotting. Each cell stores the minute it ignites. | [sim.py](fireline/sim.py), [physics.py](fireline/physics.py) |
+| Forecast | Minutes until fire reaches every cell, solved as a shortest-path problem. | [forecast.py](fireline/forecast.py) |
+| Units | Ground crews and a helicopter with speed, capacity and cooldown. | [env.py](fireline/env.py) |
+| Containment planner | Exact minimum cut over cells a unit can reach before the fire. Re-plans in 7.5 ms on average. | [mincut.py](fireline/mincut.py), [policies.py](fireline/policies.py) |
+| Fire-risk model | Chance of a detected fire per 1 km square per day, from weather, terrain, land cover and satellite records. Each year is predicted from earlier years only. | [risk.py](fireline/risk.py), [RISK_MODEL.md](docs/RISK_MODEL.md) |
+| Data-quality pipeline | Checks every table and map layer before use and writes down what it found and did. | [dataquality.py](fireline/dataquality.py), [DATA_QUALITY.md](docs/DATA_QUALITY.md) |
+| Check against real fires | Runs 393 fires the satellite saw twice and compares how far they moved. | [growth.py](fireline/growth.py), plan section 15i |
+| Duty-desk interface | Mark a fire, get an order sheet: who builds what, where, starting when. Runs offline. | [server.py](fireline/server.py), [web/](web/README.md) |
+| Briefing writer | A hosted language model rewrites the order in English or Tamil. Every number is checked against the simulator state. | [copilot.py](fireline/copilot.py), [briefing.py](fireline/briefing.py) |
+
+![The duty desk: a fire marked on the map, the forecast if nobody acts, and the order for each unit](docs/img/desk.png)
+
+## Results on real terrain
+
+Four Nilgiris sites (Masinagudi, Ooty, Coonoor, Mukurthi), 20 fires per site and condition, 4 ground
+crews and 1 helicopter. Hectares burned.
+
+| Condition | Left alone | Nearest flame | Minimum cut | Saved, 95 % interval |
+|---|---|---|---|---|
+| A dry afternoon | 84.0 | 5.4 | **3.8** | 1.6 (0.6 to 2.9) |
+| One of the worst days on record | 157.0 | 17.3 | **10.7** | 6.6 (4.2 to 9.3) |
+| A dry afternoon, second fire after four hours | 117.3 | 8.1 | **5.2** | 2.9 (0.8 to 6.5) |
+| A worst day, wind turns 90° after two hours | 165.9 | 19.2 | **11.8** | 7.4 (3.9 to 11.6) |
+| A worst day, a crew is withdrawn after two hours | 157.0 | 17.3 | **11.4** | 5.9 (3.7 to 8.4) |
+
+On these runs both responses contain every fire. The wind turn, the lost crew and the second fire
+are not told to the planner in advance; it re-plans when they happen. The same comparison holds on
+generated terrain (240 paired fires) and when fires start where the risk model says they are likely
+(240 paired fires).
+
+**Fire-risk model.** Tested on 2,570,976 square-days from 2020 to 2024, of which 879 had a fire.
+ROC AUC is 0.869 when each year is predicted from earlier years, and 0.843 when whole blocks of the
+map are also held out. The riskiest 5 % of square-days hold 53 % of the fires, against 40 % for the
+rule "fire stays where it was last seen".
+
+![The regional risk map and how the model compares with simple rules](docs/img/risk.png)
+
+## How we checked ourselves
+
+Every claim above is on simulated fires, so we looked for ways it could be wrong.
+
+- **Against real fires.** 393 fires seen by the VIIRS satellite on two passes in a row were run in the
+  simulator under the recorded weather. The simulated distance moved is 0.4 to 1.8 times the real one
+  depending on the year (0.61 over all years). The scale is right; the year-to-year differences are
+  not explained. A spread rate fitted on 2017–2020 made 2021–2024 worse, so we did not fit it.
+- **At half and double the spread rate.** At half the rate both responses stop every fire at the same
+  size and minimum cut travels half as far. At double the rate minimum cut burns less in four of five
+  conditions (167 against 225 ha on the worst days). With a crew withdrawn there is no difference, and
+  at that rate neither response contains every fire.
+- **Data quality.** A test plants known errors in a clean table and measures what the cleaner
+  recovers: 1,889 planted faults found and repaired.
+- **The briefing writer.** On 40 incident states the hosted model's English passed the number check
+  40 times out of 40, and its Tamil 39 out of 40. A failed answer, or no connection, leaves the
+  template text.
+- **Tests.** 67 automated tests: fire runs faster downwind and upslope, a closed line holds, the same
+  request gives the same answer.
+
+![The evidence page: every comparison with its interval](docs/img/evidence.png)
+
+## What did not work
+
+We report these because they are results too.
+
+- A wind-ensemble forecast did not improve the planner. It is off by default.
+- The risk map does not place a fire station better than a plain central point does
+  ([RISK_LINK.md](docs/RISK_LINK.md)).
+- On average precision the risk model loses to "fire stays where it was last seen". It earns its place
+  on fires that are not next to a known one.
+- With only two crews in strong wind the planner has no measurable advantage.
+- A 2-billion-parameter model fine-tuned on 1,200 number-checked briefings (Adaption AutoScientist)
+  was preferred by the platform's judge in only 20 % of 200 held-out comparisons against its untuned
+  base. It is not used in the product.
+
+## Limits
+
+- Simulated fires. The spread rate is the right scale against satellite records and is not fitted to
+  them. Ember rules and what a crew can do in ten minutes are assumptions.
+- The baseline is a simple one. A stronger baseline would narrow the gap.
+- The planner assumes the current wind persists. It re-plans after a change; it does not foresee one.
+- The intervals treat fires as independent although they share four sites.
+- No road data: ground crews move at one speed everywhere.
+- The Tamil briefing has not been read by a Tamil speaker.
+- The organisers' datasets were not released when this was written.
 
 ## Run it
 
@@ -69,27 +118,43 @@ fitted to them.
 python -m venv .venv
 .venv\Scripts\python -m pip install -c constraints.txt -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cu126
 .venv\Scripts\python -m pytest tests
+.venv\Scripts\python -m uvicorn fireline.server:app --port 8000
+```
+
+Then open http://localhost:8000. The interface needs no Node and no connection.
+
+To reproduce the results:
+
+```
 .venv\Scripts\python scripts\scorecard.py --seeds 20 --conditions steady windshift second_ignition severe
-.venv\Scripts\python scripts\render_compare.py --seed 19 --condition severe
 .venv\Scripts\python scripts\scorecard.py --sites masinagudi ooty coonoor mukurthi --seeds 20
-.venv\Scripts\python scripts\render_sites.py
+.venv\Scripts\python scripts\scorecard.py --sites masinagudi mukurthi --seeds 20 --ignition risk --jobs 8
+.venv\Scripts\python scripts\scorecard.py --sites masinagudi ooty coonoor mukurthi --seeds 20 --spread 2.0 --jobs 8 --out outputs\scorecard_real_spread2.csv
 .venv\Scripts\python scripts\build_risk_model.py
 .venv\Scripts\python scripts\risk_link_experiment.py --jobs 8
-.venv\Scripts\python scripts\scorecard.py --sites masinagudi mukurthi --seeds 20 --ignition risk --jobs 8
 .venv\Scripts\python scripts\validate_growth.py
-.venv\Scripts\python scripts\scorecard.py --sites masinagudi ooty coonoor mukurthi --seeds 20 --spread 2.0 --jobs 8 --out outputs\scorecard_real_spread2.csv
 .venv\Scripts\python scripts\build_evidence.py
-.venv\Scripts\python -m uvicorn fireline.server:app --port 8000
+.venv\Scripts\python scripts\render_compare.py --seed 19 --condition severe
+.venv\Scripts\python scripts\render_sites.py
 ```
 
 Everything above runs offline. `scripts\fetch_real_data.py` and `scripts\fetch_fire_records.py`
 go online once and their output is already cached in `data/real/`. `scripts\copilot_eval.py`,
 `scripts\adaption_tools.py`, `scripts\make_teacher_dataset.py`, `scripts\finetune_briefing_model.py`
-and the two hosted-model buttons in the interface need a connection
-and an Adaption key; nothing else does.
+and the two hosted-model buttons in the interface need a connection and an Adaption key; nothing
+else does. The core needs only NumPy, SciPy, pandas and matplotlib.
 
-The core needs only NumPy, SciPy, pandas and matplotlib. `requirements.txt` lists the wider
-toolkit prepared for the event.
+## Data
+
+All public, all cached in the repository, all disclosed in [DISCLOSURE.md](docs/DISCLOSURE.md).
+
+| Source | What we use it for |
+|---|---|
+| Copernicus DEM GLO-30 | elevation and slope |
+| ESA WorldCover 2021 | fuel type from land cover |
+| Open-Meteo ERA5, hourly, January to April 2017–2024 | wind, humidity, temperature, fuel dryness |
+| NASA FIRMS, MODIS and VIIRS | where and when fires were detected |
+| Our own simulator | 2,513 situation-to-briefing pairs; 1,200 rewritten by a hosted model and number-checked |
 
 ## Layout
 
@@ -103,9 +168,10 @@ scripts/    scorecard, render_compare, render_sites, build_risk_model, risk_link
             make_teacher_dataset, finetune_briefing_model, validate_growth
 tests/      physics and simulator consistency, spotting and safety, planner, real data,
             data quality and risk features, risk link, growth check, briefing number check, the local API
-docs/       FIRELINE_PLAN.md (research, design, results, audit), DATA_QUALITY.md, RISK_MODEL.md,
+docs/       FIRELINE_PLAN.md (research, design, results, audit), ROUND1.md, DATA_QUALITY.md, RISK_MODEL.md,
             RISK_LINK.md, DISCLOSURE.md
             deck/: source of the 16-slide presentation (one HTML file per slide)
+            img/: screenshots of the running interface
 data/       briefings.csv: situation-to-briefing pairs generated by our own simulator
             briefings_teacher.csv: the same situations written up by a hosted model, number-checked
             real/: cached elevation, land cover, weather and fire records for the Nilgiris
@@ -115,6 +181,7 @@ data/       briefings.csv: situation-to-briefing pairs generated by our own simu
 
 ## Read next
 
+- [docs/ROUND1.md](docs/ROUND1.md): where to look for each thing the judges score.
 - [docs/FIRELINE_PLAN.md](docs/FIRELINE_PLAN.md): the full plan, what is fact and what is
   assumption, measured results and what is still wrong.
 - [docs/DISCLOSURE.md](docs/DISCLOSURE.md): libraries, models, platforms and AI tools used.

@@ -1336,6 +1336,16 @@ its target: best win rate 0.199 where the platform aims for 0.7. Read plainly, t
 beat the bar on held-out rows, so it has no place in the product and the template plus the hosted model
 stay as they are. NOT KNOWN: why. Candidates, none tested: 1,200 rows is a small set; a 2B model may be
 too small for 100 to 150 word briefings with exact figures; the judge may prefer longer answers than ours.
+
+**What the win rate is (FACT, read from the run's page in the app at about 00:55 on 20 Dec).** The page shows two
+bars, "base 80" and "adapted 20", with the note: win rates are computed on a held-out sample of 200
+datapoints, and the judge model is Gemini 3.1 Pro. So on 200 held-out rows a general-purpose judge
+preferred the **untuned** Qwen3.5 2B four times out of five. That is a negative result for this fine-tune
+as the platform scores it. It is not our criterion: the judge is not told that an invented number is a
+failure, and a rubric of our own is a paid-plan feature. Our criterion is the number check, and it has not
+been run on either the base or the tuned model, because neither is on this laptop (the base model is a
+download of several GB, the adapter a download from the account). Until that is run we claim nothing for
+the small model in either direction beyond the platform's figure.
 What we can still claim for the sponsor track: hosted inference inside the product, a measured number
 guardrail, and a complete teacher-filter-student run with its result reported as it came out.
 
@@ -1474,6 +1484,16 @@ The five real-terrain conditions again, same 80 fires each, with every spread ra
 - A 375 m pixel cannot resolve movement much below 400 m, which is where most fires sit.
 - This is a check of scale. It is not a calibration, and the fuel, ember and crew parameters are still
   assumptions.
+
+### Made ready for Round 1 (20 Dec, 01:00)
+
+Round 1 is judged through the portal from the repository, so the repository's front page was rewritten
+for a reader with two minutes: the idea, the headline table, four screenshots of the running interface
+(`docs/img/`), the results, how we checked ourselves, what did not work, limits, how to run it.
+`docs/ROUND1.md` answers each thing Round 1 is said to score (model, innovation, technical complexity,
+research, relevance, dataset, impact) in a few lines with the file to open, lists the use of Adaption
+with its results, and gives a two-minute demo order. Every link in both files was checked to exist, and
+every figure was read back from `evidence.json`, `RISK_MODEL.md` or this document.
 
 ### Where it shows
 
