@@ -1700,7 +1700,7 @@ is volunteer-drawn; forest tracks and hamlets will be missing in places.
 
 **Checked.** In a browser at 1440, 768 and 390 px: click on the region map, typed position, a point
 outside the region (refused with the limits stated), no console errors, no sideways scroll. 4 new API
-tests; 111 pass in all.
+tests; 111 passed in all at that time.
 
 **A mistake found by looking.** Roads were first stored as every cell a road touches. Drawn, they
 looked like circuit-board traces two cells thick. They are now stored as a chain one cell wide
@@ -1717,6 +1717,58 @@ whose centre they cover (3,507 cells) instead of every cell they touch.
 - The corners of the region are joined by straight lines to turn a click into latitude and
   longitude. NOT MEASURED against the exact projection; over 79 km the error should be a few metres,
   and the point is then snapped to a 100 m cell.
+
+## 15p. Today's forecast, and working without a connection (20 Dec, 04:00)
+
+**Why.** Until now the desk knew a typed wind held constant, or a day from the record. A duty
+officer's first question is what the wind will do in the next hours.
+
+**What was built** (`fireline/live.py`, roadmap C1 and C3).
+
+- The hourly forecast for 16 points across the region (a 4 × 4 grid, about 20 km apart), two days
+  back and three days ahead, from the Open-Meteo forecast service (no key). One request, about 2 s,
+  70 KB stored in `data/live/forecast.json` (not committed).
+- Every answer is checked before it replaces the stored copy: the right number of points, every
+  variable present, at least 48 hours, hours in order one hour apart, no more than 5 % missing,
+  every value inside physical limits. A bad answer is refused with its reason and the old copy
+  stays. A damaged copy counts as no copy.
+- Fuel moisture is computed from the forecast with the same formula as the record
+  (`fuel_moisture_1h`), over the two past days first so it has settled by "now", and enters the
+  simulator as a difference from the site's typical afternoon, exactly as recorded weather does.
+- `POST /api/run` takes `forecast_start` (an hour). Wind speed, wind direction and fuel moisture
+  then follow the forecast through the 16-hour run. `GET /api/live` reads what is stored and never
+  goes online; `POST /api/live/refresh` tries a fetch and reports why it failed if it did.
+- On the desk: a third weather choice, "Today's forecast", with the start hour from now to 24 hours
+  ahead. The run is described by what the forecast says ("wind 2.8 m/s from the east, 26 °C,
+  humidity 40 %") and by where its fuel moisture sits among recorded afternoons at that place.
+- One line on every screen: when the forecast was fetched and how old it is; if a fetch failed, that
+  the stored copy is in use; if the copy is over six hours old, to check it against what you see;
+  that satellite detections are not connected (C2, decision D2).
+- `FIRELINE_OFFLINE=1` stops every attempt to go online.
+
+**Checked.** 29 tests (140 pass in all): a saved answer from the service is replayed into the
+simulator and comes out number for number; 16 kinds of bad answer are refused and leave the copy in
+place; no connection, a timeout and a damaged copy raise nothing. In a browser at 1440, 768 and
+390 px in three states: fresh, nine hours old with no connection, nothing stored. No console errors,
+no sideways scroll.
+
+**What the first forecast said (FACT, fetched 20 Dec 03:47; one fetch, not a result).** At
+Masinagudi at 14:00 today: wind 2.8 m/s from the east, 26 °C, humidity 40 %, fuel wetter than on
+62 % of recorded January-to-April afternoons. A fire left alone burns 11 ha in 16 hours and both
+responses hold it at 1 ha. December is outside the fire season, so a small fire is what the system
+should say.
+
+**Limits.**
+
+- NOT MEASURED: how the forecast model differs from the ERA5 record the dryness scale was written
+  from. The two are different weather models. A humidity bias between them would shift every
+  forecast run wetter or drier. There is no overlap yet to measure it: the record ends in April.
+- NOT VERIFIED: the forecast's own skill here. Mountain wind changes over hundreds of metres; the
+  forecast points are 20 km apart and the screen says how far the one used is.
+- The start snaps to the hour. Past the end of the forecast the last hour is held.
+- The cable was not pulled. "No connection" was produced with the offline switch, which raises the
+  same error the network library raises.
+- The what-if controls (wind turn, crew lost, second fire) still apply on top of a forecast.
 
 ## 15a. Status at the first draft (about 17:15)
 

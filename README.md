@@ -46,6 +46,7 @@ which a script builds from the raw runs.
 | Data-quality pipeline | Checks every table and map layer before use and writes down what it found and did. | [dataquality.py](fireline/dataquality.py), [DATA_QUALITY.md](docs/DATA_QUALITY.md) |
 | The whole region | Elevation, land cover, roads, water and 464 named places for 79 × 72 km at 100 m. A fire can be planned at any point in it. | [district.py](fireline/district.py), [DISTRICT_DATA.md](docs/DISTRICT_DATA.md) |
 | Check against real fires | Runs 393 fires the satellite saw twice and compares how far they moved. | [growth.py](fireline/growth.py), plan section 15i |
+| Today's forecast | The hourly forecast for the region, checked and stored. A fire can be planned on it hour by hour. With no connection the stored copy is used and every screen says how old it is. | [live.py](fireline/live.py) |
 | Duty-desk interface | Click anywhere on a map of the region, or type a latitude and longitude, and get an order sheet: who builds what, where, starting when. Runs offline. | [server.py](fireline/server.py), [web/](web/README.md) |
 | Briefing writer | A hosted language model rewrites the order in English or Tamil. Every number is checked against the simulator state. | [copilot.py](fireline/copilot.py), [briefing.py](fireline/briefing.py) |
 
@@ -111,7 +112,7 @@ Every claim above is on simulated fires, so we looked for ways it could be wrong
 - **The briefing writer.** On 40 incident states the hosted model's English passed the number check
   40 times out of 40, and its Tamil 39 out of 40. A failed answer, or no connection, leaves the
   template text.
-- **Tests.** 111 automated tests: fire runs faster downwind and upslope, a closed line holds, the same
+- **Tests.** 140 automated tests: fire runs faster downwind and upslope, a closed line holds, the same
   request gives the same answer.
 
 ![The evidence page: every comparison with its interval](docs/img/evidence.png)
@@ -169,7 +170,9 @@ To reproduce the results:
 .venv\Scripts\python scripts\render_sites.py
 ```
 
-Everything above runs offline. `scripts\fetch_real_data.py`, `scripts\fetch_fire_records.py` and
+Everything above runs offline. The interface fetches today's forecast when it can (one small request to
+Open-Meteo) and works from the stored copy, or from a typed wind, when it cannot; set `FIRELINE_OFFLINE=1`
+to stop it trying. `scripts\fetch_real_data.py`, `scripts\fetch_fire_records.py` and
 `scripts\fetch_district_data.py` go online once and their output is already cached in `data/real/`. `scripts\copilot_eval.py`,
 `scripts\adaption_tools.py`, `scripts\make_teacher_dataset.py`, `scripts\finetune_briefing_model.py`
 and the two hosted-model buttons in the interface need a connection and an Adaption key; nothing
@@ -184,6 +187,7 @@ All public, all cached in the repository, all disclosed in [DISCLOSURE.md](docs/
 | Copernicus DEM GLO-30 | elevation and slope |
 | ESA WorldCover 2021 | fuel type from land cover |
 | Open-Meteo ERA5, hourly, January to April 2017–2024 | wind, humidity, temperature, fuel dryness |
+| Open-Meteo forecast, hourly, fetched when online (not stored in the repository) | today's wind, humidity, temperature and rain |
 | NASA FIRMS, MODIS and VIIRS | where and when fires were detected |
 | OpenStreetMap (© OpenStreetMap contributors, ODbL) | roads, water bodies, streams and named places for the whole region |
 | Our own simulator | 2,513 situation-to-briefing pairs; 1,200 rewritten by a hosted model and number-checked |
@@ -193,6 +197,7 @@ All public, all cached in the repository, all disclosed in [DISCLOSURE.md](docs/
 ```
 fireline/   physics, landscape, realdata, sim, forecast, env (units), policies, mincut, scenarios,
             dataquality, ingest (reads a dataset we did not make), region,
+            live (today's forecast, with a stored copy for when there is no connection),
             district (a working sheet anywhere in the 79 x 72 km region), risk,
             portable (risk model from seven plain inputs), risklink,
             growth (check against satellite records), briefing,

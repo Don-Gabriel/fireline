@@ -1,11 +1,43 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { RefreshCw } from "lucide-react";
 import { EvidenceView } from "@/components/evidence-view";
 import { IncidentView } from "@/components/incident-view";
 import { RegionView } from "@/components/region-view";
 import { ResponseView } from "@/components/response-view";
-import { getMeta, type Meta, type RunRequest } from "@/lib/api";
+import { Button } from "@/components/ui/button";
+import { getLive, getMeta, refreshLive, todayText, whenText, type Live, type Meta, type RunRequest } from "@/lib/api";
+
+const age = (min: number) => (min < 1 ? "just now" : min < 60 ? `${min} min ago` : min < 48 * 60 ? `${Math.round(min / 60)} h ago` : `${Math.round(min / 1440)} days ago`);
+
+/** One line, on every screen: how old the weather is, whether fire detections are connected, and a way to fetch again. */
+function LiveStatus({ live, busy, onRefresh }: { live: Live | null; busy: boolean; onRefresh: () => void }) {
+  if (!live) return null;
+  const fresh = live.have && live.usable && !live.stale;
+  const failed = live.refreshed === false && live.reason ? live.reason.replace(/\.$/, "") : null;
+  const fetched = live.fetched_at ? `${whenText(live.fetched_at, todayText())}, ${age(live.age_min ?? 0)}` : "";
+  // One sentence for each state, so the line stays one line.
+  const weather = !live.have
+    ? `${failed ? `${failed} and no forecast is stored` : "No weather forecast is stored"}. Type the wind and the dryness.`
+    : !live.usable
+      ? `${failed ? `${failed}. ` : ""}The stored forecast ended on ${live.covers_until?.slice(8, 10)}.${live.covers_until?.slice(5, 7)}. Type the wind and the dryness.`
+      : failed
+        ? `${failed}. Working from the forecast fetched ${fetched}${live.stale ? ": check it against what you see" : ""}.`
+        : `Weather forecast fetched ${fetched}${live.stale ? ". It is old: check it against what you see" : ""}.`;
+  return (
+    <div role="status" className="t-narrow flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-rule py-1.5 text-[13px] text-ink-soft print:hidden">
+      <span className="flex items-center gap-2">
+        <span aria-hidden className={`inline-block size-2 ${fresh ? "bg-ink" : "border border-ink-soft"}`} />
+        {weather}
+      </span>
+      <span>{live.detections.text}</span>
+      <Button type="button" variant="ghost" disabled={busy} onClick={onRefresh} className="ml-auto h-7 gap-1.5 rounded-sm px-2 text-[13px] text-ink">
+        <RefreshCw className={busy ? "animate-spin motion-reduce:animate-none" : ""} /> {busy ? "Fetching" : "Fetch the forecast"}
+      </Button>
+    </div>
+  );
+}
 
 const VIEWS = [
   { id: "incident", name: "Plan an incident" },
@@ -21,6 +53,36 @@ export default function Home() {
   const [view, setView] = useState<ViewId>("incident");
   const [seenResponse, setSeenResponse] = useState(false);     // the comparison runs its first fire only once opened
   const [request, setRequest] = useState<RunRequest | null>(null);
+  const [live, setLive] = useState<Live | null>(null);
+  const [fetching, setFetching] = useState(false);
+  const tried = useRef(false);
+
+  const refresh = useCallback(async () => {
+    setFetching(true);
+    try {
+      setLive(await refreshLive());
+    } catch {
+      /* the local server did not answer; the page-level error already says so */
+    } finally {
+      setFetching(false);
+    }
+  }, []);
+
+  // Read what is stored (never online), fetch once if there is nothing recent, then re-read every five minutes so the age stays true.
+  useEffect(() => {
+    let on = true;
+    const read = () => getLive().then((l) => {
+      if (!on) return;
+      setLive((old) => (old?.refreshed === false ? { ...l, refreshed: false, reason: old.reason } : l));
+      if (!tried.current && (!l.have || !l.usable || (l.age_min ?? 0) > 60)) {
+        tried.current = true;
+        void refresh();
+      }
+    }).catch(() => {});
+    void read();
+    const id = window.setInterval(read, 5 * 60 * 1000);
+    return () => { on = false; window.clearInterval(id); };
+  }, [refresh]);
 
   useEffect(() => {
     getMeta()
@@ -36,7 +98,7 @@ export default function Home() {
       <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 border-b border-ink pb-3">
         <div>
           <h1 className="t-title text-[1.7rem]">Fireline</h1>
-          <p className="t-label text-sm text-ink-soft">Nilgiris fire desk. Real terrain, recorded weather, simulated fire.</p>
+          <p className="t-label text-sm text-ink-soft">Nilgiris fire desk. Real terrain, real weather, simulated fire.</p>
         </div>
         <nav aria-label="Views" className="flex flex-wrap gap-x-6 gap-y-1 print:hidden">
           {VIEWS.map((v) => (
@@ -51,6 +113,7 @@ export default function Home() {
           ))}
         </nav>
       </header>
+      <LiveStatus live={live} busy={fetching} onRefresh={refresh} />
 
       <main className="pt-7">
         {error && (
@@ -59,7 +122,7 @@ export default function Home() {
         {meta && request && (
           <>
             <div className={view === "incident" ? "" : "hidden"}>
-              <IncidentView meta={meta} active={view === "incident"} />
+              <IncidentView meta={meta} active={view === "incident"} live={live} />
             </div>
             {seenResponse && (
               <div className={view === "response" ? "" : "hidden"}>

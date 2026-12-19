@@ -40,6 +40,38 @@ export type RunRequest = {
   /** Anywhere in the region: with both set, the sheet is cut around this point and `site` is not used. */
   lat: number | null;
   lon: number | null;
+  /** Today's forecast from this hour ("2026-12-20T14:00", local time), in place of a typed wind or a recorded day. */
+  forecast_start: string | null;
+};
+
+export type LiveHour = {
+  time: string;
+  wind_speed: number;
+  wind_from: number;
+  gust: number;
+  temperature: number;
+  humidity: number;
+  rain_mm: number;
+  fuel_moisture: number;
+};
+
+/** What is known about today's weather: is a forecast stored, how old is it, and what it says for this hour. */
+export type Live = {
+  have: boolean;
+  source: string;
+  fetched_at: string | null;
+  age_min: number | null;
+  stale: boolean;
+  /** The stored forecast covers the present hour. */
+  usable: boolean;
+  covers_from: string | null;
+  covers_until: string | null;
+  points: number;
+  detections: { have: boolean; text: string };
+  at: { hour: string; point: { lat: number; lon: number; km: number }; now: LiveHour & { rain_24h_mm: number }; next: LiveHour[] } | null;
+  /** Present after a refresh was tried. */
+  refreshed?: boolean;
+  reason?: string | null;
 };
 
 export type SiteLayers = {
@@ -187,6 +219,12 @@ export type Scenario = {
   wind_from: number[];
   moisture_shift: number[];
   observed_weather: boolean;
+  weather_source: "forecast" | "observed" | "recorded";
+  /** For a run on today's forecast: the hour it starts, when it was fetched, and what it says for that hour. */
+  forecast: {
+    start: string; fetched_at: string; source: string; point_km: number; now: LiveHour & { rain_24h_mm: number };
+    dryness_text: string; rain_in_run_mm: number;
+  } | null;
   dryness_text: string | null;
   reported_cell: [number, number] | null;
   /** For a fire marked on the region map: where it is in words, and whose weather record is used. */
@@ -240,6 +278,24 @@ export const getRegion = () => call<Region>("/api/region");
 export const getDistrict = () => call<District>("/api/district");
 export const getSheet = (lat: number, lon: number) => call<SiteLayers>(`/api/sheet?lat=${lat}&lon=${lon}`);
 export const getEvidence = () => call<Evidence>("/api/evidence");
+/** "at 03:47", "yesterday at 18:47" or "on 17.12. at 09:10": a stored time ("2026-12-20T03:47:26") seen from the day `today` falls on. */
+export function whenText(iso: string, today: string): string {
+  const day = (s: string) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / 86_400_000;
+  const back = day(today) - day(iso);
+  const hm = iso.slice(11, 16);
+  return back === 0 ? `at ${hm}` : back === 1 ? `yesterday at ${hm}` : `on ${iso.slice(8, 10)}.${iso.slice(5, 7)}. at ${hm}`;
+}
+/** Today on this machine's clock, as "2026-12-20". */
+export function todayText(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+const at = (lat?: number | null, lon?: number | null) => (lat != null && lon != null ? `?lat=${lat}&lon=${lon}` : "");
+/** Reads what is stored. Never goes online. */
+export const getLive = (lat?: number | null, lon?: number | null) => call<Live>(`/api/live${at(lat, lon)}`);
+/** Asks the server to fetch a new forecast. On failure the stored copy stays and `reason` says why. */
+export const refreshLive = (lat?: number | null, lon?: number | null) => call<Live>(`/api/live/refresh${at(lat, lon)}`, { method: "POST" });
 export const postRun = (q: RunRequest) =>
   call<RunResult>("/api/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(q) });
 

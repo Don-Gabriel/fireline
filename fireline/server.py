@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import time
 from dataclasses import replace
+from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 
@@ -27,7 +28,7 @@ from .mincut import MinCutContainment
 from .policies import NearestFlame, NoIntervention
 from .realdata import COVER_NAMES, SITES, cover_summary, load_terrain
 from .scenarios import IGNITIONS, REAL_CONDITIONS, STATIONS, _site, default_station, make_real_scenario, site_stations, turn_wind
-from . import district
+from . import district, live
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web" / "out"
@@ -84,6 +85,9 @@ class RunRequest(BaseModel):
     # Anywhere in the region: with both set, the sheet is cut around this point and `site` is not used.
     lat: float | None = Field(None, ge=-90, le=90)
     lon: float | None = Field(None, ge=-180, le=180)
+    # Today's forecast: the hour the fire is reported in (local time, "2026-12-20T14:00"). Set, it is used in place
+    # of a typed wind or a recorded day, and changes hour by hour through the run.
+    forecast_start: str | None = Field(None, max_length=19)
 
 
 def anywhere(q: "RunRequest") -> bool:
@@ -136,13 +140,23 @@ def build_scenario(q: RunRequest):
             raise HTTPException(422, "No fuel within 500 m of that point, or it is within 800 m of a station. "
                                      "Mark the fire somewhere else.") from None
     events, weather, notes = list(sc.events), sc.weather, []
-    if q.wind_speed is not None:                                           # the weather as observed, held constant
+    if q.forecast_start is not None:                                       # today's forecast, hour by hour
+        try:
+            start = datetime.fromisoformat(q.forecast_start)
+        except ValueError:
+            raise HTTPException(422, "The forecast hour could not be read.") from None
+        lat, lon = (q.lat, q.lon) if anywhere(q) else (SITES[q.site]["lat"], SITES[q.site]["lon"])
+        try:
+            weather = live.weather(lat, lon, start, len(weather.wind_speed), _site(weather_site)[2])
+        except live.NoForecast as e:
+            raise HTTPException(422, f"{e} Type the wind and the dryness instead.") from None
+    elif q.wind_speed is not None:                                         # the weather as observed, held constant
         n = len(weather.wind_speed)
         weather = Weather.constant(n, q.wind_speed, q.wind_from or 0.0, dryness_shift(weather_site, q.dryness))
     for step, kind, payload in sc.events:                                  # surprises that are part of the condition
         if kind == "lose_unit":
             notes.append({"step": step, "kind": "unit", "text": f"Crew {payload + 1} is withdrawn"})
-    if q.condition == "wind_turn" and q.wind_speed is None:
+    if q.condition == "wind_turn" and q.wind_speed is None and q.forecast_start is None:
         notes.append({"step": 12, "kind": "wind", "text": "Wind turns 90° clockwise"})
     if q.wind_shift_hour > 0:
         step = int(round(q.wind_shift_hour * 6))
@@ -273,8 +287,19 @@ def run_strategy(sc, key: str) -> dict:
             "plan_ms_max": round(float(np.max(plan_ms)), 2) if plan_ms else None, "replans": len(plan_ms)}
 
 
+def dryness_rank(site: str, fuel_moisture: float) -> str:
+    """A fuel moisture in words: where it sits among the afternoons on record at the site."""
+    _, df, *_ = _site(site)
+    hour = df["time"].dt.hour.to_numpy()
+    fm = df["fuel_moisture"].to_numpy()[(hour >= 11) & (hour <= 15)]
+    drier = int(round(100 * float((fm < fuel_moisture).mean())))       # share of recorded afternoons that were drier
+    if drier >= 50:
+        return f"wetter than on {min(drier, 99)} % of recorded afternoons here"
+    return f"drier than on {min(100 - drier, 99)} % of recorded afternoons here"
+
+
 @lru_cache(maxsize=64)
-def _run_cached(payload: str) -> dict:
+def _run_cached(payload: str, forecast_stamp: str = "") -> dict:
     q = RunRequest(**json.loads(payload))
     sc, notes = build_scenario(q)
     g = sc.land.grid
@@ -282,6 +307,7 @@ def _run_cached(payload: str) -> dict:
     where = {"site": q.site, "site_name": SITE_TEXT[q.site], "weather_start": sc.name.split("-")[3], "place_text": None,
              "weather_site_name": SITE_TEXT[q.site], "weather_km": 0.0, "lat": None, "lon": None}
     reported = list(q.ignition_cell) if q.ignition_cell else None
+    weather_site_id = district.nearest_site(q.lat, q.lon) if anywhere(q) else q.site
     if anywhere(q):
         text, _ = place_text(q.lat, q.lon)
         sh = district.sheet(q.lat, q.lon)
@@ -301,17 +327,51 @@ def _run_cached(payload: str) -> dict:
                         "wind_speed": [round(float(v), 2) for v in sc.weather.wind_speed[:sc.steps + 1]],
                         "wind_from": [round(float(v), 1) for v in sc.weather.wind_from[:sc.steps + 1]],
                         "moisture_shift": [round(float(v), 4) for v in sc.weather.moisture_shift[:sc.steps + 1]],
-                        "weather_len": n, "observed_weather": q.wind_speed is not None,
-                        "dryness_text": DRYNESS[q.dryness][2] if q.wind_speed is not None else None,
+                        "weather_len": n, "observed_weather": q.wind_speed is not None and q.forecast_start is None,
+                        "weather_source": "forecast" if q.forecast_start else "observed" if q.wind_speed is not None else "recorded",
+                        "forecast": forecast_note(q, weather_site_id) if q.forecast_start else None,
+                        "dryness_text": DRYNESS[q.dryness][2] if q.wind_speed is not None and q.forecast_start is None else None,
                         "reported_cell": reported},
            "forecast": forecast_block(sc),
            "runs": [run_strategy(sc, key) for key in STRATEGIES]}
     return out
 
 
+def forecast_note(q: RunRequest, site: str) -> dict:
+    """What the screen says about the forecast a run used: when it was fetched, for which point, and how dry."""
+    lat, lon = (q.lat, q.lon) if anywhere(q) else (SITES[q.site]["lat"], SITES[q.site]["lon"])
+    a = live.at(lat, lon, datetime.fromisoformat(q.forecast_start))
+    d = live.load()
+    return {"start": a["hour"], "fetched_at": d["fetched_at"], "source": d.get("source", live.SOURCE), "point_km": a["point"]["km"],
+            "now": a["now"], "dryness_text": dryness_rank(site, a["now"]["fuel_moisture"]),
+            "rain_in_run_mm": round(sum(h["rain_mm"] for h in a["next"]), 1)}
+
+
 @app.post("/api/run")
 def run(q: RunRequest) -> dict:
-    return _run_cached(q.model_dump_json())
+    d = live.load() if q.forecast_start else None
+    return _run_cached(q.model_dump_json(), d["fetched_at"] if d else "")
+
+
+def _live(lat: float | None, lon: float | None) -> dict:
+    if lat is None or lon is None:
+        first = next(iter(SITES.values()))
+        lat, lon = first["lat"], first["lon"]
+    return {**live.status(), "detections": {"have": False, "text": "Satellite fire detections are not connected."},
+            "at": live.at(lat, lon)}
+
+
+@app.get("/api/live")
+def live_status(lat: float | None = None, lon: float | None = None) -> dict:
+    """Is there a forecast, how old is it, and what does it say for this hour at a place. Never goes online."""
+    return _live(lat, lon)
+
+
+@app.post("/api/live/refresh")
+def live_refresh(lat: float | None = None, lon: float | None = None) -> dict:
+    """Try to fetch a new forecast. On any failure the stored copy stays and the reason comes back."""
+    result = live.refresh()
+    return {**_live(lat, lon), "refreshed": result["ok"], "reason": result["reason"]}
 
 
 @app.get("/api/meta")

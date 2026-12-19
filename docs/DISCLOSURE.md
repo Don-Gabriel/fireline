@@ -77,6 +77,10 @@ None in use. Candidates under evaluation are listed in `docs/FIRELINE_PLAN.md`, 
     available under the Open Database Licence (ODbL), and the layers we derive from it are offered
     under the same licence. What was fetched and what the checks found:
     [DISTRICT_DATA.md](DISTRICT_DATA.md).
+  - Today's forecast: hourly temperature, humidity, wind, gusts and rain for 16 points in the region,
+    from the Open-Meteo forecast service (weather data by Open-Meteo.com), fetched by the running
+    interface when there is a connection and kept only on that machine. One answer from 20 December
+    2026, for four points, is stored as a test fixture in `tests/data/open_meteo_forecast.json`.
   - What is measured and what is ours: elevation, land-cover class and weather are the
     providers' data. Vegetation density, fuel moisture, settlement value and the station
     position are derived by our own mapping in `fireline/realdata.py`, which is an assumption.

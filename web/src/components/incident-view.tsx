@@ -10,15 +10,24 @@ import { Timeline } from "@/components/timeline";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
-  compass, getDistrict, getSheet, getSite, ha, postCopilot, postRun,
-  type CopilotAnswer, type District, type Meta, type Order, type RunRequest, type RunResult, type SiteLayers,
+  compass, getDistrict, getSheet, getSite, ha, postCopilot, postRun, todayText, whenText,
+  type CopilotAnswer, type District, type Live, type Meta, type Order, type RunRequest, type RunResult, type SiteLayers,
 } from "@/lib/api";
 
 const WIND_FROM = [0, 45, 90, 135, 180, 225, 270, 315].map((d) => ({ id: String(d), name: compass(d).replace(/^./, (c) => c.toUpperCase()) }));
-const SOURCES = [
+type Source = "observed" | "forecast" | "recorded";
+const SOURCES: { id: Source; name: string }[] = [
   { id: "observed", name: "As observed now" },
+  { id: "forecast", name: "Today's forecast" },
   { id: "recorded", name: "A recorded day" },
 ];
+/** An hour later than `iso` ("2026-12-20T14:00") by `h` hours, in the same form. No time zones: the region keeps one clock. */
+const plusHours = (iso: string, h: number) => {
+  const t = new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10), +iso.slice(11, 13) + h));
+  return t.toISOString().slice(0, 16);
+};
+const hm = (iso: string) => iso.slice(11, 16);
+const dayWord = (iso: string, today: string) => (iso.slice(0, 10) === today.slice(0, 10) ? "today" : iso.slice(0, 10) === plusHours(today.slice(0, 11) + "00:00", 24).slice(0, 10) ? "tomorrow" : `on ${iso.slice(8, 10)}.${iso.slice(5, 7)}.`);
 
 const SHORT: Record<string, string> = { north: "N", "north-east": "NE", east: "E", "south-east": "SE", south: "S", "south-west": "SW", west: "W", "north-west": "NW" };
 const minutes = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`);
@@ -180,11 +189,14 @@ function OrderSheet({ result, meta }: { result: RunResult; meta: Meta }) {
 }
 
 /** The duty desk: mark a fire, say what the weather is, get an order. */
-export function IncidentView({ meta, active }: { meta: Meta; active: boolean }) {
+export function IncidentView({ meta, active, live }: { meta: Meta; active: boolean; live: Live | null }) {
   const [q, setQ] = useState<RunRequest>(() => ({
     ...meta.defaults, condition: "dry_day", seed: 5, wind_speed: 8, wind_from: 90, dryness: "very_dry", dispatch_min: 60, ignition_cell: null,
   }));
-  const [observed, setObserved] = useState(true);
+  const [source, setSource] = useState<Source>("observed");
+  const [ahead, setAhead] = useState(0);                       // forecast: hours from now until the fire starts
+  const nowHour = live?.usable && live.at ? live.at.hour : null;
+  const hour = nowHour ? plusHours(nowHour, ahead) : null;
   const [layers, setLayers] = useState<SiteLayers | null>(null);
   const [result, setResult] = useState<RunResult | null>(null);
   const [ran, setRan] = useState("");
@@ -209,12 +221,16 @@ export function IncidentView({ meta, active }: { meta: Meta; active: boolean }) 
     () => true,
   );
 
-  const body = useCallback((v: RunRequest, obs: boolean): RunRequest => (obs ? v : { ...v, wind_speed: null, wind_from: null }), []);
+  const body = useCallback((v: RunRequest, src: Source): RunRequest => (
+    src === "forecast" && hour ? { ...v, wind_speed: null, wind_from: null, forecast_start: hour }
+      : src === "recorded" ? { ...v, wind_speed: null, wind_from: null, forecast_start: null }
+        : { ...v, forecast_start: null }                       // as observed; also the fallback when no forecast covers this hour
+  ), [hour]);
   const maxStep = useMemo(() => (result ? Math.max(...result.runs.map((r) => r.burned_ha.length - 1)) : 0), [result]);
-  const dirty = ran !== JSON.stringify(body(q, observed));
+  const dirty = ran !== JSON.stringify(body(q, source));
 
-  const run = useCallback(async (v: RunRequest, obs: boolean) => {
-    const send = body(v, obs);
+  const run = useCallback(async (v: RunRequest, src: Source) => {
+    const send = body(v, src);
     setBusy(true);
     setError(null);
     try {
@@ -235,8 +251,8 @@ export function IncidentView({ meta, active }: { meta: Meta; active: boolean }) 
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    void run(q, observed);
-  }, [run, q, observed]);
+    void run(q, source);
+  }, [run, q, source]);
 
   useEffect(() => {
     if (!meta.district) return;
@@ -277,7 +293,7 @@ export function IncidentView({ meta, active }: { meta: Meta; active: boolean }) 
     setLatText(v.lat.toFixed(4));
     setLonText(v.lon.toFixed(4));
     setQ(v);
-    void run(v, observed);
+    void run(v, source);
   };
   const anywhere = q.lat != null && q.lon != null;
 
@@ -328,7 +344,7 @@ export function IncidentView({ meta, active }: { meta: Meta; active: boolean }) 
   }, [result]);
 
   const form = (
-    <form className="flex flex-col gap-5 print:hidden" onSubmit={(e) => { e.preventDefault(); void run(q, observed); }}>
+    <form className="flex flex-col gap-5 print:hidden" onSubmit={(e) => { e.preventDefault(); void run(q, source); }}>
       <fieldset className="flex min-w-0 flex-col gap-3">
         <legend className="t-label mb-2 text-base">Where</legend>
         {district && <DistrictMap district={district} box={onRegion.box} fire={onRegion.fire} onPick={goTo} />}
@@ -372,7 +388,7 @@ export function IncidentView({ meta, active }: { meta: Meta; active: boolean }) 
             setLatText("");
             setLonText("");
             setQ(v);
-            void run(v, observed);
+            void run(v, source);
           }}
         />
         <p className="text-[13px] leading-snug text-ink-soft">
@@ -386,8 +402,25 @@ export function IncidentView({ meta, active }: { meta: Meta; active: boolean }) 
 
       <fieldset className="flex min-w-0 flex-col gap-3.5">
         <legend className="t-label mb-2 text-base">Weather</legend>
-        <Pick id="inc-source" label="Use" options={SOURCES} value={observed ? "observed" : "recorded"} onChange={(v) => setObserved(v === "observed")} />
-        {observed ? (
+        <Pick
+          id="inc-source" label="Use"
+          options={SOURCES.filter((s) => s.id !== "forecast" || hour)}
+          value={source === "forecast" && !hour ? "observed" : source}
+          onChange={(v) => setSource(v as Source)}
+        />
+        {source === "forecast" && hour && nowHour && live ? (
+          <>
+            <Dial
+              label="Fire starts" value={ahead} min={0} max={24}
+              text={ahead === 0 ? "now" : `${hm(hour)} ${dayWord(hour, nowHour)}`}
+              onChange={setAhead}
+            />
+            <p className="text-[13px] leading-snug text-ink-soft">
+              Wind and fuel moisture follow the forecast hour by hour from {hm(hour)}. Fetched {whenText(live.fetched_at ?? nowHour, todayText())}
+              {live.stale ? `, ${Math.round((live.age_min ?? 0) / 60)} h ago: check it against what you see` : ""}.
+            </p>
+          </>
+        ) : source !== "recorded" ? (
           <>
             <Dial label="Wind speed" value={q.wind_speed ?? 5} min={0} max={15} step={0.5} text={`${(q.wind_speed ?? 5).toFixed(1)} m/s`} onChange={(wind_speed) => change({ wind_speed })} />
             <Pick id="inc-from" label="Wind from the" options={WIND_FROM} value={String(q.wind_from ?? 90)} onChange={(v) => change({ wind_from: Number(v) })} />
@@ -440,11 +473,13 @@ export function IncidentView({ meta, active }: { meta: Meta; active: boolean }) 
                 : `${result.scenario.site_name}: fire ${result.scenario.reported_cell ? "reported" : "shown as an example"} ${where}`}
             </h2>
             <p className="mt-1.5 max-w-[78ch] text-sm text-ink-soft">
-              {result.scenario.observed_weather
+              {result.scenario.forecast
+                ? `Forecast from ${hm(result.scenario.forecast.start)} on ${result.scenario.forecast.start.slice(8, 10)}.${result.scenario.forecast.start.slice(5, 7)}.: wind ${result.scenario.forecast.now.wind_speed.toFixed(1)} m/s from the ${compass(result.scenario.forecast.now.wind_from)}, ${result.scenario.forecast.now.temperature.toFixed(0)} °C, humidity ${result.scenario.forecast.now.humidity} %, changing hour by hour. Fuel ${result.scenario.forecast.dryness_text}.${result.scenario.forecast.rain_in_run_mm > 0 ? ` ${result.scenario.forecast.rain_in_run_mm} mm of rain in the following 16 h.` : ""} Fetched ${whenText(result.scenario.forecast.fetched_at, todayText())}, for a point ${result.scenario.forecast.point_km.toFixed(0)} km away.`
+                : result.scenario.observed_weather
                 ? `Wind ${result.scenario.wind_speed[0].toFixed(1)} m/s from the ${compass(result.scenario.wind_from[0])}. Fuel ${result.scenario.dryness_text ?? ""}. Both assumed to hold.`
                 : `${result.scenario.condition_text}, on the recorded weather of ${result.scenario.weather_start.slice(6, 8)}.${result.scenario.weather_start.slice(4, 6)}.${result.scenario.weather_start.slice(0, 4)}.`}
               {" "}{result.scenario.crews} ground {result.scenario.crews === 1 ? "crew" : "crews"} and {result.scenario.helis} {result.scenario.helis === 1 ? "helicopter" : "helicopters"} set out after {result.scenario.dispatch_delay * result.scenario.dt_min} minutes.
-              {result.scenario.place_text && ` Weather record and dryness scale: ${result.scenario.weather_site_name}, ${result.scenario.weather_km.toFixed(0)} km away.`}
+              {result.scenario.place_text && ` ${result.scenario.forecast ? "Dryness scale" : "Weather record and dryness scale"}: ${result.scenario.weather_site_name}, ${result.scenario.weather_km.toFixed(0)} km away.`}
             </p>
 
             <div className={`mt-4 max-w-[min(100%,66vh)] ${busy ? "opacity-60" : ""}`}>
@@ -455,7 +490,7 @@ export function IncidentView({ meta, active }: { meta: Meta; active: boolean }) 
                 step={step}
                 marks={marks}
                 view={view}
-                onPick={(cell) => { const v = { ...q, ignition_cell: cell }; setQ(v); void run(v, observed); }}
+                onPick={(cell) => { const v = { ...q, ignition_cell: cell }; setQ(v); void run(v, source); }}
                 label={`Map of ${result.scenario.site_name} at ${Math.round(step * result.scenario.dt_min)} minutes under the planned response. Click to mark where the fire is.`}
               />
             </div>

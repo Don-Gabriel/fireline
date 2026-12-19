@@ -26,3 +26,6 @@ data/real/_parts/
 data/organisers/*
 !data/organisers/mapping.yaml
 data/organisers_mock/
+
+# Today's forecast: fetched on each machine, never committed
+data/live/

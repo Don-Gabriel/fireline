@@ -276,6 +276,16 @@ prove ours was not tuned on it.
 
 ### C. Today's weather and today's fires — Must, 2 sessions
 
+- **C1 and C3 are done (20 Dec, 04:00). C2 waits for decision D2.** The desk has a third weather
+  choice, "Today's forecast": wind and fuel moisture follow the hourly forecast through the run, from
+  now or from a later hour today. One line on every screen says when the forecast was fetched, how
+  old it is, and whether detections are connected. With no connection the stored copy is used and
+  the line says so; with no copy the wind and dryness are typed, as before. 29 tests: a saved answer
+  from the service is replayed, 16 kinds of bad answer are refused, a damaged copy counts as none.
+  Checked in a browser at three widths in three states (fresh, nine hours old with no connection,
+  nothing stored). The cable was not pulled: "no connection" was produced with the offline switch
+  `FIRELINE_OFFLINE=1`. Details and limits: plan section 15p.
+
 - **C1. Forecast.** `fireline/live.py` fetches the hourly forecast for the district (Open-Meteo, no
   key) for the next three days, checks it, and caches it. With no connection it uses the last cache
   and shows its age. Manual entry of wind and dryness always works.
@@ -446,7 +456,7 @@ have the result waiting.
 | 03:30 | 3 ▶ | B1, B3 | Whole-district terrain, roads, villages fetched (needs D1) |
 | *sleep* | | | |
 | 03:45 | 4 ✓ | B2, B4 | Plan a fire anywhere in the district (done early) |
-| 11:30 | 5 | C | Live forecast and detections with offline fallback |
+| 04:00 | 5 ✓ | C1, C3 | Live forecast with offline fallback, status line (done early; C2 detections wait for D2) |
 | 13:30 | 6 | D1–D3 | Incident store, updates, re-plan, unit roster |
 | 15:30 | 7 | D4 | Duty-desk incident screen |
 | 17:30 | 8 | E1 | Phone order page, Tamil, QR, print |
