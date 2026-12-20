@@ -2075,6 +2075,13 @@ exactly as the rehearsal did. The rehearsal's figures are unchanged.
 Round 1 brief from `data/results/evidence.json`; `tests/test_docs.py` fails if one differs, or if a
 link in any document leads nowhere.
 
-**Not done.** The pull-back time (the other half of H4). The evidence page and the deck still show
-three responses and the deck's figures are from before roads. The growth check and the briefing-writer
+**The evidence page (06:42).** It now has a section "Against the strongest baseline we could build": all
+six responses over the 400 fires with area, containment, actions, travel and minutes, the difference
+from our planner with its interval, and greedy line against ours site by site. Its sentence is chosen
+by the numbers: it says "the same area" only while the interval includes zero. Checked at 1440, 768
+and 390 px: no sideways overflow of the page, no console errors.
+
+**Not done.** The pull-back time (the other half of H4). The deck still shows three responses and its
+figures are from before roads. The screenshots of the desk and of an incident in the README were
+taken before roads; the orders in them would differ now. The growth check and the briefing-writer
 check were not run again: neither involves a ground unit. The 20 new district points of package I.

@@ -102,6 +102,25 @@ function Td({ children, left, strong }: { children: React.ReactNode; left?: bool
   return <td className={`t-num px-2 py-1.5 ${left ? "text-left" : "text-right"} ${strong ? "font-bold" : ""}`}>{children}</td>;
 }
 
+const GL = "greedy line";
+const RESPONSES: [string, string][] = [
+  ["no intervention", "Left alone"], ["nearest flame", "Nearest flame"], ["head attack", "Head attack"],
+  ["protect values", "Protect values"], [GL, "Greedy line"], ["min-cut containment", "Minimum cut"],
+];
+type Measure = { ha: number; contained_pct: number; containment_min: number; actions: number; travel_km: number; value_lost: number };
+type Pooled = {
+  n: number;
+  strategies: Record<string, Measure>;
+  /** The other response minus minimum cut on the same fires: positive means it burns, does or takes more. */
+  ours_vs: Record<string, Record<"final_ha" | "actions" | "containment_min" | "travel_km" | "value_lost", Paired>>;
+  by_place: Record<string, { n: number; ha: Record<string, number>; ours_vs: Record<string, Paired> }>;
+};
+/** A difference with its sign, a true minus, and no "−0.0". */
+function signed(v: number): string {
+  const t = Math.abs(v).toFixed(1);
+  return t === "0.0" ? "0.0" : `${v > 0 ? "+" : "−"}${t}`;
+}
+
 export function EvidenceView() {
   const [ev, setEv] = useState<Evidence | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -122,6 +141,9 @@ export function EvidenceView() {
   type GrowthYear = { fires: number; observed_m: Record<string, number | null>; simulated_m: Record<string, number | null>; simulated_over_observed: Record<string, number | null> };
   const growthYears: [string, GrowthYear][] = growth ? Object.entries(growth.by_year_as_built as Record<string, GrowthYear>) : [];
   const metres = (v: number | null) => (v == null ? "n/a" : v.toLocaleString("en", { maximumFractionDigits: 0 }));
+  const pooled: Pooled | undefined = ev.baselines?.pooled;
+  const greedy = pooled?.ours_vs[GL];
+  const level = greedy ? greedy.final_ha.lo <= 0 && greedy.final_ha.hi >= 0 : false;   // the interval on the area difference includes zero
 
   return (
     <div className="flex flex-col gap-12">
@@ -166,6 +188,66 @@ export function EvidenceView() {
           </div>
         </section>
       ))}
+
+      {pooled && (
+        <section>
+          <h3 className="t-label text-base">Against the strongest baseline we could build</h3>
+          <p className="mb-2 max-w-[78ch] text-sm text-ink-soft">
+            Nearest flame is a simple response, so three more were added and all {pooled.n} fires on real terrain were run under each.
+            {greedy && (level
+              ? ` Greedy line burns the same area as minimum cut: the difference is ${signed(greedy.final_ha.mean)} ha, 95 % interval ${signed(greedy.final_ha.lo)} to ${signed(greedy.final_ha.hi)}, which includes zero.`
+              : ` Greedy line burns ${Math.abs(greedy.final_ha.mean).toFixed(1)} ha ${greedy.final_ha.mean > 0 ? "more" : "less"} than minimum cut (95 % interval ${signed(greedy.final_ha.lo)} to ${signed(greedy.final_ha.hi)}).`)}
+            {greedy && ` It takes ${greedy.actions.mean.toFixed(1)} more actions a fire (${greedy.actions.lo.toFixed(1)} to ${greedy.actions.hi.toFixed(1)}) and contains the fire ${Math.abs(greedy.containment_min.mean).toFixed(0)} minutes ${greedy.containment_min.mean > 0 ? "later" : "sooner"}.`}
+            {level && " So against the strongest baseline the planner saves work and time, not hectares."}
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[720px] border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-ink">
+                  <Th left>Response</Th><Th>Area burned, ha</Th><Th>Fires contained</Th><Th>Actions</Th><Th>Travel, km</Th>
+                  <Th>Contained after, min</Th><Th>Area more than minimum cut, 95 % interval</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {RESPONSES.filter(([key]) => pooled.strategies[key]).map(([key, label]) => {
+                  const s = pooled.strategies[key];
+                  const d = pooled.ours_vs[key]?.final_ha;
+                  return (
+                    <tr key={key} className="border-b border-rule">
+                      <Td left strong={key === MC}>{label}</Td><Td strong={key === MC}>{s.ha.toFixed(1)}</Td><Td>{s.contained_pct.toFixed(0)} %</Td>
+                      <Td>{s.actions.toFixed(1)}</Td><Td>{s.travel_km.toFixed(1)}</Td>
+                      <Td>{Number.isFinite(s.containment_min) ? s.containment_min.toFixed(0) : "none"}</Td>
+                      <Td>{d ? `${signed(d.mean)} (${signed(d.lo)} to ${signed(d.hi)})` : ""}</Td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 max-w-[78ch] text-[13px] text-ink-soft">{ev.baselines.note}</p>
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[560px] max-w-[760px] border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-ink">
+                  <Th left>Site</Th><Th>Fires</Th><Th>Greedy line, ha</Th><Th>Minimum cut, ha</Th><Th>Greedy line minus minimum cut, 95 % interval</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {Object.entries(pooled.by_place).map(([place, b]) => (
+                  <tr key={place} className="border-b border-rule">
+                    <Td left>{place.charAt(0).toUpperCase() + place.slice(1)}</Td><Td>{b.n}</Td><Td>{b.ha[GL].toFixed(1)}</Td><Td strong>{b.ha[MC].toFixed(1)}</Td>
+                    <Td>{signed(b.ours_vs[GL].mean)} ({signed(b.ours_vs[GL].lo)} to {signed(b.ours_vs[GL].hi)})</Td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 max-w-[78ch] text-[13px] text-ink-soft">
+            Ground crews walk across country and drive along the mapped roads; every response gets the same roads.
+            Ooty, Coonoor and Masinagudi have many roads. Mukurthi has a few tracks and no road.
+          </p>
+        </section>
+      )}
 
       {growth && (
         <section>
@@ -404,7 +486,8 @@ export function EvidenceView() {
           {growth
             ? <li>The spread rate is not fitted to real fires. Against satellite records it is the right scale, but it does not explain why fires travelled farther in some years than in others. Ember rules and what a crew can do in ten minutes are assumptions.</li>
             : <li>Nothing is calibrated against real fire behaviour. Spread rates, ember rules and what a crew can do in ten minutes are assumptions.</li>}
-          <li>The baseline is a simple one. A stronger baseline would narrow the gap.</li>
+          <li>The baselines are ours. The practice of a fire service was not available to compare with.</li>
+          <li>Road speeds are assumptions (10, 20 and 30 km/h by class of road, 1.8 km/h on foot), and a crew is assumed to have a vehicle wherever a road is mapped.</li>
           <li>The planner assumes the current wind persists. It re-plans when the wind changes; it does not foresee the change.</li>
           <li>The intervals treat fires as independent. On real terrain they share four sites, so the true uncertainty is wider.</li>
           <li>Results written {ev.written}. Sources: the scorecard files named in data/results/evidence.json.</li>

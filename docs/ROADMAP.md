@@ -383,8 +383,8 @@ prove ours was not tuned on it.
 - **H1 is done (20 Dec, 02:40).** Head attack, protect values and greedy line are in
   `fireline/policies.py`, in the scorecard and in the organisers' test run. Greedy line is the strongest:
   on the worst days it holds the same area as our planner (11.2 against 10.7 ha) with 25.4 actions
-  against 11.3. The README and the Round 1 brief now say so. Still to do under H1: show the four
-  baselines on the evidence page and in the deck.
+  against 11.3. The README and the Round 1 brief now say so. The evidence page shows all six responses
+  since 20 Dec, 06:42 (figures with roads: see the note on H4 below). Still to do under H1: the deck.
 - **The road half of H4 is done (20 Dec, 06:34).** Ground crews drive along mapped roads (10, 20, 30 km/h by
   class; assumptions) and walk elsewhere; every response gets the same roads. Every published number
   was run again. With roads greedy line burns the same area as our planner on every kind of day (5.1 ha
