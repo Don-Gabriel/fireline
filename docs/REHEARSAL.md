@@ -8,7 +8,7 @@ dataset. The rules are in [TEST_PROTOCOL.md](TEST_PROTOCOL.md).
 
 ## Was anything changed since the freeze
 
-Models and settings frozen at 2026-12-20 02:03:01 +0530. Code at commit `b74adf8`.
+Models and settings frozen at 2026-12-20 06:11:23 +0530. Code at commit `f15ed7d`.
 
 **Matches the freeze.** Every model file and every frozen value is as it was recorded.
 

@@ -62,6 +62,43 @@ def scorecard(path: Path, rng, title: str, note: str) -> dict | None:
 RIVALS = ["nearest flame", "head attack", "protect values", "greedy line"]
 
 
+MEASURES = ["final_ha", "actions", "containment_min", "travel_km", "value_lost"]
+
+
+def pooled(df: pd.DataFrame, rng, names: list, ours: str = "min-cut containment") -> dict:
+    """Every fire of a run together: each response's means, and our planner against each of the others on the
+    same fires, for area and for work. Needs the columns 'place' and 'kind'."""
+    by = df.groupby("strategy")
+    wide = {m: df.pivot_table(index=["place", "kind", "seed"], columns="strategy", values=m) for m in MEASURES}
+    out = {"n": int(len(wide["final_ha"])), "strategies": {}, "ours_vs": {}, "by_place": {}}
+    for s in names:
+        g = by.get_group(s)
+        out["strategies"][s] = {"ha": float(g["final_ha"].mean()), "contained_pct": float(100 * g["contained"].mean()),
+                                "containment_min": float(g["containment_min"].mean()), "actions": float(g["actions"].mean()),
+                                "travel_km": float(g["travel_km"].mean()), "value_lost": float(g["value_lost"].mean())}
+    rivals = [s for s in names if s not in (ours, "no intervention")]
+    for r in rivals:                                         # positive: the other response burns, does or takes more than ours
+        out["ours_vs"][r] = {m: paired((wide[m][r] - wide[m][ours]).dropna().to_numpy(), rng) for m in MEASURES}
+    for place, part in df.groupby("place", sort=False):
+        w = part.pivot_table(index=["kind", "seed"], columns="strategy", values="final_ha")
+        out["by_place"][place] = {"n": int(len(w)), "ha": {s: float(w[s].mean()) for s in names},
+                                  "ours_vs": {r: paired((w[r] - w[ours]).to_numpy(), rng) for r in rivals}}
+    return out
+
+
+def everyone_pooled(path: Path) -> dict | None:
+    """pooled() for a run file, when it holds all six responses."""
+    if not path.exists():
+        return None
+    df = pd.read_csv(path)
+    names = ["no intervention", *RIVALS, "min-cut containment"]
+    if not set(names) <= set(df["strategy"]):
+        return None
+    df["kind"] = df["condition"].str.split("/").str[-1]
+    df["place"] = df["condition"].str.split("/").str[0]
+    return pooled(df, np.random.default_rng(2), names)
+
+
 def baselines(path: Path) -> dict | None:
     """Our planner against four baselines on the same fires. Its own random numbers, so that adding this
     table leaves every interval elsewhere in the file as it was."""
@@ -88,6 +125,7 @@ def baselines(path: Path) -> dict | None:
         row["strongest_baseline_on_area"] = min(RIVALS, key=lambda r: row["strategies"][r]["ha"])
         rows.append(row)
     return {"title": "Real terrain, four baselines", "source": f"outputs/{path.name}", "runs": int(len(df)), "rows": rows,
+            "pooled": pooled(df[df["strategy"].isin(everyone)], rng, everyone),
             "note": "The same 80 fires per condition as the main table. Nearest flame: every unit to the closest flame it can put "
                     "out. Head attack: every unit to the fastest-moving edge it can put out. Protect values: ring a valuable "
                     "place when the fire is within two hours of it, otherwise nearest flame. Greedy line: each unit builds "
@@ -180,6 +218,10 @@ def main() -> None:
             ev["growth"]["doubled"] = fast
         if slow:
             ev["growth"]["halved"] = slow
+        for key, name in (("doubled_all", "scorecard_real_spread2.csv"), ("halved_all", "scorecard_real_spread05.csv")):
+            everyone = everyone_pooled(OUT / name)           # all six responses, where the run has them
+            if everyone:
+                ev["growth"][key] = everyone
     else:
         ev["missing"].append("outputs/growth_validation.json (python scripts/validate_growth.py)")
     ev["fleet"] = fleet(rng)

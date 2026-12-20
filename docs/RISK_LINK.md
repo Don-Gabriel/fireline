@@ -1,6 +1,6 @@
 # Risk model and simulator, linked: does it help the response?
 
-Written by `scripts/risk_link_experiment.py` from its last run (19 Dec 2026, 21:45). Numbers: `outputs/risk_link.json`.
+Written by `scripts/risk_link_experiment.py` from its last run (20 Dec 2026, 06:27). Numbers: `outputs/risk_link.json`.
 
 ## What is linked
 
@@ -10,7 +10,7 @@ Written by `scripts/risk_link_experiment.py` from its last run (19 Dec 2026, 21:
 
 ## The test
 
-84 recorded fires inside the four sites that the risk map never saw, each run under 4 recorded weather windows (dry_day, worst_days), with the same planner (race-constrained minimum cut, 4 crews and 1 helicopter) and three stations: 336 like-for-like cases, 1008 runs.
+85 recorded fires inside the four sites that the risk map never saw, each run under 4 recorded weather windows (dry_day, worst_days), with the same planner (race-constrained minimum cut, 4 crews and 1 helicopter) and three stations: 340 like-for-like cases, 1020 runs.
 
 Two folds keep the test fair:
 
@@ -19,46 +19,46 @@ Two folds keep the test fair:
 
 | Fold | Site | Detections in the test years | Fires used | Station: built | risk | even |
 |---|---|---|---|---|---|---|
-| held_out | masinagudi | 6 | 5 | (33, 33) | (41, 23) | (30, 30) |
+| held_out | masinagudi | 6 | 6 | (33, 33) | (34, 27) | (30, 30) |
 | held_out | ooty | 2 | 2 | (27, 11) | (23, 39) | (31, 32) |
 | held_out | coonoor | 8 | 8 | (30, 31) | (29, 41) | (34, 33) |
-| held_out | mukurthi | 0 | 0 | (58, 32) | (28, 31) | (31, 31) |
-| held_out_early | masinagudi | 25 | 24 | (33, 33) | (36, 30) | (30, 30) |
+| held_out | mukurthi | 0 | 0 | (58, 32) | (28, 34) | (31, 31) |
+| held_out_early | masinagudi | 25 | 24 | (33, 33) | (35, 30) | (30, 30) |
 | held_out_early | ooty | 4 | 4 | (27, 11) | (24, 43) | (31, 32) |
-| held_out_early | coonoor | 11 | 11 | (30, 31) | (36, 33) | (34, 33) |
-| held_out_early | mukurthi | 95 | 30 | (58, 32) | (37, 22) | (31, 31) |
+| held_out_early | coonoor | 11 | 11 | (30, 31) | (37, 36) | (34, 33) |
+| held_out_early | mukurthi | 95 | 30 | (58, 32) | (34, 22) | (31, 31) |
 
 ## Result
 
 | Station | Mean area burned | Mean distance to the fire | Contained | Value lost |
 |---|---|---|---|---|
-| built | 8.1 ha | 3.3 km | 100 % | 9.0 |
-| risk | 6.3 ha | 2.7 km | 100 % | 7.4 |
-| even | 6.2 ha | 2.5 km | 100 % | 7.3 |
+| built | 4.7 ha | 3.2 km | 100 % | 5.1 |
+| risk | 3.4 ha | 2.6 km | 100 % | 3.9 |
+| even | 3.2 ha | 2.4 km | 100 % | 3.7 |
 
 Area saved by the risk-sited station, same fire and weather (positive = risk station better; 95 % interval):
 
-- against the built station: +1.7 ha (+1.2 to +2.3); better in 115, worse in 32 of 336
-- against the even station: -0.2 ha (-0.5 to +0.2); better in 59, worse in 63 of 336
+- against the built station: +1.3 ha (+0.9 to +1.7); better in 78, worse in 21 of 340
+- against the even station: -0.2 ha (-0.3 to -0.1); better in 26, worse in 48 of 340
 
-Against the built station the risk-sited station burns less, and the interval excludes zero. Against the even station there is no reliable difference: the interval includes zero.
+Against the built station the risk-sited station burns less, and the interval excludes zero. Against the even station the risk-sited station burns MORE, and the interval excludes zero.
 The comparison with the even station is the one that says whether the *risk map* adds anything beyond putting the station in the middle of the fuel.
 
 By site:
 
 | Site | Fires | built | risk | even | risk vs built | risk vs even |
 |---|---|---|---|---|---|---|
-| coonoor | 19 | 5.5 ha | 5.7 ha | 5.9 ha | -0.2 (-0.7 to +0.1) | +0.2 (-0.2 to +0.6) |
-| masinagudi | 29 | 8.8 ha | 7.8 ha | 9.1 ha | +0.9 (+0.4 to +1.5) | +1.3 (+0.8 to +1.9) |
-| ooty | 6 | 8.7 ha | 8.3 ha | 6.8 ha | +0.3 (-2.9 to +3.7) | -1.6 (-4.0 to +0.4) |
-| mukurthi | 30 | 8.9 ha | 4.9 ha | 3.4 ha | +4.0 (+3.0 to +5.2) | -1.5 (-2.1 to -1.0) |
+| coonoor | 19 | 3.0 ha | 2.9 ha | 3.1 ha | +0.1 (-0.0 to +0.2) | +0.2 (+0.1 to +0.3) |
+| masinagudi | 30 | 3.9 ha | 4.0 ha | 4.0 ha | -0.1 (-0.2 to +0.1) | -0.0 (-0.1 to +0.1) |
+| ooty | 6 | 3.3 ha | 3.0 ha | 2.8 ha | +0.2 (-0.4 to +0.9) | -0.3 (-0.9 to +0.3) |
+| mukurthi | 30 | 6.8 ha | 3.3 ha | 2.7 ha | +3.5 (+2.5 to +4.5) | -0.6 (-0.9 to -0.4) |
 
 By weather:
 
 | Condition | built | risk | even | risk vs built | risk vs even |
 |---|---|---|---|---|---|
-| dry_day | 4.9 ha | 3.9 ha | 3.8 ha | +1.0 (+0.5 to +1.6) | -0.1 (-0.5 to +0.3) |
-| worst_days | 11.2 ha | 8.8 ha | 8.6 ha | +2.4 (+1.5 to +3.4) | -0.2 (-0.8 to +0.3) |
+| dry_day | 3.1 ha | 2.4 ha | 2.4 ha | +0.7 (+0.4 to +1.0) | -0.1 (-0.2 to +0.0) |
+| worst_days | 6.3 ha | 4.4 ha | 4.1 ha | +1.8 (+1.1 to +2.6) | -0.3 (-0.6 to -0.1) |
 
 ## Limits
 

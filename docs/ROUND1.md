@@ -8,8 +8,8 @@ section of [FIRELINE_PLAN.md](FIRELINE_PLAN.md) that is named beside it.
 
 Fireline simulates wildfire on Nilgiris terrain and plans containment. Instead of chasing the nearest
 flame, it cuts the fire off along the cheapest line crews can reach in time. On 80 worst-day fires it
-burns 38 % less than nearest-flame attack and matches the strongest baseline with under half the
-actions.
+burns half the area of nearest-flame attack, and it matches the strongest baseline with about a third
+of the actions.
 
 ## In 150 words
 
@@ -18,11 +18,11 @@ tool a duty officer can use. The simulator runs on a 64 × 64 grid of 100 m cell
 land cover and eight dry seasons of recorded weather for four Nilgiris sites. The planner treats
 containment as a minimum-cut problem: find the cheapest set of cells that separates the fire from
 everything else, using only cells a unit can reach before the fire does, and solve it again as the
-fire moves. Against the same fires, weather and units, it burns 10.7 ha where the nearest-flame
-response burns 17.3 ha, with 28 % fewer actions and 30 % less travel. Against the strongest of four
-baselines, a line-builder with no joint plan, it holds the same worst-day area with under half the
-actions. We checked the simulator against 393 real fires seen by satellite, and we report what did
-not work.
+fire moves. Against the same worst-day fires, weather, roads and units, it burns 5.8 ha where the
+nearest-flame response burns 12.2 ha, with a third fewer actions and a third less travel. Against the
+strongest of four baselines, a line-builder with no joint plan, it holds the same area with about a
+third of the actions. We checked the simulator against 393 real fires seen by satellite, and we report
+what did not work.
 
 ## By criterion
 
@@ -47,7 +47,7 @@ not work.
 
 - **Containment as a race-constrained minimum cut.** A cell can only be part of the line if a unit can
   reach and treat it before the fire arrives. Under that rule the cheapest closed line is an exact
-  minimum cut, found in 7.5 ms on average, so it can be re-solved every 30 minutes and on every wind
+  minimum cut, found in 7.8 ms on average, so it can be re-solved every 30 minutes and on every wind
   change.
 - **A language model that cannot invent a number.** The hosted model writes the commander's briefing;
   a check drops any answer holding a number that is not in the simulator state.
@@ -61,7 +61,7 @@ not work.
 - Units with speed, capacity and cooldown; a forecast solved as a shortest-path problem; an exact
   graph cut; paired experiments with bootstrap intervals; a data-quality pipeline with a
   fault-injection test; a local API and a web interface that run with no connection.
-- 177 automated tests. A 16-hour fire with the planner runs in 0.26 s.
+- 186 automated tests. A 16-hour fire with the planner runs in 0.26 s.
 - Where: [fireline/](../fireline), [tests/](../tests), plan sections 4, 5, 8 and 9.
 
 ### Research
@@ -80,15 +80,38 @@ not work.
 - The stated grid (64 × 64, 100 m, 10-minute step), limited units with movement, capacity and
   cooldown, and a core that runs without internet.
 - Baseline against optimised response under identical starting conditions, on the four measures the
-  statement names: burned area 17.3 → 10.7 ha, containment time 242 → 179 min, actions 15.7 → 11.3,
-  unit travel 14.8 → 10.4 km.
-- Adaptability: an unannounced 90° wind turn costs the planner 1.1 ha, a withdrawn crew 0.7 ha, and
+  statement names. On the 80 worst-day fires:
+
+<!-- table: worst_days -->
+| | Nearest flame | Minimum cut (ours) | Change |
+|---|---|---|---|
+| Area burned | 12.2 ha | **5.8 ha** | 52 % less |
+| Firefighting actions | 11.3 | **7.5** | 34 % fewer |
+| Distance travelled by units | 16.8 km | **11.3 km** | 33 % less |
+| Time to containment | 199 min | **125 min** | 74 min sooner |
+<!-- /table -->
+
+- Adaptability: an unannounced 90° wind turn costs the planner 0.5 ha, a withdrawn crew 0.2 ha, and
   every fire is still contained.
-- Against the strongest of four baselines on the worst days (greedy line: line built ahead of the fire
-  one cell at a time, no joint plan): the same area, 10.7 against 11.2 ha (difference 0.5, interval
-  −0.4 to 1.4), with 11.3 against 25.4 actions and containment in 179 against 219 minutes. On a dry
-  afternoon and with two fires the planner burns less than all four.
-- Where: `scripts/scorecard.py`, `fireline/policies.py`, the evidence page of the interface.
+- Against the strongest of four baselines (greedy line: line built ahead of the fire one cell at a
+  time, no joint plan), over all 400 fires: the same area, 5.1 ha each (difference 0.0, interval −0.2
+  to 0.2), with 6.2 against 21.3 actions and containment in 152 against 176 minutes.
+
+<!-- table: against_greedy -->
+| Condition | Area: greedy line, ours | Difference, 95 % interval | Actions | Minutes to containment | Distance, km |
+|---|---|---|---|---|---|
+| A dry afternoon | 3.2, 3.1 | 0.1 (−0.1 to 0.4) | 17.2, **3.7** | 131, **101** | 18.6, **6.2** |
+| One of the worst days on record | 5.9, 5.8 | 0.1 (−0.5 to 0.6) | 20.5, **7.5** | 143, **125** | 20.3, **11.3** |
+| A dry afternoon, second fire after four hours | 4.4, 4.3 | 0.1 (−0.2 to 0.5) | 30.6, **5.4** | 318, **281** | 38.8, **10.1** |
+| A worst day, wind turns 90° after two hours | 6.1, 6.4 | −0.3 (−0.9 to 0.3) | 20.7, **7.8** | 144, **126** | 20.3, **11.3** |
+| A worst day, a crew is withdrawn after two hours | 6.0, 6.0 | 0.0 (−0.5 to 0.7) | 17.4, **6.5** | 147, **127** | 16.3, **8.8** |
+<!-- /table -->
+
+- Ground crews drive along the mapped roads and walk elsewhere; every response gets the same roads.
+  Adding roads on 20 December lowered every figure and removed an area lead over greedy line that we
+  had reported on quiet days. The figures here are the ones with roads.
+- Where: `scripts/scorecard.py`, `scripts/reproduce.py` (re-makes every run), `fireline/policies.py`,
+  the evidence page of the interface.
 
 ### Dataset
 
@@ -107,7 +130,7 @@ not work.
 - A duty officer marks a fire on the map and gets an order sheet in about 3 seconds: which unit builds
   which stretch of line, in which direction, starting when, with a briefing in English or Tamil.
 - It needs a laptop and no connection.
-- On the worst recorded days it holds a fire to 10.7 ha that would burn 157 ha left alone.
+- On the worst recorded days it holds a fire to 5.8 ha that would burn 157 ha left alone.
 - Where: `.\run.bat` on Windows or `./run.sh` on Linux and macOS (the first run installs what it needs),
   then http://localhost:8000.
 
@@ -124,8 +147,9 @@ not work.
 
 - The fires are simulated. The spread rate is the right scale against 393 real fires (0.4 to 1.8 times
   the observed distance, depending on the year) and is not fitted to them.
-- That the planner burns less than every baseline on the worst days. Against greedy line it burns the
-  same and does it with less than half the work.
+- That the planner burns less than every baseline. Against greedy line it burns the same area on
+  every kind of day, and does it with under a third of the actions and 24 minutes sooner.
+- That the road speeds are right. They are assumptions (10, 20 and 30 km/h by class of road).
 - The planner does not foresee a wind change; it re-plans after one.
 - The organisers' datasets were not released when this was written.
 

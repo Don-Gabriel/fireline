@@ -19,6 +19,8 @@ between any two versions of any of them.
 | The portable fire-risk models (seven plain inputs), for a dataset that lacks our own inputs | `data/model/risk_portable_*.txt`, `data/model/risk_portable.json`; see [RISK_PORTABLE.md](RISK_PORTABLE.md) |
 | The simulator's values: base spread rate, wind and canopy factors, moisture of extinction, ember rules | `fireline/config.py` (`FuelBed`, `Spotting`) |
 | The planner's settings | defaults of `MinCutContainment` in `fireline/mincut.py` |
+| What a crew and a helicopter can do: speed, capacity, cooldown | `CREW`, `HELI` in `fireline/env.py` |
+| Speed of a ground crew along a track, a minor road and a main road | `ROAD_KMH` in `fireline/env.py`. Used on our own map sheets. The loader for the organisers' data reads no road layer, so their test runs with crews on foot |
 | Land cover to fuel density, moisture and value | `fireline/realdata.py` |
 | The list of the risk model's 29 inputs | `fireline/risk.py` |
 
@@ -31,8 +33,13 @@ Three ways to check us:
 
 1. **The tags.** The first freeze is committed and tagged `frozen-before-organisers-data` (pushed
    20 December, 01:55 IST). The portable models were added an hour later, still before the dataset was
-   released, and that state is tagged `frozen-before-organisers-data-2`. GitHub shows when each tag was
-   pushed. Compare with the time the dataset was released.
+   released, and that state is tagged `frozen-before-organisers-data-2`. On 20 December at 06:15 ground
+   crews were put on the roads, which changes how units move. No model file changed. The freeze was
+   written again, now also recording the unit settings and the road speeds, and that state is tagged
+   `frozen-before-organisers-data-4`. It is the freeze in force. Tag `-3` exists and should be ignored:
+   a failed commit left it on the commit before the road change, with the same freeze as `-2`, and we
+   do not move a tag once it is pushed. GitHub shows when each tag was pushed. Compare with the time
+   the dataset was released.
 2. **The test.** `tests/test_frozen.py` fails if a model file or a frozen value differs from
    `FROZEN.json`. It runs with every other test, on every push.
 3. **By hand.** `python scripts/freeze_models.py` prints every difference between the working tree and

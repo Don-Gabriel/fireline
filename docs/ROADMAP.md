@@ -385,6 +385,11 @@ prove ours was not tuned on it.
   on the worst days it holds the same area as our planner (11.2 against 10.7 ha) with 25.4 actions
   against 11.3. The README and the Round 1 brief now say so. Still to do under H1: show the four
   baselines on the evidence page and in the deck.
+- **The road half of H4 is done (20 Dec, 06:34).** Ground crews drive along mapped roads (10, 20, 30 km/h by
+  class; assumptions) and walk elsewhere; every response gets the same roads. Every published number
+  was run again. With roads greedy line burns the same area as our planner on every kind of day (5.1 ha
+  each over 400 fires), so the claim against the strongest baseline is now work and time only: 6.2
+  against 21.3 actions, 24 minutes sooner. Plan section 15t. Still to do under H4: the pull-back time.
 - **H1. Stronger baselines.** Today we beat one simple response. Add two that a firefighter would
   recognise: *head attack* (all units to the fastest-moving front) and *protect values* (build the
   line between the fire and the nearest village). Plus *greedy line* (add the best cell one at a
@@ -400,6 +405,12 @@ prove ours was not tuned on it.
 
 ### I. The whole evaluation, run again — Must, 1 session
 
+- **The command exists and has been run twice (20 Dec, 06:34).** `python scripts/reproduce.py` runs twelve
+  steps, 16,620 fire runs, in 1,013 s on 12 processes, and writes `data/results/reproduce.json`. Two full
+  runs gave identical tables. It does not re-train the models (they are frozen) and leaves out the
+  growth check by default (12 minutes, no units in it). `scripts/doc_tables.py` writes the result
+  tables in the README and the Round 1 brief from the evidence file, and a test fails if they differ.
+  Still to do under I: 20 new district points; the speed table; a run on a clean copy.
 - One command, `python scripts/reproduce.py`, runs every scorecard, the risk model, the growth check
   and the evidence file from nothing, and says how long it took.
 - Run with all six strategies, on the old four sheets and on 20 new district points, at three spread

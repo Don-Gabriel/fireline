@@ -5,8 +5,8 @@
     python scripts/reproduce.py --only real baselines evidence
 
 Each step is one command with fixed arguments and fixed seeds, so the same code gives the same files. The run is
-written to data/results/reproduce.json: the commit, the versions, and for each step the command, the time it took
-and the SHA-256 of what it wrote. For each table of runs it also keeps a SHA-256 taken without the timing columns:
+written to data/results/reproduce.json: the versions, and for each step the commit it ran on, the command, the time
+it took and the SHA-256 of what it wrote. For each table of runs it also keeps a SHA-256 taken without the timing columns:
 that value is the same every time the same code is run, and --check compares a new run with the record instead of
 replacing it. Works offline.
 
@@ -114,8 +114,8 @@ def main() -> int:
     import scipy
     record_path = ROOT / "data" / "results" / "reproduce.json"
     record = json.loads(record_path.read_text(encoding="utf-8")) if record_path.exists() else {"steps": {}}
-    record.update(commit=git("rev-parse", "HEAD"), uncommitted_changes=bool(git("status", "--porcelain", "--", "fireline", "scripts")),
-                  python=platform.python_version(), numpy=numpy.__version__, scipy=scipy.__version__,
+    commit, dirty = git("rev-parse", "HEAD"), bool(git("status", "--porcelain", "--", "fireline", "scripts"))
+    record.update(python=platform.python_version(), numpy=numpy.__version__, scipy=scipy.__version__,
                   machine=f"{platform.system()} {platform.machine()}", processes=args.jobs)
     OUT.mkdir(exist_ok=True)
     started = time.perf_counter()
@@ -140,7 +140,7 @@ def main() -> int:
                     print(f"   {w}: {'the same results as the record' if same else 'DIFFERENT from the record'}")
             print(f"   {seconds:.0f} s   {first}", flush=True)
             continue
-        record["steps"][s["key"]] = {"what": s["what"], "command": "python " + " ".join(s["cmd"]), "seconds": round(seconds, 1),
+        record["steps"][s["key"]] = {"commit": commit, "uncommitted_changes": dirty, "what": s["what"], "command": "python " + " ".join(s["cmd"]), "seconds": round(seconds, 1),
                                      "finished": time.strftime("%Y-%m-%d %H:%M:%S %z"),
                                      "files": {w: sha256(ROOT / w) for w in s["writes"] if (ROOT / w).exists()},
                                      "results": {w: results_sha256(ROOT / w) for w in s["writes"]

@@ -188,7 +188,10 @@ you know better, enter the difference as **A unit is delayed**.
 - Areas and times are simulated. They tell you which plan is better and roughly when, not what will
   be measured afterwards.
 - The planner assumes the wind it was last given holds. Tell it when the wind changes.
-- Units are assumed to move at one speed everywhere; roads are drawn but not yet used.
+- A ground crew is assumed to walk across country at 1.8 km/h and to drive along the roads on the map
+  at 10 km/h on a track, 20 on a minor road and 30 on a main road. The distance in an order is the
+  length of that way, not the straight line. If a road on the map is closed, or a crew has no vehicle,
+  enter the difference as **A unit is delayed**.
 - "Fire at your line from" on the phone page is when the fire would reach the nearest point of a
   unit's line if nobody stopped it. It is not a guarantee of safety before that time.
 - The Tamil pages have not yet been read by a Tamil speaker. Until they have, treat the English page

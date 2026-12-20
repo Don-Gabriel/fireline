@@ -1972,3 +1972,109 @@ environment was made with nothing in it, and the front page was followed.
   download a few hundred megabytes. NOT MEASURED on such a machine.
 - There is no licence file yet. Which licence to publish under is the team's decision, not a default.
 - A hosted copy with a public link (K5) waits for decision D3.
+
+## 15t. Crews on the roads, and every published number run again (20 Dec, 06:34)
+
+Roadmap H4 (the road half) and package I. **This section replaces the result figures in sections 15b
+to 15p wherever a ground crew is involved.** Those sections stay as the record of what was measured
+when crews walked everywhere.
+
+**What changed in the engine (FACT).** A step along a mapped road now costs a ground unit less than
+its length. The cost of crossing a cell is the walking speed divided by the road speed: 1.8 km/h on
+foot (3 cells in a 10-minute step, as before), 10 km/h on a track or path, 20 on a minor road, 30 on
+a main road. A step between two cells costs its length times the mean of the two. Shortest ways are
+found on those costs, so a crew goes round by road when that is quicker. Helicopters are unchanged.
+The distance a unit has travelled is still counted on the ground. Code: `ROAD_KMH`, `road_factor`,
+`FirelineEnv.refresh`, `_move` and `route_cells` in `fireline/env.py`.
+
+**ASSUMPTIONS.** The three road speeds. That a crew has a vehicle wherever a road is mapped, with no
+time to mount or dismount. That a road is open until fire is burning on it. Roads are from
+OpenStreetMap and were not checked on the ground.
+
+**Where the roads come from (FACT).** The region store (section 15n). The four original sheets take
+their road layer from it: the two share a footprint, and their elevations differ by 0.02 to 0.31 m
+on average with no shift of a cell. Road cells per sheet (track, minor, main): Masinagudi 19, 314,
+69; Ooty 86, 1,270, 351; Coonoor 27, 1,405, 347; Mukurthi 62, 0, 0.
+
+**Every strategy gets the same roads.** Travel is part of the environment, not of a planner.
+
+**Checked.**
+
+- Eight tests in `tests/test_roads.py`: the cost factor; a layer with no road in it changes nothing;
+  a crew covers 5 km of main road in one step and 300 m on foot; a helicopter is unaffected; distance
+  is counted on the ground; a withdrawn unit does not break the route lookup (a fault the incident
+  tests found in the first version).
+- **Generated terrain has no roads, so nothing there may change.** All 1,620 earlier runs that have a
+  counterpart (1,440 of the 60-fire run, 180 of the two-crew run) were run again and are equal in
+  every column: area, value lost, contained, actions, line cells, distance.
+- **The whole evaluation, twice.** `python scripts/reproduce.py` runs twelve steps with fixed
+  arguments and seeds: 16,620 fire runs in 1,013 s on 12 processes. It was run once on the working
+  copy and once on the committed code (`f15ed7d`). The eleven tables of runs came out identical in the two, timing columns apart.
+  The record of the second run is `data/results/reproduce.json`.
+
+**Results with roads (FACT, simulated).** 400 fires on real terrain, 4 crews and 1 helicopter.
+
+| Response | Area before roads, ha | Area with roads, ha | Actions | Distance, km | Minutes to containment |
+|---|---|---|---|---|---|
+| Left alone | 136.3 | 136.3 | 0 | 0 | not contained |
+| Nearest flame | 13.5 | 9.9 | 9.0 | 16.7 | 203 |
+| Head attack | 13.6 | 9.8 | 8.8 | 17.1 | 198 |
+| Protect values | 13.7 | 9.8 | 10.0 | 17.2 | 203 |
+| Greedy line | 9.5 | 5.1 | 21.3 | 22.9 | 176 |
+| Minimum cut (ours) | 8.6 | 5.1 | 6.2 | 9.6 | 152 |
+
+- Against nearest flame our planner burns 4.8 ha less a fire (95 % interval 3.7 to 6.0); less in 170
+  fires, more in 29, of 400.
+- **Against greedy line the area is the same: difference 0.0 ha (−0.2 to 0.2).** Before roads our
+  planner led by 0.9 ha over all fires and by 1.7 ha on dry afternoons. That lead is gone. What is
+  left is work and time: 15.1 fewer actions a fire (14.5 to 15.8; fewer in all 400), 13.3 km less
+  travel (12.2 to 14.4), contained 24 minutes sooner (20 to 29).
+- By site, greedy line minus ours: Masinagudi −0.2 ha (−0.4 to 0.1), Ooty −0.5 (−0.7 to −0.3),
+  Coonoor −0.6 (−0.8 to −0.4), Mukurthi +1.3 (0.6 to 2.1). Greedy line is slightly better where there
+  are many roads and worse where there are none.
+- Value lost: greedy line loses 0.4 less than our planner (0.0 to 0.7).
+- Worst days (80 fires): nearest flame 12.2 ha, greedy line 5.9, ours 5.8; actions 11.3, 20.5, 7.5;
+  minutes 199, 143, 125.
+- Surprises: a 90° wind turn costs our planner 0.5 ha (−0.1 to 1.3), a withdrawn crew 0.2 ha (0.0 to
+  0.4); every fire is still contained.
+- Planner with a part removed: no re-plan 111.3 ha and 6 % contained; no feasibility check 5.5 ha;
+  with the wind ensemble 5.2 ha (no gain, as before).
+- Fires started where the risk model expects them (240): nearest flame 8.0 ha, greedy line 4.1 (99 %
+  contained), ours 3.7.
+- Every spread rate doubled (400 fires): nearest flame 172.9 ha and 89 % contained, greedy line 40.6
+  and 92 %, ours 46.0 and 98 %. Greedy line minus ours −5.4 ha (−12.4 to 1.0), which includes zero.
+  Before roads our planner burned 155.9 ha at this rate: roads matter most when fire is fast.
+- Every spread rate halved: every response about 1.6 ha; greedy line 1.9.
+- Where the units wait (section 15g, run again, 1,020 runs): see [RISK_LINK.md](RISK_LINK.md). The
+  risk-weighted waiting point moved at two sites between the first run and this one and one more
+  recorded fire at Masinagudi qualifies as a start. Roads are not the cause: that point is chosen by
+  straight-line distance. The first run was made at 21:45 on 19 December and the risk map file in
+  `data/model/` was last written at 21:46, so this run is the one made on the frozen map.
+
+**INFERENCE.** With roads a crew reaches almost any line in time, so building line one cell at a time
+no longer arrives late, and a joint plan stops paying in hectares. It still pays in work, because a
+planless crew treats many cells that a closed line does not need. On Mukurthi, with no roads, the
+joint plan still burns less. This is what the half-rate run showed earlier from the other side: when
+units are fast relative to the fire, every sensible response holds it.
+
+**What this does to our claim.** The headline against nearest flame holds and is larger in
+proportion (about half the area). The claim against the strongest baseline is now only about work and
+time, on every kind of day. The README, the Round 1 brief and the user guide say so.
+
+**The freeze.** `data/model/FROZEN.json` was written again and now records the unit settings and the
+road speeds as well. No model file changed. Tag `frozen-before-organisers-data-4` on commit `f15ed7d`
+is the freeze in force. **A mistake to record:** the first attempt at that commit failed on a quoting
+error in its message, the tag command after it still ran, and tag `-3` was pushed on the previous
+commit (`13da8ae`), which holds the same freeze as tag `-2`. We do not move or delete a pushed tag, so
+`-3` stays and is to be ignored. The organisers' dataset had not been released or opened.
+
+**For the organisers' data.** The loader reads no road layer, so that test runs with crews on foot,
+exactly as the rehearsal did. The rehearsal's figures are unchanged.
+
+**Tables that cannot drift.** `scripts/doc_tables.py` writes the result tables in the README and the
+Round 1 brief from `data/results/evidence.json`; `tests/test_docs.py` fails if one differs, or if a
+link in any document leads nowhere.
+
+**Not done.** The pull-back time (the other half of H4). The evidence page and the deck still show
+three responses and the deck's figures are from before roads. The growth check and the briefing-writer
+check were not run again: neither involves a ground unit. The 20 new district points of package I.

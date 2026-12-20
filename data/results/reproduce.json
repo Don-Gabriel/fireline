@@ -1,0 +1,196 @@
+{
+ "steps": {
+  "real": {
+   "what": "Real terrain: nobody acts, nearest flame, minimum cut, and the planner with a part removed",
+   "command": "python scripts/scorecard.py --sites masinagudi ooty coonoor mukurthi --seeds 20 --jobs 12 --ablations --out outputs/scorecard_real_v4.csv",
+   "seconds": 211.5,
+   "finished": "2026-12-20 06:18:14 +0530",
+   "files": {
+    "outputs/scorecard_real_v4.csv": "1019529881ab2816214aed8b2142a977f1538e3a3e90ce85d4a63258b0c391a9"
+   },
+   "results": {
+    "outputs/scorecard_real_v4.csv": "ccb81534eda1c3f8709f3a5b436af213338cb3f0b165efc39430bbbaa1b5e505"
+   },
+   "commit": "f15ed7d3014be7feab344813389923a4c8202b02",
+   "uncommitted_changes": false
+  },
+  "baselines": {
+   "what": "Real terrain: the four baselines against minimum cut",
+   "command": "python scripts/scorecard.py --sites masinagudi ooty coonoor mukurthi --seeds 20 --jobs 12 --out outputs/scorecard_real_six.csv",
+   "seconds": 122.2,
+   "finished": "2026-12-20 06:20:17 +0530",
+   "files": {
+    "outputs/scorecard_real_six.csv": "35e5b41488b1eb6d90d3e5ac2822f74a0f93caaab461046889e987ef6768cc0b"
+   },
+   "results": {
+    "outputs/scorecard_real_six.csv": "724b3c166bf1b0523537d2b1ecd7c9dff11c8175bfc34a3cd6a5118449f84310"
+   },
+   "commit": "f15ed7d3014be7feab344813389923a4c8202b02",
+   "uncommitted_changes": false
+  },
+  "risk_ignition": {
+   "what": "Real terrain: fires started where the risk model expects them",
+   "command": "python scripts/scorecard.py --sites masinagudi ooty coonoor mukurthi --seeds 20 --jobs 12 --conditions dry_day worst_days two_fires --ignition risk --out outputs/scorecard_real_riskign_v2.csv",
+   "seconds": 69.7,
+   "finished": "2026-12-20 06:21:27 +0530",
+   "files": {
+    "outputs/scorecard_real_riskign_v2.csv": "7e2d966a9588a2f1bfa0f90d205398c469d1e6d7535b7956c90608d83c1487f8"
+   },
+   "results": {
+    "outputs/scorecard_real_riskign_v2.csv": "f92d571325247f2a24c6f7f0975841692057aa6784a4fd479e5f61e32040381a"
+   },
+   "commit": "f15ed7d3014be7feab344813389923a4c8202b02",
+   "uncommitted_changes": false
+  },
+  "double": {
+   "what": "Real terrain: every spread rate doubled",
+   "command": "python scripts/scorecard.py --sites masinagudi ooty coonoor mukurthi --seeds 20 --jobs 12 --spread 2.0 --out outputs/scorecard_real_spread2.csv",
+   "seconds": 208.7,
+   "finished": "2026-12-20 06:24:55 +0530",
+   "files": {
+    "outputs/scorecard_real_spread2.csv": "f12fcd303052f5b09deac11b21f3221596c2b481d1696d6fed2b6ce4f8858d9f"
+   },
+   "results": {
+    "outputs/scorecard_real_spread2.csv": "4931229fdf4d5fd6a107077a7649527c64f610205d1aed1c43945339960c9949"
+   },
+   "commit": "f15ed7d3014be7feab344813389923a4c8202b02",
+   "uncommitted_changes": false
+  },
+  "half": {
+   "what": "Real terrain: every spread rate halved",
+   "command": "python scripts/scorecard.py --sites masinagudi ooty coonoor mukurthi --seeds 20 --jobs 12 --spread 0.5 --out outputs/scorecard_real_spread05.csv",
+   "seconds": 92.9,
+   "finished": "2026-12-20 06:26:28 +0530",
+   "files": {
+    "outputs/scorecard_real_spread05.csv": "95cb1c01e970837803a5e0b27626097f6cc16bffbdfde4ec4cc7abcf00c9318a"
+   },
+   "results": {
+    "outputs/scorecard_real_spread05.csv": "5835eabc7b4dd8f24ac5ad3136ec0f3425f4c2e233e6982620293519b10444f1"
+   },
+   "commit": "f15ed7d3014be7feab344813389923a4c8202b02",
+   "uncommitted_changes": false
+  },
+  "station": {
+   "what": "Where the units wait: the built-up block, the risk-weighted cell, an even spread",
+   "command": "python scripts/risk_link_experiment.py --jobs 12",
+   "seconds": 35.8,
+   "finished": "2026-12-20 06:27:04 +0530",
+   "files": {
+    "outputs/risk_link.csv": "671d406680062bd2aec60f701fc7c26288aaddd2cb41cc13d3f0519ab68d5ff1",
+    "outputs/risk_link.json": "884a7b4779267d28005562b58bab777cece56bdcc6e5a70e740e0f9038d9b529",
+    "docs/RISK_LINK.md": "db0223f14da1b58043eca8c64293bfa1138bbebde1319fa97e30bc481f132c17"
+   },
+   "results": {
+    "outputs/risk_link.csv": "acc3ec422aa19e764a6c09999066519cd86a69db46b52b8afcdaa0db466d1bf8"
+   },
+   "commit": "f15ed7d3014be7feab344813389923a4c8202b02",
+   "uncommitted_changes": false
+  },
+  "generated": {
+   "what": "Generated terrain, 60 fires per condition (no roads: must not change)",
+   "command": "python scripts/scorecard.py --jobs 12 --seeds 60 --conditions steady windshift second_ignition severe --ablations --out outputs/scorecard_v5_60.csv",
+   "seconds": 153.2,
+   "finished": "2026-12-20 06:29:37 +0530",
+   "files": {
+    "outputs/scorecard_v5_60.csv": "6ec82a9fd0b281668ff9330a87c974c64092b9b952e90e183acc226d3c47ad17"
+   },
+   "results": {
+    "outputs/scorecard_v5_60.csv": "8837c200e9b0dbe65dce36a6fe20f8e6542aba29e8ef5208e8d18b58e4b3b9b0"
+   },
+   "commit": "f15ed7d3014be7feab344813389923a4c8202b02",
+   "uncommitted_changes": false
+  },
+  "crews2": {
+   "what": "Generated terrain with 2 ground crews",
+   "command": "python scripts/scorecard.py --jobs 12 --seeds 30 --conditions steady severe --crews 2 --out outputs/scorecard_crews2.csv",
+   "seconds": 28.5,
+   "finished": "2026-12-20 06:30:06 +0530",
+   "files": {
+    "outputs/scorecard_crews2.csv": "bf16911ddeface88d2d16a53bfdd42db9a73092daed5f2ad219e3028aea9103b"
+   },
+   "results": {
+    "outputs/scorecard_crews2.csv": "ecfc2a8b54a4234121569cfa899c8d2b8668bcb5c9ea9bf3ba03bef229f3b80c"
+   },
+   "commit": "f15ed7d3014be7feab344813389923a4c8202b02",
+   "uncommitted_changes": false
+  },
+  "crews6": {
+   "what": "Generated terrain with 6 ground crews",
+   "command": "python scripts/scorecard.py --jobs 12 --seeds 30 --conditions steady severe --crews 6 --out outputs/scorecard_crews6.csv",
+   "seconds": 27.2,
+   "finished": "2026-12-20 06:30:33 +0530",
+   "files": {
+    "outputs/scorecard_crews6.csv": "e3288849784a48d51646723c566fae6155cd8bee72c5a059c0f250a6d99fb0c7"
+   },
+   "results": {
+    "outputs/scorecard_crews6.csv": "7ea9d833814eb6913f5cb925b24ea6ffa60a7d6a66f411d46f90ac76988b5bbd"
+   },
+   "commit": "f15ed7d3014be7feab344813389923a4c8202b02",
+   "uncommitted_changes": false
+  },
+  "crews8": {
+   "what": "Generated terrain with 8 ground crews",
+   "command": "python scripts/scorecard.py --jobs 12 --seeds 30 --conditions steady severe --crews 8 --out outputs/scorecard_crews8.csv",
+   "seconds": 27.4,
+   "finished": "2026-12-20 06:31:00 +0530",
+   "files": {
+    "outputs/scorecard_crews8.csv": "8367de27ddd8938796d161fad4cc49b84545ac21a873082a01a90453cf8868b0"
+   },
+   "results": {
+    "outputs/scorecard_crews8.csv": "843e97738cf5899098f3c799778af4b5ed33453b73b0ada3490158ee32e9d7f3"
+   },
+   "commit": "f15ed7d3014be7feab344813389923a4c8202b02",
+   "uncommitted_changes": false
+  },
+  "timing": {
+   "what": "How long a plan takes, on one process so that the times are not shared",
+   "command": "python scripts/scorecard.py --seeds 10 --conditions steady severe --jobs 1 --out outputs/scorecard_timing.csv",
+   "seconds": 34.0,
+   "finished": "2026-12-20 06:31:34 +0530",
+   "files": {
+    "outputs/scorecard_timing.csv": "63a3377e942d6201c0d00e3477f479de035b88782ae708d9dde35a6390194d16"
+   },
+   "results": {
+    "outputs/scorecard_timing.csv": "332bc29813d368852bfe1c56ec9e5c75d6034431273bb83cb7928598fe15e7d2"
+   },
+   "commit": "f15ed7d3014be7feab344813389923a4c8202b02",
+   "uncommitted_changes": false
+  },
+  "evidence": {
+   "what": "Collect everything into the file the evidence page and the documents read",
+   "command": "python scripts/build_evidence.py",
+   "seconds": 1.3,
+   "finished": "2026-12-20 06:31:36 +0530",
+   "files": {
+    "data/results/evidence.json": "b26d1db69c2a9d3d1ac537afb4950ad9dd7e8072934982796802bd5d124f6137"
+   },
+   "results": {},
+   "commit": "f15ed7d3014be7feab344813389923a4c8202b02",
+   "uncommitted_changes": false
+  }
+ },
+ "python": "3.11.9",
+ "numpy": "2.4.6",
+ "scipy": "1.17.1",
+ "machine": "Windows AMD64",
+ "processes": 12,
+ "last_run": {
+  "steps": [
+   "real",
+   "baselines",
+   "risk_ignition",
+   "double",
+   "half",
+   "station",
+   "generated",
+   "crews2",
+   "crews6",
+   "crews8",
+   "timing",
+   "evidence"
+  ],
+  "seconds": 1012.9,
+  "finished": "2026-12-20 06:31:36 +0530"
+ },
+ "note": "Each step records the commit it ran on. 'results' is a SHA-256 of the table without its timing columns: the same code gives the same value on every run."
+}
