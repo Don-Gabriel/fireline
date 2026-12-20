@@ -399,6 +399,11 @@ prove ours was not tuned on it.
   recognise: *head attack* (all units to the fastest-moving front) and *protect values* (build the
   line between the fire and the nearest village). Plus *greedy line* (add the best cell one at a
   time), which is the obvious cheaper version of our own idea.
+- **H2 is done (20 Dec, 10:08).** A floor under every plan on the 400 real fires (2.9 ha; ours is 2.2 ha
+  above it and exactly on it for 162 fires), and the best plan found by search on 199 small cases (ours as
+  shipped 0.66 of a cell above it, greedy line 0.07, ours with work free 0.10). The price the planner puts
+  on an action explains the small cases and makes no difference on the real fires. `scripts/gap.py`,
+  `data/results/gap.json`, plan section 15v. Not on the evidence page yet.
 - **H2. How close to the best possible.** On small cases where every plan can be tried, compare ours
   with the best one. Report the gap.
 - **H3. Coordination measured.** Idle unit-minutes, units sent to the same cell, area saved per

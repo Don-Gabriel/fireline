@@ -146,6 +146,41 @@ than greedy line (3.8 against 5.5 ha). With roads greedy line reaches its line i
 are level. We changed the published numbers rather than keep the better-looking ones. The earlier
 figures are in the history of this file at commit `13da8ae`.
 
+**How close to the best possible.** Two measurements ([gap.py](scripts/gap.py), plan section 15v).
+
+*A floor under every plan.* The fire is the same whatever anyone does until the first moment a unit
+can be at a cell the fire has reached. What has burned by then burns under every plan. Over the 400
+fires that floor averages 2.9 ha. None of the 2,400 runs came out below it.
+
+| Response | Area burned, ha | Above the floor, ha (95 % interval) | Fires exactly at the floor | Fires within 1 ha of it |
+|---|---|---|---|---|
+| Nearest flame | 9.9 | 7.0 (5.7 to 8.4) | 103 | 192 |
+| Head attack | 9.8 | 6.9 (5.4 to 8.5) | 105 | 200 |
+| Protect values | 9.8 | 6.9 (5.6 to 8.3) | 100 | 183 |
+| Greedy line | 5.1 | 2.2 (1.8 to 2.8) | 187 | 283 |
+| Minimum cut (ours) | 5.1 | 2.2 (1.8 to 2.8) | 162 | 278 |
+
+So no plan, however good, could save more than 2.2 ha a fire on average over ours, and on 162 of the
+400 fires ours burned the least that is possible. Greedy line reaches the floor on more fires (187).
+The floor is not the best plan: the best plan lies somewhere between the floor and these figures.
+
+*The best plan itself, on small cases.* On 200 patches of 12 to 48 cells with one or two ground crews,
+a search tried every plan (which cells each crew treats, in what order) and proved the best one in 199;
+one was not finished and is left out. The best plan burns 2.03 cells on average.
+
+| Response | Cells burned | Above the best plan | Cases where it is the best plan | Actions |
+|---|---|---|---|---|
+| Nearest flame | 4.65 | 2.63 | 82 of 199 | 4.0 |
+| Greedy line | 2.09 | 0.07 | 187 | 6.9 |
+| Minimum cut as shipped | 2.69 | 0.66 | 136 | 3.6 |
+| Minimum cut, work costs nothing | 2.13 | 0.10 | 183 | 3.9 |
+
+Our planner prices one action at 2 hectares, so on a patch this small it sometimes judges the last
+few cells not worth the work. Told that work costs nothing it is within a tenth of a cell of the best
+plan with a little over half of greedy line's actions. On the 400 real fires the price makes no
+measurable difference (5.08 ha at the lowest price against 5.12 as shipped; difference 0.04, interval
+-0.10 to 0.17), so the shipped setting stays.
+
 **Fire-risk model.** Tested on 2,570,976 square-days from 2020 to 2024, of which 879 had a fire.
 ROC AUC is 0.869 when each year is predicted from earlier years, and 0.843 when whole blocks of the
 map are also held out. The riskiest 5 % of square-days hold 53 % of the fires, against 40 % for the
@@ -183,7 +218,7 @@ Every claim above is on simulated fires, so we looked for ways it could be wrong
 - **The briefing writer.** On 40 incident states the hosted model's English passed the number check
   40 times out of 40, and its Tamil 39 out of 40. A failed answer, or no connection, leaves the
   template text.
-- **Tests.** 196 automated tests: fire runs faster downwind and upslope, a closed line holds, the same
+- **Tests.** 209 automated tests: fire runs faster downwind and upslope, a closed line holds, the same
   request gives the same answer.
 
 ![The evidence page: every comparison with its interval](docs/img/evidence.png)
@@ -200,6 +235,8 @@ We report these because they are results too.
 - With only two crews in strong wind the planner has no measurable advantage.
 - A planless baseline (greedy line) holds the same area as our planner on every kind of day, and a
   little less on the sheets with many roads. Our advantage is in work and time, not in hectares.
+- On small cases solved exactly, greedy line is nearer the best plan than our planner as shipped
+  (0.07 against 0.66 of a cell above it), because ours counts the work. It uses about half the actions.
 - Our planner loses slightly more of what is worth protecting than greedy line does (0.4 units a fire
   on a scale where one ordinary cell is 1; interval 0.0 to 0.7).
 - A 2-billion-parameter model fine-tuned on 1,200 number-checked briefings (Adaption AutoScientist)
@@ -216,6 +253,9 @@ We report these because they are results too.
 - Road speeds are assumptions, and a crew is assumed to have a vehicle wherever a road is mapped.
   Roads come from OpenStreetMap and were not checked on the ground. Fire does not close a road until
   it is burning on it.
+- The floor under every plan is not the best plan; how far the best plan is above it on a real fire
+  is not known. The best plan was found only on small cases: ground crews only, steady wind, no
+  embers, patches of at most 48 cells. One of 200 was not solved within the search limit.
 - The pull-back time on an order covers only the way a crew came in, in one simulated run with the
   order carried out and the wind as given. In 80 example fires, 2 of 109 ground units got a time to
   leave by and 6 a warning that the fire would be across their way in first; for the other 101 the
@@ -281,6 +321,7 @@ the tables with the record in `data/results/reproduce.json` instead of replacing
 hand:
 
 ```
+.venv\Scripts\python scripts\gap.py --jobs 12
 .venv\Scripts\python scripts\validate_growth.py
 .venv\Scripts\python scripts\build_risk_model.py
 .venv\Scripts\python scripts\doc_tables.py --write
@@ -288,9 +329,10 @@ hand:
 .venv\Scripts\python scripts\render_sites.py
 ```
 
-The first is the check against satellite records (12 minutes). The second trains the risk model again
-and would break the freeze, so it is for a reader who wants to see that it can be done, not for us.
-The third writes the result tables in the documents from the evidence file.
+The first measures the gap to the best possible (about 12 minutes; `--check` compares with the record in
+`data/results/gap.json`). The second is the check against satellite records (12 minutes). The third
+trains the risk model again and would break the freeze, so it is for a reader who wants to see that it
+can be done, not for us. The fourth writes the result tables in the documents from the evidence file.
 
 Everything above runs offline. The interface fetches today's forecast when it can (one small request to
 Open-Meteo) and works from the stored copy, or from a typed wind, when it cannot; set `FIRELINE_OFFLINE=1`
@@ -326,6 +368,7 @@ fireline/   physics, landscape, realdata, sim, forecast, env (units), policies, 
             incidents (the record: roster, reports, orders; rows are only added),
             exports (order as text and PDF, lines as GeoJSON and KML, after-action report),
             fieldpage (one unit's order as a page for a phone, English or Tamil, and its QR code),
+            bound (the least any plan can burn), exact (the best plan on small cases, by search),
             server (local API), copilot (optional hosted model)
 web/        the interface (Next.js); web/out is the built site the Python server serves
 scripts/    scorecard, render_compare, render_sites, build_risk_model, risk_link_experiment, fetch_real_data,
@@ -333,7 +376,7 @@ scripts/    scorecard, render_compare, render_sites, build_risk_model, risk_link
             make_teacher_dataset, finetune_briefing_model, validate_growth, freeze_models,
             build_portable_risk_model, make_mock_organisers_data, evaluate_on_organisers,
             fetch_district_data, reproduce (every run again, with a record), doc_tables (result tables
-            in the documents, from the evidence file), check_docs (links)
+            in the documents, from the evidence file), check_docs (links), gap (how far from the best possible)
 tests/      physics and simulator consistency, spotting and safety, planner, real data,
             data quality and risk features, risk link, growth check, briefing number check, the local API
 docs/       FIRELINE_PLAN.md (research, design, results, audit), ROADMAP.md (plan to the deadline),

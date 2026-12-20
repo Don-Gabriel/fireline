@@ -61,7 +61,7 @@ what did not work.
 - Units with speed, capacity and cooldown; a forecast solved as a shortest-path problem; an exact
   graph cut; paired experiments with bootstrap intervals; a data-quality pipeline with a
   fault-injection test; a local API and a web interface that run with no connection.
-- 196 automated tests. A 16-hour fire with the planner runs in 0.26 s.
+- 209 automated tests. A 16-hour fire with the planner runs in 0.26 s.
 - Where: [fireline/](../fireline), [tests/](../tests), plan sections 4, 5, 8 and 9.
 
 ### Research
@@ -72,8 +72,12 @@ what did not work.
 - We tested our own ideas and kept the negative results: the wind ensemble did not help, the risk map
   does not site a station better than a central point, one fitted spread rate does not hold across
   years, and the small fine-tuned model was judged worse than its base.
+- We measured how far the planner is from the best possible. A floor that no plan can beat averages
+  2.9 ha a fire; ours burns 5.1, so at most 2.2 ha a fire is left to gain, and on 162 of 400 fires
+  ours is at the floor. On 199 small cases a search proved the best plan: ours as shipped is 0.66 of a
+  cell above it, greedy line 0.07.
 - Where: [FIRELINE_PLAN.md](FIRELINE_PLAN.md) (each statement is marked fact, inference or
-  assumption), sections 15b, 15g and 15i.
+  assumption), sections 15b, 15g, 15i and 15v.
 
 ### Relevance to the problem statement
 
@@ -145,6 +149,8 @@ what did not work.
 
 ## What we do not claim
 
+- That our plan is the best possible. On real fires we know only that nothing can beat it by more than
+  2.2 ha a fire on average; on small cases solved exactly it is 0.66 of a cell above the best plan.
 - The fires are simulated. The spread rate is the right scale against 393 real fires (0.4 to 1.8 times
   the observed distance, depending on the year) and is not fitted to them.
 - That the planner burns less than every baseline. Against greedy line it burns the same area on

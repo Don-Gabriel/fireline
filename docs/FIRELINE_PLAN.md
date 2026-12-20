@@ -2165,3 +2165,150 @@ panel, which was "Remove", twice, on this machine's own desk record. Two example
 The record is append-only and refused a direct undo, so both were added again through the desk; the
 roster has the same eight units, with the two retirements on record. Browser checks now refuse every
 request that is not a read, and run against the separate check record.
+
+## 15v. How close to the best possible (20 Dec, 10:08)
+
+**What was asked.** Roadmap H2: "On small cases where every plan can be tried, compare ours with the
+best one. Report the gap."
+
+**What was done.** Three measurements, all by `python scripts/gap.py --jobs 12` (about 12 minutes),
+recorded in `data/results/gap.json`; `--check` runs them again and compares.
+
+### 1. A floor under every plan, on the 400 real fires
+
+The small cases answer the question as asked, but a judge will ask about the real fires. On those,
+trying every plan is out of reach, so we bound it from below instead (`fireline/bound.py`).
+
+**The argument.** Take the fire with nobody acting. An action on a cell changes nothing until two
+things have happened: a unit has got there, and the fire has too (a line built ahead of the fire has
+no effect until the fire would have crossed it; a flame can only be put out once it burns). For each
+cell take the later of those two times, and over all cells the earliest. Before that minute the fire
+is the same under every plan, so every cell that burns before it burns under every plan.
+
+Everything is counted in the units' favour, so the floor cannot be too high: flames never block the
+way, no unit is delayed or withdrawn, a helicopter never waits for water and is given the cell it
+gains by rounding, every flame is weak enough to attack. The engine also moves a ground unit for free
+when the fire is about to reach where it stands; that can only happen at a cell the fire reaches in
+that step, where the unit could already have acted, so it cannot bring an effect forward.
+
+**MEASURED, 400 fires (20 a kind at four sites, six responses each, with roads).** The floor averages
+2.90 ha. The area already burned when the units may set out averages 2.54 ha, and the first minute
+anything can change is on average minute 67.
+
+| Response | Area burned, ha | Above the floor, ha (95 %) | At the floor | Within 1 ha | Worst, ha above |
+|---|---|---|---|---|---|
+| Left alone | 136.26 | 133.36 (124.58 to 142.03) | 0 | 0 | 508 |
+| Nearest flame | 9.91 | 7.01 (5.67 to 8.44) | 103 | 192 | 104 |
+| Head attack | 9.79 | 6.88 (5.37 to 8.50) | 105 | 200 | 186 |
+| Protect values | 9.81 | 6.91 (5.62 to 8.33) | 100 | 183 | 104 |
+| Greedy line | 5.14 | 2.24 (1.78 to 2.77) | 187 | 283 | 43 |
+| Minimum cut (ours) | 5.12 | 2.22 (1.76 to 2.77) | 162 | 278 | 44 |
+
+By kind of day (floor; ours; greedy line; nearest flame, ha): dry day 2.23; 3.08; 3.23; 4.29. Two
+fires 2.23; 4.26; 4.41; 6.46. Worst days 3.35; 5.85; 5.91; 12.22. Wind turn 3.35; 6.39; 6.10; 14.16.
+Crew lost 3.35; 6.01; 6.04; 12.41. (The floor ignores the second fire, the wind turn and the lost
+crew, which is in the units' favour.)
+
+**What it says.** No plan can save more than 2.2 ha a fire on average over ours. On 162 fires ours
+burned exactly the least possible. Greedy line is on the floor more often (187 fires), level with us
+on the mean.
+
+**What it does not say.** The floor is not the best plan. On a given fire the best plan lies between
+the floor and what the better response achieved, and we do not know where.
+
+**Check that it is a floor.** Of the 2,400 runs, 0 burned less than the floor of their fire. The test
+`test_no_response_ever_burns_less_than_the_floor` repeats that on generated terrain, with the
+work-free planner included.
+
+### 2. The best plan itself, on small cases
+
+**A small case** (`fireline/exact.py`, `small_case(k)`): a 17 by 17 cell map with a patch of fuel of 3
+to 6 by 4 to 8 cells (a few of them bare), tilted up to about 7 degrees, steady wind of 2 to 8 m/s
+from any direction, one fire, one crew (even k) or two (odd k) waiting 2 to 5 cells from the patch,
+called out after 20 to 60 minutes. No helicopter, no embers. 24 hours.
+
+**A plan** is what each crew treats and in what order. Whenever a crew has nothing to do it is given
+one cell (any cell that will burn if nothing more is done, or any burning edge cell it is able to put
+out) or told to stop. It goes there by the engine's own movement and treats the cell at the first
+step it can, as every response does. The search tries every such sequence.
+
+**Why it finishes.** A branch is dropped (a) once it has burned as much as the best plan found so far,
+(b) when the floor of part 1, measured from where the branch stands, is already that much, (c) when
+its state (fire, crews, step) was reached before. None of the three can remove a better plan. The
+search starts from the best any response achieved, so it only has to look for something better.
+
+**MEASURED, 200 cases.** 199 solved to proof (100 with one crew, 99 with two); case 97 hit the limit
+of 300 choices and is left out. Mean patch 25.5 cells. Choices examined: 6 on average. The best plan
+burns 2.03 cells on average; the floor of part 1 on these cases is 1.82, and the best plan equals the
+floor in 181 of 199. In 7 cases the search found a plan better than every response.
+
+| Response | Cells burned | Above the best plan | Cases where it is the best plan | Worst, cells above | Actions |
+|---|---|---|---|---|---|
+| Nobody acts | 20.33 | 18.30 | 1 | 42 | 0 |
+| Nearest flame | 4.65 | 2.63 | 82 | 23 | 3.97 |
+| Greedy line | 2.09 | 0.07 | 187 | 2 | 6.92 |
+| Minimum cut as shipped | 2.69 | 0.66 | 136 | 10 | 3.58 |
+| Minimum cut, work free | 2.13 | 0.10 | 183 | 3 | 3.89 |
+| The best plan | 2.03 | 0 | 199 | 0 | not counted |
+
+Cells are those burned within the 24 hours. With nobody acting, and in at least one case with our
+planner as shipped, the fire was still burning at the end; in every case with the other three
+responses it was over.
+
+**What it says.** On cases this small greedy line is the nearest to the best plan. Our planner as
+shipped is two thirds of a cell above it, and the reason is its own objective, not a failure to find
+the line: it prices one action at 2 cells (`lam = 2.0`), so it lets a few cells go when stopping them
+costs more actions than they are worth. With that price set to 0.1 it is within a tenth of a cell of
+the best plan, using 3.89 actions against greedy line's 6.92.
+
+### 3. Does the price matter on real fires?
+
+The same 400 fires, our planner with one action priced at 2.0 (as shipped), 1.0, 0.5 and 0.1 ha:
+
+| Price of an action, ha | Area burned, ha | Actions | Above the floor, ha | Less than as shipped, ha (95 %) |
+|---|---|---|---|---|
+| 2.0 (shipped) | 5.12 | 6.2 | 2.22 | 0 |
+| 1.0 | 5.10 | 6.1 | 2.20 | 0.02 (-0.02 to 0.07) |
+| 0.5 | 5.12 | 6.2 | 2.22 | 0.00 (-0.06 to 0.06) |
+| 0.1 | 5.08 | 6.3 | 2.18 | 0.04 (-0.10 to 0.17) |
+
+No. On a real fire hundreds of hectares are at stake and the price of a handful of actions does not
+change the cut. Every fire is contained at every price. **The shipped setting stays** (and with it
+the freeze): changing it would buy nothing we can measure.
+
+INFERENCE: the 2.2 ha between our planner and the floor on real fires is therefore not the price of
+work. The likely cause is time: after the first unit can act, the fire keeps growing while the line
+is built, and the floor gives the units that time for free.
+
+### What was tried and dropped
+
+- A floor for each branch of the search from a quick forecast instead of running the fire: the quick
+  forecast ignores progress already made along an edge, so it can put the first effect too late and
+  the floor too high. Not safe, not used.
+- The case maker was changed twice after results had been read, and that should be known. The first
+  set (patches of at most 30 cells, called out after 10 to 30 minutes, 12 hours) was too easy: the
+  best plan equalled the floor in 59 of 60 cases and some fires were still burning at the end. The
+  second is the published one. A third, harder (called out after 30 to 90 minutes, crews up to 6 cells
+  away), had 4 of 60 cases solved after nine minutes and was stopped. The order of the responses was
+  the same in the first two sets, on 60 cases each: above the best plan, greedy line 0.08 and 0.07,
+  ours as shipped 0.82 and 0.78, ours with work free 0.08 and 0.15.
+- 200 cases with a limit of 2,000 choices: one case ran for more than ten minutes. The limit was set
+  to 300 and that case is reported as unsolved.
+
+### Code and checks
+
+`fireline/bound.py` (`first_action_step`, `floor`), `fireline/exact.py` (`small_case`, `best_plan`,
+`solve_case`, `summary`), `scripts/gap.py`, `tests/test_gap.py` (13 tests: when a unit can first act,
+the floor on flat ground, no unit means everything is the floor, no response below the floor, a copy
+of a run is independent, a case is the same every time, the best plan lies between the floor and
+every response, the plan found gives its own result when carried out again and nothing beats it, a
+search cut short says so).
+
+### Limits
+
+- The floor is a bound, not an optimum, and it is loose by an unknown amount on real fires.
+- The exact search covers ground crews only, steady wind, no embers, patches of at most 48 cells.
+- A plan in the search never tells a crew to walk somewhere and wait, and a crew always stands where
+  the engine's shortest way puts it. A plan outside that family could in principle do better.
+- "Best" means fewest cells burned. Value at risk, work and time are not in it.
+- Not on the evidence page or in the deck yet.
