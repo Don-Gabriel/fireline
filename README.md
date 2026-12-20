@@ -56,7 +56,7 @@ themselves; [data/results/reproduce.json](data/results/reproduce.json) is the re
 | Today's forecast | The hourly forecast for the region, checked and stored. A fire can be planned on it hour by hour. With no connection the stored copy is used and every screen says how old it is. | [live.py](fireline/live.py) |
 | Incident record | Open an incident with named units from a roster. Each report from the field (wind changed, unit delayed, unit withdrawn, fire seen elsewhere) re-makes the plan and shows what changed. Nothing on record can be altered. Ends in a one-page after-action report. | [incidents.py](fireline/incidents.py), plan section 15q |
 | What leaves the desk | The order as text or a one-page PDF with its map; the fire edge and the line to build as GeoJSON and KML for any map tool. | [exports.py](fireline/exports.py) |
-| Order on a phone | One page per unit, opened by a code scanned from the desk: task, map, when to be on task, when the fire is expected at its line. English or Tamil with the same numbers. Stays readable when the signal drops and says when a newer order is issued. | [fieldpage.py](fireline/fieldpage.py), plan section 15r |
+| Order on a phone | One page per unit, opened by a code scanned from the desk: task, map, when to be on task, when the fire is expected at its line, and the time to leave by when the fire is expected to cut the way out. English or Tamil with the same numbers. Stays readable when the signal drops and says when a newer order is issued. | [fieldpage.py](fireline/fieldpage.py), plan section 15r |
 | Duty-desk interface | Click anywhere on a map of the region, or type a latitude and longitude, and get an order sheet: who builds what, where, starting when. Runs offline. | [server.py](fireline/server.py), [web/](web/README.md) |
 | Briefing writer | A hosted language model rewrites the order in English or Tamil. Every number is checked against the simulator state. | [copilot.py](fireline/copilot.py), [briefing.py](fireline/briefing.py) |
 
@@ -183,7 +183,7 @@ Every claim above is on simulated fires, so we looked for ways it could be wrong
 - **The briefing writer.** On 40 incident states the hosted model's English passed the number check
   40 times out of 40, and its Tamil 39 out of 40. A failed answer, or no connection, leaves the
   template text.
-- **Tests.** 186 automated tests: fire runs faster downwind and upslope, a closed line holds, the same
+- **Tests.** 196 automated tests: fire runs faster downwind and upslope, a closed line holds, the same
   request gives the same answer.
 
 ![The evidence page: every comparison with its interval](docs/img/evidence.png)
@@ -216,6 +216,10 @@ We report these because they are results too.
 - Road speeds are assumptions, and a crew is assumed to have a vehicle wherever a road is mapped.
   Roads come from OpenStreetMap and were not checked on the ground. Fire does not close a road until
   it is burning on it.
+- The pull-back time on an order covers only the way a crew came in, in one simulated run with the
+  order carried out and the wind as given. In 80 example fires, 2 of 109 ground units got a time to
+  leave by and 6 a warning that the fire would be across their way in first; for the other 101 the
+  way stayed open. It does not look for another way out.
 - No Tamil text here, on the phone page or in the briefing, has been read by a Tamil speaker.
 - The phone page has not been tried on a real phone or outdoors; its contrast was measured instead.
 - The organisers' datasets were not released when this was written.

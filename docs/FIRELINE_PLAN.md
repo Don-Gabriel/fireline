@@ -2081,7 +2081,87 @@ from our planner with its interval, and greedy line against ours site by site. I
 by the numbers: it says "the same area" only while the interval includes zero. Checked at 1440, 768
 and 390 px: no sideways overflow of the page, no console errors.
 
-**Not done.** The pull-back time (the other half of H4). The deck still shows three responses and its
+**Not done.** The pull-back time (the other half of H4; done since, section 15u). The deck still shows three responses and its
 figures are from before roads. The screenshots of the desk and of an incident in the README were
 taken before roads; the orders in them would differ now. The growth check and the briefing-writer
 check were not run again: neither involves a ground unit. The 20 new district points of package I.
+
+## 15u. Pull-back time on every order (20 Dec, 08:56)
+
+**What was asked.** Roadmap H4: "Every order carries a pull-back time: the last moment the unit can
+leave before the fire reaches its way out."
+
+**What it is.** For each ground crew with a task, the order now carries the way it would take to its
+line (the cheapest way from where it stands, along roads where that is quicker) and, for every cell
+of that way, the minutes needed to get back to it from the line. Against the fire as it runs *with
+the order carried out*, each cell of the way is one of three things:
+
+| The cell | What it means | What the order says |
+|---|---|---|
+| burned before the order was given | behind the fire | nothing |
+| burns before the crew would pass it going in | the fire is across the way in first | "Fire across its way in at ..." |
+| burns after the crew has passed | the way out is cut behind the crew | "Leave the line by ..." |
+
+The time to leave by is the earliest, over the cells that burn behind the crew, of (when the cell
+burns, less the minutes back to it), less a margin of 10 minutes (one step of the simulation;
+ASSUMPTION). If that time comes before the crew can be on task, the order says so in red and tells
+the desk not to send it by that way. Every ground crew's page also gives the time to get back to
+where it set out. A helicopter gets none of this.
+
+**FACT (from the code).** Flame stops a ground unit; burned ground does not (`fireline/env.py`,
+`refresh`). That is why a cell that burns before the crew arrives is a warning and not a time.
+
+**Two definitions tried and dropped.**
+1. *Against the fire if nobody acts, at the line and on the way.* Over 48 fires, 47 of 65 ground
+   units had fire beside their line as the order was given, because the planner builds line at the
+   fire's edge. A time that says "leave now" to almost everyone says nothing.
+2. *Against the fire with the order carried out, any cell of the way.* Over 80 fires, 7 of the 8
+   units with a time had one before they could start. Looking at each: the fire crossed their way in
+   before they got there. That is a different message, so it became the second row above.
+
+**MEASURED, 80 example fires** (4 sites, dry day and worst days, 10 seeds each; every one had an
+order; 109 ground units with a task): way expected to stay open 101; fire across the way in before
+the crew arrives 6; a time to leave by 2. Of those two, one has 36 minutes on its line (Ooty, worst
+days, seed 9: on task at 1 h 10 min, leave by 1 h 46 min) and one has a time before it can start
+(Masinagudi, worst days, seed 4: a direct attack on a burning edge, where the cell it comes in by
+burns a few minutes after it arrives). So on fires the plan contains, the message is nearly always
+"your way out stays open, and getting back takes N minutes". That is the honest result, not a
+dramatic one.
+
+**Where it shows.** Desk, both "Who does what" tables: a line under the task, only when the way is
+not expected to stay open, with a note under the table. Copied order and text order: the same words
+at the end of the unit's line. PDF: a "Leave the line by" column and a note. GeoJSON: `leave_by` on
+each unit's line. After-action report: on each order's unit lines. Phone page: a block under the two
+times, in English and Tamil with the same numbers (the Tamil page is still refused if its numbers
+differ). When an order is re-made and a way out that was open is now cut, or the time is 20 minutes
+or more sooner, "What changed" says so. Orders stored before today have no such field and show
+nothing.
+
+**Code.** `FirelineEnv.route` (the way, with the travel left from each cell; `route_cells` now uses
+it), `server.add_leave` and `LEAVE_MARGIN_MIN`, `exports.leave`, `fieldpage` strings `leave`,
+`wayout`, `wayin`, `leave_way`, `leave_crossed`, `leave_clear`, `back`, `leave_late`,
+`LeaveLine` in `web/src/components/incident-view.tsx`.
+
+**Checked.** `tests/test_pullback.py`, 10 tests: each of the three cases on made-up ground, a time
+before the start, helicopters and idle units, the way itself (starts at the unit, ends within one
+cell of the line, 24 cells for 24 cells), "What changed", every order from the desk against its own
+run, and the phone page in both languages for each case. All 196 tests pass. The freeze check
+matches. `reproduce.py --check --only crews2`: 360 fire runs, the same results as the record, so the
+change to the engine's route lookup altered no result. In the browser at 1440, 768 and 390 px, with
+the three cases written into the desk's answers: both tables and the phone page, no sideways
+overflow, no console errors. First version put the line in the narrow time column, where it broke in
+the middle of a time; it now sits under the task.
+
+**Limits.**
+- One simulated run, the wind as last given. Smoke, spotting and a wind change are not in it.
+- Only the way the crew came in. It does not look for another way out or a safety zone.
+- The margin is 10 minutes for everyone; a real margin depends on the crew and the ground.
+- A cell counts from the minute it starts to burn, and as open again once it has burned out; how
+  long a road stays impassable after the front has passed is not modelled.
+- The Tamil sentences were not read by a Tamil speaker.
+
+**A mistake during the check.** A browser check of mine clicked the first button in the roster
+panel, which was "Remove", twice, on this machine's own desk record. Two example units were retired.
+The record is append-only and refused a direct undo, so both were added again through the desk; the
+roster has the same eight units, with the two retirements on record. Browser checks now refuse every
+request that is not a read, and run against the separate check record.

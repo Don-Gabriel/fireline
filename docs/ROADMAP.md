@@ -389,7 +389,12 @@ prove ours was not tuned on it.
   class; assumptions) and walk elsewhere; every response gets the same roads. Every published number
   was run again. With roads greedy line burns the same area as our planner on every kind of day (5.1 ha
   each over 400 fires), so the claim against the strongest baseline is now work and time only: 6.2
-  against 21.3 actions, 24 minutes sooner. Plan section 15t. Still to do under H4: the pull-back time.
+  against 21.3 actions, 24 minutes sooner. Plan section 15t.
+- **The pull-back half of H4 is done (20 Dec, 08:56).** Every order gives each ground crew the time to
+  get back, and says one of three things about the way it came in: leave the line by a stated time
+  (the fire is expected to cut the way behind it), the fire is across the way in before the crew gets
+  there, or the way stays open. On the desk, the phone page in both languages, the text order, the
+  PDF, the map file and the report. Plan section 15u. H4 is complete.
 - **H1. Stronger baselines.** Today we beat one simple response. Add two that a firefighter would
   recognise: *head attack* (all units to the fastest-moving front) and *protect values* (build the
   line between the fire and the nearest village). Plus *greedy line* (add the best cell one at a

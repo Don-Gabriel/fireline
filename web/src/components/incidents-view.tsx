@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Copy, FileText, Map as MapIcon, Printer } from "lucide-react";
 import { FireMap } from "@/components/fire-map";
-import { metres, minutes, SHORT, task } from "@/components/incident-view";
+import { LEAVE_NOTE, LeaveLine, leaveBy, metres, minutes, SHORT, task } from "@/components/incident-view";
 import { Dial, Pick } from "@/components/scenario-form";
 import { Timeline } from "@/components/timeline";
 import { Button } from "@/components/ui/button";
@@ -212,7 +212,7 @@ export function IncidentsView({ selected, onSelect, active }: { selected: number
     : "";
   const sheet = order
     ? [`${inc!.name}. Order ${inc!.orders.length}, ${minutes(order.at_min)} after the first report.`, headline + ".",
-       ...order.body.units.map((u) => `${u.name}: ${task(u)}${u.first_cell ? `, ${u.travel_km} km ${u.bearing}, on task at ${minutes(u.start_min ?? 0)}` : ""}.`),
+       ...order.body.units.map((u) => `${u.name}: ${task(u)}${u.first_cell ? `, ${u.travel_km} km ${u.bearing}, on task at ${minutes(u.start_min ?? 0)}` : ""}${leaveBy(u).text ? `, ${leaveBy(u).text}` : ""}.`),
        "", order.body.text].join("\n")
     : "";
 
@@ -430,6 +430,7 @@ export function IncidentsView({ selected, onSelect, active }: { selected: number
                       <td className="py-1.5 pr-2">
                         {r.status === "withdrawn" ? "Withdrawn" : u?.first_cell ? task(u) : away(r.status) ? "No task yet" : u ? task(u) : "Stand by"}
                         {u?.first_cell && <span className="t-num text-ink-soft">, {u.travel_km} km {SHORT[u.bearing ?? ""] ?? u.bearing}</span>}
+                        {u?.first_cell && r.status !== "withdrawn" && <LeaveLine u={u} />}
                         {away(r.status) && <span className="block text-[13px] text-ink-soft">{r.status.replace(/^./, (c) => c.toUpperCase())}</span>}
                       </td>
                       <td className="t-num whitespace-nowrap py-1.5 text-right">{u?.first_cell ? minutes(u.start_min ?? 0) : ""}</td>
@@ -437,6 +438,9 @@ export function IncidentsView({ selected, onSelect, active }: { selected: number
                   );
                 })}
               </tbody>
+              {order.body.units.some((u) => leaveBy(u).text) && (
+                <tfoot><tr><td colSpan={3} className="pt-1.5 text-[12px] leading-snug text-ink-soft">{LEAVE_NOTE}</td></tr></tfoot>
+              )}
             </table>
 
             <div>

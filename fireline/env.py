@@ -187,15 +187,39 @@ class FirelineEnv:
             return float("inf")
         if u.spec.air:
             return float(window.min())
+        way = self.route(uid, target)
+        if not way:
+            return float("inf")
+        return float(sum(np.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(way, way[1:])))
+
+    def route(self, uid: int, target) -> list[tuple[int, int, float]]:
+        """The way a ground unit would take to come within one cell of the target, from where it stands.
+
+        Each cell comes with the travel still to go from there to the end, in cells of walking: divided by the
+        unit's speed it is a time, and it is also the time to come back from the end to that cell. Empty when
+        there is no way, and for a unit in the air."""
+        u = next(x for x in self.units if x.uid == uid)
+        if u.spec.air:
+            return []
+        h, w = self.grid.shape
+        d = self.dist[uid]
+        r0, r1 = max(target[0] - 1, 0), min(target[0] + 2, h)
+        c0, c1 = max(target[1] - 1, 0), min(target[1] + 2, w)
+        window = d[r0:r1, c0:c1]
+        if not np.isfinite(window).any():
+            return []
         k = np.unravel_index(np.argmin(window), window.shape)
-        node, start, pred, length = (r0 + int(k[0])) * w + c0 + int(k[1]), u.pos[0] * w + u.pos[1], self.pred[uid], 0.0
-        while node != start:
-            before = int(pred[node])
-            if before < 0:
-                return float("inf")
-            length += float(np.hypot(node // w - before // w, node % w - before % w))
-            node = before
-        return length
+        node, start, pred, nodes = (r0 + int(k[0])) * w + c0 + int(k[1]), u.pos[0] * w + u.pos[1], self.pred[uid], []
+        total = float(d.ravel()[node])
+        while True:
+            nodes.append(node)
+            if node == start:
+                break
+            node = int(pred[node])
+            if node < 0:
+                return []
+        flat = d.ravel()
+        return [(n // w, n % w, total - float(flat[n])) for n in reversed(nodes)]
 
     def _move(self, u: Unit, target, near: bool) -> None:
         if near and cheb(u.pos, target) <= 1:

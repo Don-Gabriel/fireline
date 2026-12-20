@@ -14,6 +14,9 @@ import numpy as np
 
 COVER_TINT = ("#c7d8bb", "#d7dcbb", "#e7e4c2", "#efe5c8", "#e6c8c2", "#e9e5da", "#bcd5e6", "#cddfd9")
 INK, FLAME, CHAR, PLAN = (20, 35, 58), (240, 80, 30), (59, 54, 50), (31, 95, 191)
+LEAVE_NOTE = ("Leave the line by: given when the fire, with this order carried out, is still expected to cut the way a unit "
+              "came in, behind it. It is 10 minutes before the last moment the unit could get through. If the fire comes "
+              "sooner, leave sooner.")
 SIM_NOTE = ("Areas and times are the simulator's, run from the reports on record. They are not a survey: "
             "the burned area on the ground has to be measured.")
 
@@ -56,6 +59,18 @@ def said(event: dict, names: dict, units: int) -> str:
 
 
 # ---- the order ---------------------------------------------------------------------------------------------
+def leave(u: dict) -> str:
+    """What an order says about a unit's way out: the time to leave its line by, or that the fire is across its way
+    in before it gets there. Empty when the way is expected to stay open, for a helicopter, and for an order made
+    before pull-back times were worked out."""
+    why = u.get("leave_why")
+    if why == "way":
+        late = u.get("start_min") is not None and u["leave_min"] <= u["start_min"]
+        return f"leave the line by {clock(u['leave_min'])}" + (" (BEFORE IT CAN START: do not send by this way)" if late else "")
+    if why == "crossed":
+        return f"fire expected across its way in at {clock(u['cross_min'])}, before it gets there"
+    return ""
+
 def order_text(inc: dict, n: int) -> str:
     """Order `n` (1 = the first) as text that can be read out, pasted into a message, or printed."""
     o = inc["orders"][n - 1]
@@ -65,13 +80,14 @@ def order_text(inc: dict, n: int) -> str:
              headline(b) + ".", ""]
     for u in b["units"]:
         where = f", {u['travel_km']} km {u['bearing']} of where it stands, on task at {clock(u.get('start_min'))}" if u.get("first_cell") else ""
-        lines.append(f"- {u['name']}: {task(u)}{where}.")
+        out = leave(u)
+        lines.append(f"- {u['name']}: {task(u)}{where}{', ' + out if out else ''}.")
     if not o["changes"].get("first"):
         lines += ["", f"What changed from order {n - 1}:"] + [f"- {t}" for t in o["changes"]["lines"]]
     e = b["expect"]
     lines += ["", f"With this order: {e['final_ha']:.0f} ha burned, " +
               (f"contained after {clock(e['containment_min'])}." if e["contained"] else "not contained within 16 h."),
-              f"If nobody acts: {e['nobody_acts_ha']:.0f} ha in 16 h.", "", "Briefing:", b["text"], "", SIM_NOTE]
+              f"If nobody acts: {e['nobody_acts_ha']:.0f} ha in 16 h.", "", "Briefing:", b["text"], "", LEAVE_NOTE, SIM_NOTE]
     if not b.get("feasible", True):
         lines.insert(7, "THESE UNITS CANNOT FINISH THE WHOLE LINE BEFORE THE FIRE REACHES IT. Ask for more units.")
     return "\n".join(lines) + "\n"
@@ -176,11 +192,14 @@ def order_pdf(inc: dict, n: int, layers: dict, run: dict, ignition) -> bytes:
                            f"{o['issued_at'].replace('T', ' ')}. Opened {inc['opened_at'].replace('T', ' ')}."), small)]
     if not b.get("feasible", True):
         story.append(Paragraph("These units cannot finish the whole line before the fire reaches it. Ask for more units.", head))
-    rows = [["", "Unit", "Task", "From where it stands", "On task at"]]
+    rows = [["", "Unit", "Task", "From where it stands", "On task at", "Leave the line by"]]
     for u in b["units"]:
+        out = {"way": lambda: clock(u["leave_min"]), "crossed": lambda: f"fire across way in at {clock(u['cross_min'])}",
+               "clear": lambda: "way out open"}.get(u.get("leave_why"), lambda: "")()
         rows.append([str(u["uid"] + 1), Paragraph(esc(u["name"]), base), Paragraph(esc(task(u)[0].upper() + task(u)[1:]), base),
-                     f"{u['travel_km']} km {u['bearing']}" if u.get("first_cell") else "", clock(u.get("start_min")) if u.get("first_cell") else ""])
-    table = Table(rows, colWidths=[8 * mm, 38 * mm, 62 * mm, 38 * mm, 28 * mm])
+                     f"{u['travel_km']} km {u['bearing']}" if u.get("first_cell") else "", clock(u.get("start_min")) if u.get("first_cell") else "",
+                     Paragraph(esc(out), base)])
+    table = Table(rows, colWidths=[8 * mm, 34 * mm, 52 * mm, 30 * mm, 22 * mm, 28 * mm])
     table.setStyle(TableStyle([("FONT", (0, 0), (-1, 0), "Helvetica-Bold", 8.5), ("FONT", (0, 1), (-1, -1), "Helvetica", 9.5),
                                ("TEXTCOLOR", (0, 0), (-1, -1), ink), ("LINEBELOW", (0, 0), (-1, 0), 0.8, ink),
                                ("LINEBELOW", (0, 1), (-1, -1), 0.3, colors.Color(0.76, 0.79, 0.75)),
@@ -202,6 +221,7 @@ def order_pdf(inc: dict, n: int, layers: dict, run: dict, ignition) -> bytes:
               Paragraph(f"Map: north is up, {across / 10:.1f} km across, one square is 100 m. Dark is burned, orange is burning when the order is "
                         "given, blue squares are line to build, numbered marks are where each unit starts work, the ring is where the fire was "
                         "first reported, small dark squares are roads.", small),
+              Paragraph(esc(LEAVE_NOTE), small),
               Paragraph(esc(SIM_NOTE), small)]
     out = io.BytesIO()
     SimpleDocTemplate(out, pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=16 * mm, bottomMargin=14 * mm,
@@ -237,7 +257,7 @@ def features(inc: dict, n: int, run: dict, ignition, to_latlon) -> list[dict]:
         if cells:
             pts = [[round(v, 6) for v in reversed(to_latlon(r + 0.5, c + 0.5))] for r, c in cells]
             out.append({"type": "Feature", "properties": {"kind": "line to build", "unit": u["name"], "cells": len(cells),
-                                                          "on_task_at": clock(u.get("start_min"))},
+                                                          "on_task_at": clock(u.get("start_min")), "leave_by": leave(u)},
                         "geometry": {"type": "LineString" if len(pts) > 1 else "Point", "coordinates": pts if len(pts) > 1 else pts[0]}})
         for r, c, kind in u["jobs"]:
             if kind == "attack":
@@ -303,7 +323,8 @@ def report_html(inc: dict, plan: dict) -> str:
     orders = []
     for k, o in enumerate(inc["orders"]):
         tasks = "".join(f"<li><b>{esc(u['name'])}</b>: {esc(task(u))}"
-                        + (f", on task at {clock(u.get('start_min'))}" if u.get("first_cell") else "") + ".</li>" for u in o["body"]["units"])
+                        + (f", on task at {clock(u.get('start_min'))}" if u.get("first_cell") else "")
+                        + (f", {esc(leave(u))}" if leave(u) else "") + ".</li>" for u in o["body"]["units"])
         orders.append(f"<h3>Order {k + 1}, {clock(o['at_min'])} after the first report</h3><p>{esc(headline(o['body']))}.</p><ul>{tasks}</ul>")
     units = "".join(f"<tr><td>{esc(u['name'])}</td><td>{'Helicopter' if u['kind'] == 'heli' else 'Ground crew'}</td>"
                     f"<td>{esc(u['home_name'])}</td><td>{esc(u['status'])}</td></tr>" for u in plan["roster"])

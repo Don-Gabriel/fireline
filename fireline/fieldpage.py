@@ -44,6 +44,14 @@ STRINGS = {
         "newer": "A newer order has been issued.", "reload": "Show the latest order",
         "nosignal": "No signal since {t}. This is the order as last received.", "print": "Print", "other_lang": "தமிழ்",
         "h": "h", "min": "min", "crew": "Ground crew", "heli": "Helicopter", "desk": "From the duty desk",
+        "leave": "Leave your line by", "wayout": "Your way out", "wayin": "Fire across your way in from",
+        "leave_crossed": "The fire is expected across your way in before you get there. Do not go through flame: go round "
+                         "over burned ground, or wait. Tell the desk if you cannot get through.",
+        "leave_way": "Even with this order carried out, the fire is expected across the way you came in. This is 10 minutes "
+                     "before the last moment you could still get through. If the fire comes sooner, leave sooner.",
+        "leave_clear": "Expected to stay open if this order is carried out",
+        "back": "Getting back to where you set out takes about {t}.",
+        "leave_late": "The time to leave comes before you can be on task. Do not go in by this way. Tell the desk.",
     },
     "ta": {
         "lang": "ta", "title": "தீயணைப்பு உத்தரவு", "order": "உத்தரவு {n}",
@@ -72,6 +80,17 @@ STRINGS = {
         "newer": "புதிய உத்தரவு வழங்கப்பட்டுள்ளது.", "reload": "புதிய உத்தரவைக் காட்டு",
         "nosignal": "{t} முதல் இணைப்பு இல்லை. இது கடைசியாகப் பெறப்பட்ட உத்தரவு.", "print": "அச்சிடு", "other_lang": "English",
         "h": "மணி", "min": "நிமி", "crew": "தரைக் குழு", "heli": "ஹெலிகாப்டர்", "desk": "கட்டுப்பாட்டு மேசையிலிருந்து",
+        "leave": "கோட்டை விட்டு வெளியேற வேண்டிய இறுதி நேரம்",
+        "wayout": "நீங்கள் வெளியேறும் வழி", "wayin": "நீங்கள் செல்லும் வழியைத் தீ கடக்கும் நேரம்",
+        "leave_crossed": "நீங்கள் சென்றடைவதற்கு முன்பே தீ உங்கள் வழியைக் கடக்கும் என எதிர்பார்க்கப்படுகிறது. தீச்சுவாலை வழியாகச் "
+                         "செல்ல வேண்டாம்: எரிந்து முடிந்த நிலத்தின் வழியாகச் சுற்றிச் செல்லவும், அல்லது காத்திருக்கவும். செல்ல "
+                         "முடியாவிட்டால் கட்டுப்பாட்டு மேசைக்குத் தெரிவிக்கவும்.",
+        "leave_way": "இந்த உத்தரவு நிறைவேற்றப்பட்டாலும், நீங்கள் வந்த வழியைத் தீ கடக்கும் என எதிர்பார்க்கப்படுகிறது. அந்த வழியில் "
+                     "நீங்கள் வெளியேறக்கூடிய கடைசி நேரத்திற்கு 10 நிமிடம் முன் இது. தீ முன்னதாக வந்தால் முன்னதாகவே வெளியேறவும்.",
+        "leave_clear": "இந்த உத்தரவு நிறைவேற்றப்பட்டால் வழி திறந்திருக்கும் என எதிர்பார்க்கப்படுகிறது",
+        "back": "நீங்கள் புறப்பட்ட இடத்திற்குத் திரும்ப சுமார் {t} ஆகும்.",
+        "leave_late": "பணியைத் தொடங்கும் முன்பே வெளியேற வேண்டிய நேரம் வந்துவிடும். இந்த வழியாக உள்ளே செல்ல வேண்டாம். "
+                      "கட்டுப்பாட்டு மேசைக்குத் தெரிவிக்கவும்.",
     },
 }
 
@@ -133,7 +152,9 @@ def facts(inc: dict, plan: dict, slot: int, to_latlon=None) -> dict:
            "order": n, "issued_min": o["at_min"], "line_m": len(line) * 100, "attack": len(jobs) - len(line),
            "has_task": bool(mine and mine.get("first_cell")), "others": []}
     if out["has_task"]:
-        out.update(travel_km=mine["travel_km"], bearing=mine["bearing"], start_min=mine["start_min"])
+        out.update(travel_km=mine["travel_km"], bearing=mine["bearing"], start_min=mine["start_min"],
+                   leave_min=mine.get("leave_min"), leave_why=mine.get("leave_why"),      # absent on orders made before 20 Dec
+                   back_min=mine.get("back_min"), cross_min=mine.get("cross_min"))
         if to_latlon is not None:
             lat, lon = to_latlon(mine["first_cell"][0] + 0.5, mine["first_cell"][1] + 0.5)
             out["latlon"] = (round(lat, 5), round(lon, 5))
@@ -188,6 +209,20 @@ def page(f: dict, lang: str, map_png: bytes | None, map_km: float, base: str) ->
                       f'<div><span class="k">{esc(s["ontask"])}</span><span class="t">{esc(clock(f["start_min"], s))}</span>'
                       f'<span class="w">{esc(s["about"].format(w=wall(f["opened_at"], f["start_min"])))}</span></div>'
                       f'<div><span class="k">{esc(s["fire"])}</span>{fire}</div></div>')
+        why = f.get("leave_why")
+        back = f'<p class="note">{esc(s["back"].format(t=clock(f["back_min"], s)))}</p>' if f.get("back_min") is not None else ""
+        if why == "way":                                     # the fire is expected across the way out: the pull-back time
+            too_late = f["leave_min"] <= f["start_min"]
+            blocks.append(f'<div class="leave"><span class="k">{esc(s["leave"])}</span><span class="t">{esc(clock(f["leave_min"], s))}</span>'
+                          f'<span class="w">{esc(s["about"].format(w=wall(f["opened_at"], f["leave_min"])))}</span></div>'
+                          f'<p class="note">{esc(s["leave_way"])}</p>' + back
+                          + (f'<p class="warn">{esc(s["leave_late"])}</p>' if too_late else ""))
+        elif why == "crossed":                               # the fire is across the way in before the unit gets there
+            blocks.append(f'<div class="leave"><span class="k">{esc(s["wayin"])}</span><span class="t">{esc(clock(f["cross_min"], s))}</span>'
+                          f'<span class="w">{esc(s["about"].format(w=wall(f["opened_at"], f["cross_min"])))}</span></div>'
+                          f'<p class="warn">{esc(s["leave_crossed"])}</p>' + back)
+        elif why == "clear":
+            blocks.append(f'<div class="leave"><span class="k">{esc(s["wayout"])}</span><span class="w">{esc(s["leave_clear"])}</span></div>' + back)
         if f["fire_min"] is not None:
             late = f["fire_min"] <= f["start_min"]
             blocks.append(f'<p class="{"warn" if late else "note"}">{esc(s["fire_first"] if late else s["fire_note"])}</p>')
@@ -219,6 +254,8 @@ def page(f: dict, lang: str, map_png: bytes | None, map_km: float, base: str) ->
   .where .k {{ display: inline; }} .where .n {{ font-weight: 600; white-space: nowrap; }}
   .times {{ display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 6px; padding: 12px 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }}
   .times .t {{ display: block; font-size: 1.45rem; font-weight: 700; line-height: 1.2; }} .times .w {{ display: block; font-weight: 600; }}
+  .leave {{ margin: 10px 0 4px; padding: 8px 0 8px 12px; border-left: 6px solid var(--ink); }}
+  .leave .t {{ display: block; font-size: 1.45rem; font-weight: 700; line-height: 1.2; }} .leave .w {{ display: block; font-weight: 600; }}
   .note {{ color: var(--soft); font-size: .92rem; }}
   .warn {{ border-left: 6px solid var(--warn); padding: 6px 0 6px 10px; font-weight: 600; }}
   img {{ display: block; width: 100%; height: auto; border: 2px solid var(--ink); }}

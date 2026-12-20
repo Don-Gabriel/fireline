@@ -34,6 +34,29 @@ export const SHORT: Record<string, string> = { north: "N", "north-east": "NE", e
 export const minutes = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`);
 export const metres = (cells: number, cellM: number) => (cells * cellM >= 1000 ? `${((cells * cellM) / 1000).toFixed(1)} km` : `${cells * cellM} m`);
 
+/** A unit's pull-back time as the desk shows it: a time to leave by when the fire is expected to cut its way out behind
+ *  it, or a warning that the fire is across its way in before it gets there. Empty when the way stays open. */
+export function leaveBy(u: Order["units"][number]): { text: string; late: boolean } {
+  if (u.leave_why === "way" && u.leave_min != null) {
+    const late = u.leave_min <= (u.start_min ?? 0);
+    return { text: `leave the line by ${minutes(u.leave_min)}${late ? ": before it can start" : ""}`, late };
+  }
+  if (u.leave_why === "crossed" && u.cross_min != null) return { text: `fire across its way in at ${minutes(u.cross_min)}`, late: false };
+  return { text: "", late: false };
+}
+
+export const LEAVE_NOTE = "A time to leave by is given when the fire, with this order carried out, is still expected to cut the way a unit came in: 10 minutes before the last moment it could get through.";
+
+/** Under "on task": what the order says about the unit's way out, when it is not expected to stay open. */
+export function LeaveLine({ u }: { u: Order["units"][number] }) {
+  const leave = leaveBy(u);
+  if (!leave.text) return null;
+  return (
+    <span className={`t-num mt-0.5 block text-[13px] font-semibold leading-snug ${leave.late ? "text-destructive" : "text-ink"}`}>
+      {leave.text.replace(/^./, (c) => c.toUpperCase()).replace(/(\d) (h|min)/g, "$1\u00a0$2").replace(/h (\d)/g, "h\u00a0$1")}
+    </span>
+  );
+}
 export function task(u: Order["units"][number]): string {
   const line = u.jobs.filter((j) => j[2] === "line").length;
   const attack = u.jobs.length - line;
@@ -74,7 +97,7 @@ function OrderSheet({ result, meta }: { result: RunResult; meta: Meta }) {
       ].filter(Boolean).join(" and ").replace(/^./, (c) => c.toUpperCase()) || "Hold and watch";
 
   const sheet = order
-    ? [headline + ".", ...order.units.map((u) => `${u.name}: ${task(u)}${u.first_cell ? `, ${u.travel_km} km ${u.bearing}, on task ${minutes(u.start_min ?? 0)} after the fire started` : ""}.`), "", text].join("\n")
+    ? [headline + ".", ...order.units.map((u) => `${u.name}: ${task(u)}${u.first_cell ? `, ${u.travel_km} km ${u.bearing}, on task ${minutes(u.start_min ?? 0)} after the fire started` : ""}${leaveBy(u).text ? `, ${leaveBy(u).text}` : ""}.`), "", text].join("\n")
     : headline;
 
   return (
@@ -136,12 +159,15 @@ function OrderSheet({ result, meta }: { result: RunResult; meta: Meta }) {
                   </span>
                   {u.name}
                 </th>
-                <td className="py-1.5 pr-2">{task(u)}</td>
+                <td className="py-1.5 pr-2">{task(u)}<LeaveLine u={u} /></td>
                 <td className="t-num py-1.5 pr-2">{u.first_cell ? `${u.travel_km} km ${SHORT[u.bearing ?? ""] ?? u.bearing}` : ""}</td>
                 <td className="t-num whitespace-nowrap py-1.5 text-right">{u.first_cell ? minutes(u.start_min ?? 0) : ""}</td>
               </tr>
             ))}
           </tbody>
+          {order.units.some((u) => leaveBy(u).text) && (
+            <tfoot><tr><td colSpan={4} className="pt-1.5 text-[12px] leading-snug text-ink-soft">{LEAVE_NOTE}</td></tr></tfoot>
+          )}
         </table>
       )}
 

@@ -161,6 +161,17 @@ export type OrderUnit = {
   travel_km?: number;
   start_min?: number;
   bearing?: string;
+  /** Pull-back time of a ground unit, minutes after the fire started: given when the fire, with the order carried out,
+   *  is still expected across the way the unit came in ("way"); it is 10 minutes before the last moment the unit could
+   *  get through. Null when that way is expected to stay open ("clear"). Absent on orders made before this existed. */
+  leave_min?: number | null;
+  leave_why?: "way" | "crossed" | "clear";
+  /** When the fire is first across the way in, ahead of the unit. Absent when it is not. */
+  cross_min?: number;
+  /** Minutes to get from the line back to where the unit set out. */
+  back_min?: number;
+  /** The way in, which is also the way out: row, column, minutes needed to get back to that cell from the line. */
+  way?: [number, number, number][];
 };
 
 /** The first plan as an order sheet (minimum-cut response only). */

@@ -209,6 +209,9 @@ def first_order(env: FirelineEnv, pol) -> dict:
             entry.update(first_cell=[int(first[0]), int(first[1])], travel_km=round((way if np.isfinite(way) else cells) * g.cell_m / 1000.0, 1),
                          start_min=int((sim.step_index + steps) * g.dt_min),
                          bearing=compass(float(np.degrees(np.arctan2(first[1] - u.pos[1], -(first[0] - u.pos[0]))) % 360.0)))
+            if not u.spec.air:
+                # The way in, which is also the way out: each cell with the minutes needed to get back to it from the line.
+                entry["way"] = [[int(r), int(c), round(left / u.spec.speed * g.dt_min, 1)] for r, c, left in env.route(u.uid, first)]
         units.append(entry)
     info = pol.info
     return {"step": int(sim.step_index), "minute": int(sim.time_min), "line_cells": int(info.get("line", 0)),
@@ -216,6 +219,56 @@ def first_order(env: FirelineEnv, pol) -> dict:
             "feasible": bool(info.get("feasible", True)), "units": units, "situation": sit, "prompt": prompt,
             "text": text, "unsupported_numbers": unsupported_numbers(prompt, text)}
 
+
+LEAVE_MARGIN_MIN = 10          # kept in hand: one step of the simulation. ASSUMPTION.
+
+
+def add_leave(order: dict | None, burn_step, dt_min: float, shape=(64, 64)) -> None:
+    """Give every ground unit in an order its pull-back time: the last minute at which it can leave its line and
+    still get out the way it came in, ahead of the fire.
+
+    `burn_step` is when each cell burns in the run in which this order is carried out (-1 for never). The fire with
+    nobody acting is the wrong yardstick here: the planner builds line at the fire's edge, so against that fire
+    almost every unit would have to leave at once, which says nothing. The question answered is the useful one:
+    with the order carried out, does the fire still cross this unit's way, and by when must it be through?
+
+    Each cell of the way is one of three things. Burned before the order was given: behind the fire, not counted.
+    Burning before the unit would pass it going in: the fire is across the way in first (flame stops a ground unit,
+    burned ground does not, so it goes round or waits). Burning after the unit has passed: the way out is cut behind
+    it, and the unit has to be back past that cell before then.
+
+      back_min    minutes to get from the line back to where the unit set out
+      leave_min   LEAVE_MARGIN_MIN before the last minute it could leave the line and still pass every cell that
+                  burns behind it; None when there is no such cell
+      cross_min   when the fire is first across the way in ahead of the unit; absent when it is not
+      leave_why   "way" when there is a time to leave by, else "crossed" when the fire is across the way in before
+                  the unit gets there, else "clear" """
+    if not order:
+        return
+    burn = np.asarray(burn_step, dtype=float).reshape(shape)
+    when = np.where(burn >= 0, burn * dt_min, np.inf)                    # minutes after the fire started
+    now = float(order["minute"])
+    for u in order["units"]:
+        way = u.get("way")
+        if u["kind"] != "crew" or not u.get("first_cell") or not way:
+            continue
+        total = way[0][2]
+        cut, crossed = np.inf, np.inf
+        for r, c, back in way:
+            t = when[r, c]
+            if t <= now or not np.isfinite(t):
+                continue
+            if t <= now + (total - back):                                # burning before the unit gets to it
+                crossed = min(crossed, t)
+            else:
+                cut = min(cut, t - back)
+        u["back_min"] = int(np.ceil(total))
+        if np.isfinite(crossed):
+            u["cross_min"] = int(crossed)
+        if np.isfinite(cut):
+            u.update(leave_min=int(np.floor(cut - LEAVE_MARGIN_MIN)), leave_why="way")
+        else:
+            u.update(leave_min=None, leave_why="crossed" if np.isfinite(crossed) else "clear")
 
 def forecast_block(sc) -> dict:
     """If nobody acts and the weather holds: chance that each cell burns within 1, 2, 4 and 8 hours.
@@ -362,6 +415,8 @@ def _run_cached(payload: str, forecast_stamp: str = "") -> dict:
                         "reported_cell": reported},
            "forecast": forecast_block(sc),
            "runs": [run_strategy(sc, key) for key in STRATEGIES]}
+    for r in out["runs"]:                                    # pull-back times, against the fire as it runs with that order
+        add_leave(r["order"], r["burn_step"], g.dt_min, g.shape)
     return out
 
 
@@ -688,6 +743,11 @@ def order_changes(before: dict | None, after: dict) -> dict:
             lines.append(f"{u['name']}: {now}{where}{when} (was: {then}).")
         elif start is not None and was.get("start_min") is not None and start - was["start_min"] >= 20:
             lines.append(f"{u['name']}: same task, {start - was['start_min']} min later, on task at {_clock(start)}.")
+        leave, left_before = u.get("leave_min"), was.get("leave_min")
+        if leave is not None and left_before is None and was.get("leave_why") == "clear":
+            lines.append(f"{u['name']}: the fire is now expected across its way out. It must leave its line by {_clock(leave)}.")
+        elif leave is not None and left_before is not None and left_before - leave >= 20:
+            lines.append(f"{u['name']}: must now leave its line by {_clock(leave)}, {left_before - leave} min sooner than ordered before.")
     for name in old:
         lines.append(f"{name} is no longer on this incident.")
     a, b = before["expect"], after["expect"]
@@ -716,6 +776,7 @@ def _plan(inc: dict) -> dict:
               "containment_min": runs[2]["metrics"]["containment_min"], "nobody_acts_ha": runs[0]["metrics"]["final_ha"]}
     orders = []
     for o in runs[2]["orders"]:
+        add_leave(o, runs[2]["burn_step"], g.dt_min, g.shape)
         for u in o["units"]:
             u["name"] = names.get(u["uid"], u["name"])
         orders.append({k: (_named(v, names) if k == "text" else v) for k, v in o.items() if k not in ("situation", "prompt")}

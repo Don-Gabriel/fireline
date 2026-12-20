@@ -76,6 +76,11 @@ Press **Plan the response**.
 - **The order**, on the right, says in one line what is to be done, then for each unit what it
   builds, how far away and in which direction, and when it can be on task. If the units cannot
   finish the line before the fire reaches it, a marked sentence says so: ask for more units.
+  Under a ground crew's task there can be one more line about its way out. **Leave the line by**
+  gives the time by which it must leave, when the fire is expected to cut the way it came in behind
+  it. In red, with "before it can start", that time comes before the crew can be on task: do not send
+  it by that way. **Fire across its way in at** means the fire is expected over its way before the
+  crew gets there. No such line means the way is expected to stay open.
 - **When it is over** compares three cases: nobody acts, every unit goes to the nearest flame, and
   the order shown.
 
@@ -100,8 +105,9 @@ On the right of the **Incidents** screen, under *Briefing for the commander*:
 - **Plain text** and **Copy the order** are for a message or to read out on the radio.
 - **KML** and **GeoJSON** are the fire edge and each unit's line, for a map program or a phone.
 - **On the crews' phones** shows a code for each unit. The crew leader points the phone's camera at
-  it and gets a page with that unit's task, a map, when to be on task and when the fire is expected
-  at its line. Tick **Open the pages in Tamil** before they scan to give them the Tamil page. The
+  it and gets a page with that unit's task, a map, when to be on task, when the fire is expected
+  at its line, how long the way back takes and, if the fire is expected to cut that way, the time to
+  leave by. Tick **Open the pages in Tamil** before they scan to give them the Tamil page. The
   page stays on the phone when the signal drops, and says when a newer order has been issued.
 
 <p>
@@ -194,5 +200,8 @@ you know better, enter the difference as **A unit is delayed**.
   enter the difference as **A unit is delayed**.
 - "Fire at your line from" on the phone page is when the fire would reach the nearest point of a
   unit's line if nobody stopped it. It is not a guarantee of safety before that time.
+- "Leave the line by" is the simulator's time with the order carried out and the wind as last given,
+  less 10 minutes. It covers only the way the crew came in; it does not look for another way out, and
+  it knows nothing of smoke, spotting or a wind change. Leave sooner if the fire comes sooner.
 - The Tamil pages have not yet been read by a Tamil speaker. Until they have, treat the English page
   as the order.

@@ -11,6 +11,7 @@ Everything here was built during Ooty Hacks 2026 (19 to 22 December 2026) by tea
 
 | Time | What |
 |---|---|
+| 08:56 | Pull-back time: every order tells each ground crew how long the way back takes and, when the fire is expected to cut that way, the time to leave its line by. |
 | 06:34 | Ground crews drive along mapped roads. Every published number run again, twice, by one command; the result tables in the documents are now written from the evidence file. |
 | 05:22 | A user guide for the duty officer; a check that every link in the documents works. |
 | 05:09 | One command to run it: `run.bat` / `run.sh`, a short requirements file, a container file, tests on every push. |
@@ -31,6 +32,7 @@ Everything here was built during Ooty Hacks 2026 (19 to 22 December 2026) by tea
 
 | Time | What |
 |---|---|
+| 08:56 | Pull-back time: every order tells each ground crew how long the way back takes and, when the fire is expected to cut that way, the time to leave its line by. |
 | 06:34 | Ground crews drive along mapped roads. Every published number run again, twice, by one command; the result tables in the documents are now written from the evidence file. |
 | 23:35 | Briefing-model fine-tune started; presentation deck. |
 | 22:26 | The duty-desk interface; wind sheltering under canopy; new validation. |
