@@ -205,7 +205,8 @@ def first_order(env: FirelineEnv, pol) -> dict:
             first = jobs[0]
             cells = float(env.approach(u.uid)[first])
             steps = max(int(np.ceil(cells / u.spec.speed - 1e-9)) - 1, 0) + max(u.cooldown, 0)
-            entry.update(first_cell=[int(first[0]), int(first[1])], travel_km=round(cells * g.cell_m / 1000.0, 1),
+            way = env.route_cells(u.uid, first)                 # along the roads where that is quicker
+            entry.update(first_cell=[int(first[0]), int(first[1])], travel_km=round((way if np.isfinite(way) else cells) * g.cell_m / 1000.0, 1),
                          start_min=int((sim.step_index + steps) * g.dt_min),
                          bearing=compass(float(np.degrees(np.arctan2(first[1] - u.pos[1], -(first[0] - u.pos[0]))) % 360.0)))
         units.append(entry)
@@ -426,8 +427,10 @@ def _site_layers(site: str) -> dict:
            "built": [round(float(v), 2) for v in cover[4].ravel()], "burnable": _ints(land.burnable),
            "water": _ints(~land.passable), "stations": {k: list(v) for k, v in site_stations(site, "all_years").items()}
            if risklink.have_risk_map() else {"built": list(_site(site)[5])}}
+    if land.road is not None:
+        out["road"] = _ints(land.road)                          # drawn on the map; ground crews are faster along it
     if risklink.have_risk_map():
-        out["risk_per_1000_days"] = [round(float(v) * 1000, 3) for v in risklink.site_risk(site, "all_years").ravel()]
+        out["risk_per_1000_days"] =[round(float(v) * 1000, 3) for v in risklink.site_risk(site, "all_years").ravel()]
         out["recorded_fires"] = [list(f) for f in risklink.recorded_fires(site, 2017, 2024)]
     return out
 

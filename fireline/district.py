@@ -143,6 +143,7 @@ def sheet(lat: float, lon: float, grid: GridSpec | None = None) -> Sheet:
     here = [{**p, "row": p["row"] - r0, "col": p["col"] - c0} for p in d["places"]
             if r0 <= p["row"] < r0 + n and c0 <= p["col"] < c0 + n]
     blank = np.zeros((n, n), dtype=np.uint8)
+    land.road = d.get("road", blank)[rows, cols]             # ground crews are faster along it (fireline/env.py)
     return Sheet(land=land, r0=r0, c0=c0, road=d.get("road", blank)[rows, cols], stream=d.get("stream", blank)[rows, cols].astype(bool),
                  water=d.get("water_osm", blank)[rows, cols].astype(bool), places=here, weather_site=nearest_site(lat, lon))
 

@@ -70,9 +70,12 @@ def parameters() -> dict:
     """Every value that was chosen or tuned by us and that changes a result."""
     from fireline import realdata, risk
     from fireline.config import FuelBed, GridSpec, Spotting
+    from fireline.env import CREW, HELI, ROAD_KMH
     from fireline.mincut import MinCutContainment
 
     return {
+        "units": {"crew": plain(CREW), "helicopter": plain(HELI)},
+        "road_speed_kmh": plain(ROAD_KMH),
         "grid": plain(GridSpec()),
         "fuel_bed": plain(FuelBed()),
         "spotting": plain(Spotting()),

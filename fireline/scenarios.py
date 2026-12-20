@@ -68,6 +68,10 @@ def turn_wind(weather: Weather, step: int, degrees: float) -> Weather:
 def _site(site: str):
     """Landscape, weather table, typical afternoon fuel moisture and candidate start hours for a site."""
     land = real_landscape(site)
+    from . import district                                    # roads come from the region store, which has the same footprint
+    if district.have():
+        from .realdata import SITES
+        land.road = district.sheet(SITES[site]["lat"], SITES[site]["lon"]).road
     df = weather_table(site)
     hour = df["time"].dt.hour.to_numpy()
     afternoon = (hour >= 11) & (hour <= 15)

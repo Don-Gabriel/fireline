@@ -76,6 +76,22 @@ class Scenario:
     seed: int = 0                                # fixes the ember random numbers
 
 
+# Ground crews walk where there is no road and drive where there is one. ASSUMPTIONS: speeds on hill roads.
+ROAD_KMH = {1: 10.0, 2: 20.0, 3: 30.0}          # track or path, minor road, main road
+
+
+def road_factor(land, spec: UnitSpec, grid) -> np.ndarray | None:
+    """What it costs a ground unit to cross each cell, relative to walking it (1.0). None where no road is mapped."""
+    road = getattr(land, "road", None)
+    if road is None or not np.any(road):
+        return None
+    walk_kmh = spec.speed * grid.cell_m / grid.dt_min * 60.0 / 1000.0
+    factor = np.ones(grid.shape)
+    for kind, kmh in ROAD_KMH.items():
+        factor[road == kind] = min(1.0, walk_kmh / kmh)
+    return factor
+
+
 def cheb(a, b) -> int:
     return max(abs(a[0] - b[0]), abs(a[1] - b[1]))
 
@@ -98,6 +114,13 @@ class FirelineEnv:
             src.append(idx[ok] - (int(dr) * w + int(dc)))
             length.append(np.full(int(ok.sum()), DIST_FACTOR[d]))
         self._src, self._dst, self._len = map(np.concatenate, (src, dst, length))
+        # A step along a road costs a ground unit less than its length. Without a road layer nothing changes.
+        self._factor: dict[float, np.ndarray | None] = {}
+        self._cost: dict[float, np.ndarray] = {}
+        for spec in {u.spec for u in self.units if not u.spec.air}:
+            f = road_factor(sc.land, spec, self.grid)
+            self._factor[spec.speed] = f
+            self._cost[spec.speed] = self._len if f is None else self._len * 0.5 * (f.ravel()[self._src] + f.ravel()[self._dst])
         self.last_spread_step = 0
         self.contained_step = None
         self.counts = {"line": 0, "extinguish": 0, "failed_attack": 0}
@@ -128,23 +151,51 @@ class FirelineEnv:
             starts = np.array([u.pos[0] * w + u.pos[1] for u in ground])
             ok[starts] = True
             keep = ok[self._src] & ok[self._dst]
-            graph = csr_matrix((self._len[keep], (self._src[keep], self._dst[keep])), shape=(h * w, h * w))
-            dist, pred = dijkstra(graph, directed=True, indices=starts, return_predecessors=True)
-            for k, u in enumerate(ground):
-                self.dist[u.uid] = dist[k].reshape(h, w)
-                self.pred[u.uid] = pred[k]
+            for speed in sorted({u.spec.speed for u in ground}):
+                group = [u for u in ground if u.spec.speed == speed]
+                graph = csr_matrix((self._cost[speed][keep], (self._src[keep], self._dst[keep])), shape=(h * w, h * w))
+                dist, pred = dijkstra(graph, directed=True, indices=np.array([u.pos[0] * w + u.pos[1] for u in group]),
+                                      return_predecessors=True)
+                for k, u in enumerate(group):
+                    self.dist[u.uid] = dist[k].reshape(h, w)
+                    self.pred[u.uid] = pred[k]
         rr, cc = np.mgrid[0:h, 0:w]
         for u in self.units:
             if u.spec.air:
                 self.dist[u.uid] = np.hypot(rr - u.pos[0], cc - u.pos[1])
 
     def approach(self, uid: int) -> np.ndarray:
-        """Cells of travel needed before the unit is within one cell of each target."""
+        """Travel needed before the unit is within one cell of each target, in cells of walking.
+
+        Divided by the unit's speed it is a time. Where roads are mapped it is shorter than the distance on the
+        ground for a ground unit; route_cells gives that distance."""
         d = self.dist[uid]
         out = d.copy()
         for k in range(8):
             np.minimum(out, shift(d, k, np.inf), out=out)
         return out
+
+    def route_cells(self, uid: int, target) -> float:
+        """Length on the ground, in cells, of the way the unit would take to come within one cell of the target."""
+        u = next(x for x in self.units if x.uid == uid)         # a unit's number is not its place in the list once one is withdrawn
+        h, w = self.grid.shape
+        d = self.dist[uid]
+        r0, r1 = max(target[0] - 1, 0), min(target[0] + 2, h)
+        c0, c1 = max(target[1] - 1, 0), min(target[1] + 2, w)
+        window = d[r0:r1, c0:c1]
+        if not np.isfinite(window).any():
+            return float("inf")
+        if u.spec.air:
+            return float(window.min())
+        k = np.unravel_index(np.argmin(window), window.shape)
+        node, start, pred, length = (r0 + int(k[0])) * w + c0 + int(k[1]), u.pos[0] * w + u.pos[1], self.pred[uid], 0.0
+        while node != start:
+            before = int(pred[node])
+            if before < 0:
+                return float("inf")
+            length += float(np.hypot(node // w - before // w, node % w - before % w))
+            node = before
+        return length
 
     def _move(self, u: Unit, target, near: bool) -> None:
         if near and cheb(u.pos, target) <= 1:
@@ -177,14 +228,15 @@ class FirelineEnv:
             node = int(pred[node])
             if node < 0:
                 return
-        pos, used = u.pos, 0.0
+        pos, used, covered, factor = u.pos, 0.0, 0.0, self._factor.get(u.spec.speed)
         for node in reversed(path):
             nxt = (node // w, node % w)
             step = float(np.hypot(nxt[0] - pos[0], nxt[1] - pos[1]))
-            if used + step > budget + 1e-9:
+            cost = step if factor is None else step * 0.5 * float(factor[pos] + factor[nxt])
+            if used + cost > budget + 1e-9:
                 break
-            pos, used = nxt, used + step
-        u.travelled += used
+            pos, used, covered = nxt, used + cost, covered + step
+        u.travelled += covered                                  # the distance on the ground, not its cost
         u.credit = 0.0 if pos == goal else min(budget - used, 0.99)
         u.pos = pos
 

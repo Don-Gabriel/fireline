@@ -25,6 +25,7 @@ class Landscape:
     grid: GridSpec = field(default_factory=GridSpec)
     source: str = "synthetic"
     shelter: np.ndarray | None = None   # share of the cell under tree canopy, 0..1; None = open everywhere
+    road: np.ndarray | None = None      # 0 none, 1 track or path, 2 minor road, 3 main road; None = no road layer
 
     def __post_init__(self) -> None:
         for name in ("elevation", "density", "moisture", "burnable", "value", "passable"):

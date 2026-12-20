@@ -1,7 +1,7 @@
 {
  "rule": "The organisers' dataset is for testing only. Nothing in 'model_files' or 'parameters' may change after that dataset is opened. See docs/TEST_PROTOCOL.md.",
- "frozen_at": "2026-12-20 02:03:01 +0530",
- "code_commit_before_freeze": "c4abf94b7cf14212acf3c43090528bd568c2453d",
+ "frozen_at": "2026-12-20 06:11:23 +0530",
+ "code_commit_before_freeze": "13da8ae853b8113db16b6757227921525019ab78",
  "model_files": {
   "data/model/risk_lgbm.txt": {
    "sha256": "144e8271e8228077f0534e57e03166cdfa3c879e1679d303f941543d85d0210b",
@@ -41,6 +41,33 @@
   }
  },
  "parameters": {
+  "units": {
+   "crew": {
+    "kind": "crew",
+    "speed": 3.0,
+    "capacity": 12,
+    "cooldown_steps": 2,
+    "actions_per_step": 1,
+    "air": false,
+    "move_in_cooldown": true,
+    "attack_max_rate": 1.5
+   },
+   "helicopter": {
+    "kind": "heli",
+    "speed": 15.0,
+    "capacity": 2,
+    "cooldown_steps": 4,
+    "actions_per_step": 2,
+    "air": true,
+    "move_in_cooldown": false,
+    "attack_max_rate": 4.0
+   }
+  },
+  "road_speed_kmh": {
+   "1": 10.0,
+   "2": 20.0,
+   "3": 30.0
+  },
   "grid": {
    "rows": 64,
    "cols": 64,
@@ -162,6 +189,14 @@
    "sha256": "16715b558572151452467b2e2b38cc9862c8f77b2bbd8428dd0aff2773f6fece",
    "bytes": 581
   },
+  "data/real/district_100m.npz": {
+   "sha256": "719eae8ebd0a05844b6b7bca59ea7f713b3e2f80f72c62290b55c1cbec67ce20",
+   "bytes": 2755487
+  },
+  "data/real/district_places.json": {
+   "sha256": "79b7bda63e38f518febbc89084b87b2bcfc64d8305bdb25d5a4c6434411e531d",
+   "bytes": 47118
+  },
   "data/real/fires_modis.csv": {
    "sha256": "b803bb0f74afddaf8398fa44c4bf146f678770c28b2b0f0b2666f8ec3a1fe293",
    "bytes": 50519
@@ -221,24 +256,31 @@
  },
  "code_files": {
   "fireline/__init__.py": "dad709f02140f07b0311b142771d7895087d3b948eb0e18de9c797c462b07837",
-  "fireline/briefing.py": "29085f905af58f1d677e41505122c12655a60e820acd0c0cc3316a3499413737",
+  "fireline/__main__.py": "439d878aa9da9279d36f159af61333fd64b66dc339a6cbbaa2b346372afb576a",
+  "fireline/briefing.py": "01aa67cc3f69091b53b7d0e16988327bda29f811f798a9ccfabf4f664452f264",
   "fireline/config.py": "f9a6062b81a304f1ee40b4d3bfe4589d4bb8b9b18cf56a0aad6f4af49b4b63d9",
   "fireline/copilot.py": "6e629aded9bf84cee86b97316f87a3a68901eecf3cbdfccc63cfd7afdf56a758",
   "fireline/dataquality.py": "ca530d2a99c5078c5c90c697934a5fed5a740e0a592ab3d391388a64f9b984e4",
-  "fireline/env.py": "59ddafd829f394d45cdc08e23c10c0efe3a748d1c76d77b674495264a813ab2c",
+  "fireline/district.py": "9ef40c18888e208531ee28d4a0770a376772de7614fb948ab20997fbf402ab30",
+  "fireline/env.py": "0b94aa5c068b6201fea631d3d01610abeb86232c9edb24c5ba7c2f0957d159c3",
+  "fireline/exports.py": "7e766205fbd7ea8b53bbd185396c88ae295706fb097b17185f76b61bd7e6e0e3",
+  "fireline/fieldpage.py": "595761d513541ea0fd91281892e5658bb39acf3eabeb51bb9415c439f88a5f2a",
   "fireline/forecast.py": "2b0f8dd7f2cb029e816bd4857607f7dff594621cab4e633fce4d780cc88e57d6",
   "fireline/growth.py": "c992c1bf58ebc75ae5f351b9b6f7c14f414f46fdaf003690d7a9fb774b47a105",
-  "fireline/landscape.py": "b0ffc02b032d3af1c6254ab49ee038164c27bdf8210826365502bb4e3ea1f867",
+  "fireline/incidents.py": "5aed8995282fcab6ff5ca74982a6573bd23f36f5bce436e9f187fa6ab017bbe6",
+  "fireline/ingest.py": "7e13fde99d8da8e25aab91a95551101d2bfac4d05a28835ad5e6bb93543e8d4c",
+  "fireline/landscape.py": "3f70527dd66a9fe14df5d09546e3fb9d287093081c7658ae563c5a21406e8332",
+  "fireline/live.py": "e6f301e783f7dc463dc2dba80aba781fccfd6a2aaa73cbbee17ddf12f12d68f4",
   "fireline/mincut.py": "9423d02042d0dd69ce598897fff2e917784d98d255211ca3234180aa3cd25266",
   "fireline/physics.py": "83e6dad40e57023d1f96c344e653b9adfe4bb368a0da4064329448d7e89cfaf4",
-  "fireline/policies.py": "966fcf9f8b366d1465816601d5bc13c593ce1a3ed8f91cddf5ce9d2e0389e7bd",
+  "fireline/policies.py": "b95743d69cfefc6463455a7c406dcbc4135d629a4fca863a40d2dd437ee0efa8",
   "fireline/portable.py": "fbad6e15884e61ae9cfa11fb7b80c3a8544f5ea607ae939cfc6bbb23889f0109",
   "fireline/realdata.py": "28c82336046717d41ef5cc2c1b5c6958aa27896edf47e9b151d0df0cad946dba",
   "fireline/region.py": "4999a60b9b1e7f4b9a41846ea17d6c20ad45f6ee3cf36c784a3c12b75b8e55ce",
-  "fireline/risk.py": "ff6e1b94975ff55f95a32ef61d40f11913438f47887fef38276f1597077b3fa5",
+  "fireline/risk.py": "f595a6b1ffb679e03d4a4eabe5be65aea5b93c504386bac218781cb343f93639",
   "fireline/risklink.py": "218e90eecaa2bc5c1f0d7e56e74ce22b4a40863df8cb06714f64171ff040733f",
-  "fireline/scenarios.py": "a677d04196a7e7997dc9e22de0fc3768d13b932744a224b41c09f71acf5b7d5e",
-  "fireline/server.py": "df108f81696d2ed6ee24970fa5ebf6df988bf8ced03dc0ed71be444e8ab98361",
+  "fireline/scenarios.py": "2698c92d85763c7e51f80b2e00c7fd2a5b1c4a01f6784a075494dca0a6da848b",
+  "fireline/server.py": "e5b3a48d5015a352d3c0026578b798f9d0b4fa5252e1fab8c079bf0ad98bb950",
   "fireline/sim.py": "1c76eb55893fa79df6111ebe871d13ad80ecc600593b830e1984d34a926d722e"
  }
 }
