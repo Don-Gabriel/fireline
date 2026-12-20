@@ -157,16 +157,16 @@
    "uncommitted_changes": false
   },
   "evidence": {
+   "commit": "6a76297ab1caf6222598400564ee284f4b5fb84a",
+   "uncommitted_changes": false,
    "what": "Collect everything into the file the evidence page and the documents read",
    "command": "python scripts/build_evidence.py",
-   "seconds": 1.3,
-   "finished": "2026-12-20 06:31:36 +0530",
+   "seconds": 2.5,
+   "finished": "2026-12-20 06:39:42 +0530",
    "files": {
-    "data/results/evidence.json": "b26d1db69c2a9d3d1ac537afb4950ad9dd7e8072934982796802bd5d124f6137"
+    "data/results/evidence.json": "d263a889b7ee9502a64444140bceb4aadf0325ef362aef634ed73b7c3d99ac10"
    },
-   "results": {},
-   "commit": "f15ed7d3014be7feab344813389923a4c8202b02",
-   "uncommitted_changes": false
+   "results": {}
   }
  },
  "python": "3.11.9",
@@ -176,21 +176,10 @@
  "processes": 12,
  "last_run": {
   "steps": [
-   "real",
-   "baselines",
-   "risk_ignition",
-   "double",
-   "half",
-   "station",
-   "generated",
-   "crews2",
-   "crews6",
-   "crews8",
-   "timing",
    "evidence"
   ],
-  "seconds": 1012.9,
-  "finished": "2026-12-20 06:31:36 +0530"
+  "seconds": 2.5,
+  "finished": "2026-12-20 06:39:42 +0530"
  },
  "note": "Each step records the commit it ran on. 'results' is a SHA-256 of the table without its timing columns: the same code gives the same value on every run."
 }
