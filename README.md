@@ -208,13 +208,15 @@ measurable difference (5.08 ha at the lowest price against 5.12 as shipped; diff
 a cell another unit was sent to in the same step. A unit is idle in a step when it was free to act and
 neither acted nor moved. Area saved is against the fire left alone. 400 fires.
 
+<!-- table: coordination -->
 | Response | Doubled orders a fire | Idle unit-minutes a fire (share of unit time) | Actions | Hectares saved per action | Hectares saved per unit-hour |
 |---|---|---|---|---|---|
-| Nearest flame | 13.4 | 372 (53 %) | 9.0 | 14.0 | 10.9 |
-| Head attack | 16.0 | 351 (51 %) | 8.8 | 14.5 | 11.1 |
-| Protect values | 13.1 | 362 (52 %) | 10.0 | 12.6 | 10.9 |
+| Nearest flame | 13.44 | 372 (53 %) | 9.0 | 14.0 | 10.9 |
+| Head attack | 15.99 | 351 (51 %) | 8.8 | 14.4 | 11.1 |
+| Protect values | 13.09 | 362 (52 %) | 10.0 | 12.6 | 10.9 |
 | Greedy line | 0 | 117 (20 %) | 21.3 | 6.2 | 13.7 |
 | Minimum cut (ours) | 0 | 302 (66 %) | 6.2 | 21.2 | 17.3 |
+<!-- /table -->
 
 The three reactive responses send units to the same cell about 13 to 16 times a fire; the two that
 plan a line never do. Our planner saves the most per action and per unit-hour. It also leaves its

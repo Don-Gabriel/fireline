@@ -41,6 +41,7 @@ For comparison the original six responses have access to the actual rate from th
 2,400 results come from the existing scorecard after verifying its timing-independent digest against
 the [reproduction record](../data/results/reproduce.json). The new experiment changes no published run.
 
+<!-- table: robust_work -->
 | Response | Mean final area (ha) | Contained out of 400 | Mean actions | Total simulated burnovers |
 |---|---:|---:|---:|---:|
 | Expected first order | 52.00 | 391 | 29.62 | 16 |
@@ -50,7 +51,8 @@ the [reproduction record](../data/results/reproduce.json). The new experiment ch
 | Protect values | 165.78 | 358 | 88.47 | 24 |
 | Head attack | 209.31 | 311 | 91.76 | 41 |
 | Nearest flame | 172.90 | 356 | 85.22 | 14 |
-| Left alone | 454.83 | 0 | 0 | 0 |
+| Left alone | 454.83 | 0 | 0.00 | 0 |
+<!-- /table -->
 
 | Condition, 80 cases each | Replaced | Expected (ha) | Checked (ha) | Saved (ha), 95% interval | Checked contained |
 |---|---:|---:|---:|---:|---:|
@@ -64,7 +66,7 @@ The checked response burned less in 79 cases, more in 82 and the same area in 23
 turn has a positive mean saving. Every interval crosses zero. The intervals use 5,000 paired bootstrap
 draws, resampling site and seed together to keep related conditions together. Positive values mean
 less area burned with the check. Differences use unrounded pairs. Burnovers count incidents in the
-simulator among units still present at the end, as in the reference scorecard.
+simulator across all units, including crews subsequently withdrawn.
 
 ## Can earlier rain and the season correct the estimated spread?
 

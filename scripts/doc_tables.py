@@ -20,7 +20,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DOCS = [ROOT / "README.md", ROOT / "docs" / "ROUND1.md", ROOT / "docs" / "TECHNICAL.md", ROOT / "docs/BLACKOUT.md"]
+DOCS = [ROOT / "README.md", ROOT / "docs" / "ROUND1.md", ROOT / "docs" / "TECHNICAL.md", ROOT / "docs/BLACKOUT.md",
+        ROOT / "docs/ROBUST.md"]
 OURS, NEAREST, GREEDY = "min-cut containment", "nearest flame", "greedy line"
 ORDER = ["dry_day", "worst_days", "two_fires", "wind_turn", "crew_lost"]
 BLOCK = re.compile(r"(<!-- table: (\w+) -->\n)(.*?)(<!-- /table -->)", re.S)
@@ -179,7 +180,34 @@ def blackout_stress(_ev: dict) -> str:
     return "\n".join(rows)
 
 
-TABLES = {"blackout": blackout, "blackout_hits": blackout_hits, "blackout_stress": blackout_stress,
+def coordination(_ev: dict) -> str:
+    record = json.loads((ROOT / "data/results/coordination.json").read_text(encoding="utf-8"))
+    rows = ["| Response | Doubled orders a fire | Idle unit-minutes a fire (share of unit time) | Actions | Hectares saved per action | Hectares saved per unit-hour |",
+            "|---|---|---|---|---|---|"]
+    for key in (NEAREST, "head attack", "protect values", GREEDY, OURS):
+        metrics = record["responses"][key]
+        label = "Minimum cut (ours)" if key == OURS else key.capitalize()
+        rows.append(f"| {label} | {metrics['doubled_orders']:g} | {metrics['idle_min']:.0f} "
+                    f"({metrics['idle_share_pct']:.0f} %) | {metrics['actions']:.1f} | "
+                    f"{metrics['saved_ha_per_action']:.1f} | {metrics['saved_ha_per_unit_hour']:.1f} |")
+    return "\n".join(rows)
+
+
+def robust_work(_ev: dict) -> str:
+    record = json.loads((ROOT / "data/results/robust.json").read_text(encoding="utf-8"))
+    rows = ["| Response | Mean final area (ha) | Contained out of 400 | Mean actions | Total simulated burnovers |",
+            "|---|---:|---:|---:|---:|"]
+    for key in ("expected first order", "checked first order", OURS, GREEDY,
+                "protect values", "head attack", NEAREST, "no intervention"):
+        metrics = record["all"]["strategies"][key]
+        label = {OURS: "Minimum cut with the actual rate", "no intervention": "Left alone"}.get(key, key.capitalize())
+        rows.append(f"| {label} | {metrics['area_ha']:.2f} | {metrics['contained']} | "
+                    f"{metrics['actions']:.2f} | {metrics['burnovers']} |")
+    return "\n".join(rows)
+
+
+TABLES = {"coordination": coordination, "robust_work": robust_work,
+          "blackout": blackout, "blackout_hits": blackout_hits, "blackout_stress": blackout_stress,
           "district": district, "timing": timing, "worst_days": worst_days,
           "real": real, "baselines": baselines, "against_greedy": against_greedy,
           "pooled": pooled, "doubled": doubled}
