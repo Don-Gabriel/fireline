@@ -22,6 +22,18 @@ def score(y, p):
     return {target: metrics(i) for i, target in enumerate(b.TARGETS)}
 
 
+def development_hits(y, model, previous, radial):
+    """Post-forecast comparison on CAL01 only. Ties go to the lowest cell ID."""
+    hits = {}
+    for j in (2, 3):
+        row = {"total": int(y[:, j].sum())}
+        for name, p in (("model", model), ("previous", previous), ("radial", radial)):
+            top = np.argsort(-p[j].ravel(), kind="stable")[:100]
+            row[name] = int(y[top, j].sum())
+        hits[b.TARGETS[j]] = row
+    return hits
+
+
 def prior(x, burnable, ignition):
     """Wind-displaced radial front with a soft boundary, without thermal reports or labels."""
     d = x[:, 0].astype(float)
@@ -92,6 +104,7 @@ def run(archive, out):
     out.mkdir(parents=True, exist_ok=True)
     xs, ys, measured, predictions, baselines, learned = [], [], [], [], [], []
     frames, dispatches, audit, controls = [], [], [], []
+    checkpoints = {}
     for scenario in b.SCENARIOS:
         dispatch = Dispatcher(data["resources"])
         replay = Forecaster(data, land, scenario)
@@ -102,9 +115,14 @@ def run(archive, out):
             else:
                 models = blind_models
             x, p, base, diag = replay.forecast(step, models)
+            orders = dispatch.plan(step, p, burn)
+            review = {}
             if scenario == "CAL01":
                 # Read this checkpoint's targets only after committing the forecast.
                 y = b.labels(data, step, burn)
+                hits = development_hits(y, p, replay.fallback, base)
+                checkpoints[str(step)] = hits
+                review["development"] = hits
                 if xs:
                     learned.append(replay.learned.reshape(4, -1).T)
                     controls.append(replay.fallback.reshape(4, -1).T)
@@ -113,11 +131,10 @@ def run(archive, out):
                     measured.append(y)
                 xs.append(x)
                 ys.append(y)
-            orders = dispatch.plan(step, p, burn)
             audit.append(dict(scenario=scenario, step=step, **diag))
             values = np.round(p.reshape(4, -1), 8)
             write_json(out / f"{scenario}-{step}.json", dict(scenario=scenario, step=step,
-                       probabilities=values.tolist(), orders=orders, diagnostics=diag))
+                       probabilities=values.tolist(), orders=orders, diagnostics=diag, **review))
             if scenario != "CAL01":
                 frames.append(pd.DataFrame(dict(scenario_id=scenario, cutoff_step=step, cell_id=b.CELLS,
                                                 **dict(zip(b.TARGETS, values)))))
@@ -128,6 +145,7 @@ def run(archive, out):
             blind_models = b.fit(np.vstack(xs), np.vstack(ys), np.tile(burn.ravel(), len(xs)))
             actual = np.vstack(measured)
             report = dict(steps=list(b.STEPS[1:]), rows=len(actual), model=score(actual, np.vstack(predictions)),
+                          top100=checkpoints,
                           learned=score(actual, np.vstack(learned)),
                           previous=score(actual, np.vstack(controls)),
                           radial=score(actual, np.vstack(baselines)))

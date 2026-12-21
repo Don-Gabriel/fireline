@@ -166,8 +166,8 @@ def snapshot(data, terrain, scenario, step):
         wt = weight * (t.source_id.to_numpy()==src) * np.exp(-age/9)
         den, excess = gaussian_filter(np.stack([grid(wt), grid(wt*(heat-.2))]), (0, 3., 3.))
         channels.append(excess/(den+.005))
-    edge = blackout_edge.estimate(t, weather, dx, dy, burnable) if used_w else None
-    diag["forecast"] = "edge" if edge is not None else "fallback"
+    edge = blackout_edge.estimate(t, weather, dx, dy, burnable)
+    diag["forecast"] = "fallback" if edge is None else ("edge" if used_w else "thermal_only")
     return np.stack(channels, axis=-1).reshape(N*N, -1).astype(np.float32), diag, edge
 
 

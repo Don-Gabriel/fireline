@@ -108,7 +108,16 @@ def test_hot_reports_advance_local_edge_but_never_leak_across_time_or_scenarios(
     np.testing.assert_array_equal(b.snapshot(data, ground(), "CAL01", 18)[2], hot)
 
 
-@pytest.mark.parametrize("missing", ["thermal_packets", "weather_packets", "stale", "rock"])
+def test_weather_outage_preserves_thermal_evidence_without_inventing_wind():
+    data = edge_packets(90.)
+    full = b.snapshot(data, ground(), "CAL01", 18)[2]
+    data["weather_packets"] = data["weather_packets"].iloc[:0]
+    _, diag, observed = b.snapshot(data, ground(), "CAL01", 18)
+    assert diag["weather"] == 0 and diag["forecast"] == "thermal_only"
+    np.testing.assert_array_equal(observed, full)
+
+
+@pytest.mark.parametrize("missing", ["thermal_packets", "stale", "rock"])
 def test_edge_falls_back_without_usable_observations(missing):
     data = edge_packets(88.)
     if missing == "stale":
@@ -168,6 +177,23 @@ def test_no_thermal_history_uses_original_forecast_exactly():
             return np.full(len(x), .5)
     _, q, base, _ = replay.forecast(30, [Constant()] * 4)
     np.testing.assert_array_equal(q, combine(replay.learned, base, p))
+
+
+def test_development_hits_score_only_the_top_100_for_each_horizon():
+    truth = np.zeros((4096, 4), dtype=int)
+    truth[[0, 100, 101], 2:] = 1
+    truth[1, 3] = 1
+    current = np.zeros((4, 64, 64))
+    previous = current.copy()
+    radial = current.copy()
+    current[2:].reshape(2, -1)[:, 100:200] = .5
+    previous[2:].reshape(2, -1)[:, 300:400] = .25
+    # All-zero scores in the radial forecast break ties by cell ID.
+    hits = runner.development_hits(truth, current, previous, radial)
+    assert hits == {
+        "new_affected_3": {"model": 2, "previous": 0, "radial": 1, "total": 3},
+        "new_affected_6": {"model": 2, "previous": 0, "radial": 2, "total": 4},
+    }
 
 
 def test_desk_only_serves_enumerated_checkpoint_files(tmp_path, monkeypatch):

@@ -25,6 +25,29 @@
   },
   "model": {
     "affected_now": {
+      "ap": 0.977756,
+      "auc": 0.98888,
+      "brier": 0.037524
+    },
+    "burning_now": {
+      "ap": 0.571473,
+      "auc": 0.9479,
+      "brier": 0.047786
+    },
+    "new_affected_3": {
+      "ap": 0.356581,
+      "auc": 0.922281,
+      "brier": 0.037599
+    },
+    "new_affected_6": {
+      "ap": 0.535198,
+      "auc": 0.927136,
+      "brier": 0.056171
+    }
+  },
+  "orders": 60,
+  "previous": {
+    "affected_now": {
       "ap": 0.973212,
       "auc": 0.98531,
       "brier": 0.045266
@@ -45,7 +68,6 @@
       "brier": 0.064886
     }
   },
-  "orders": 60,
   "radial": {
     "affected_now": {
       "ap": 0.963297,
@@ -74,5 +96,187 @@
     42,
     54,
     66
-  ]
+  ],
+  "stress": {
+    "as_received": {
+      "model": {
+        "ap": 0.356581,
+        "auc": 0.922281,
+        "brier": 0.037599
+      },
+      "previous": {
+        "ap": 0.23359,
+        "auc": 0.890237,
+        "brier": 0.041558
+      }
+    },
+    "delay_30min": {
+      "model": {
+        "ap": 0.350841,
+        "auc": 0.919637,
+        "brier": 0.038313
+      },
+      "previous": {
+        "ap": 0.23386,
+        "auc": 0.888314,
+        "brier": 0.041912
+      }
+    },
+    "without_DRONE_A": {
+      "model": {
+        "ap": 0.34974,
+        "auc": 0.921565,
+        "brier": 0.037987
+      },
+      "previous": {
+        "ap": 0.214949,
+        "auc": 0.878993,
+        "brier": 0.042421
+      }
+    },
+    "without_DRONE_B": {
+      "model": {
+        "ap": 0.348787,
+        "auc": 0.920875,
+        "brier": 0.037957
+      },
+      "previous": {
+        "ap": 0.227095,
+        "auc": 0.88745,
+        "brier": 0.042032
+      }
+    },
+    "without_GROUND_A": {
+      "model": {
+        "ap": 0.359827,
+        "auc": 0.921058,
+        "brier": 0.037786
+      },
+      "previous": {
+        "ap": 0.238041,
+        "auc": 0.891439,
+        "brier": 0.041409
+      }
+    },
+    "without_SAT_A": {
+      "model": {
+        "ap": 0.349478,
+        "auc": 0.920399,
+        "brier": 0.037897
+      },
+      "previous": {
+        "ap": 0.223498,
+        "auc": 0.885443,
+        "brier": 0.042016
+      }
+    },
+    "without_both": {
+      "model": {
+        "ap": 0.08649,
+        "auc": 0.704229,
+        "brier": 0.047696
+      },
+      "previous": {
+        "ap": 0.08649,
+        "auc": 0.704229,
+        "brier": 0.047696
+      }
+    },
+    "without_thermal": {
+      "model": {
+        "ap": 0.210403,
+        "auc": 0.864132,
+        "brier": 0.043121
+      },
+      "previous": {
+        "ap": 0.210403,
+        "auc": 0.864132,
+        "brier": 0.043121
+      }
+    },
+    "without_weather": {
+      "model": {
+        "ap": 0.190868,
+        "auc": 0.857136,
+        "brier": 0.043214
+      },
+      "previous": {
+        "ap": 0.108091,
+        "auc": 0.76119,
+        "brier": 0.048719
+      }
+    }
+  },
+  "top100": {
+    "18": {
+      "new_affected_3": {
+        "model": 45,
+        "previous": 40,
+        "radial": 40,
+        "total": 73
+      },
+      "new_affected_6": {
+        "model": 77,
+        "previous": 73,
+        "radial": 73,
+        "total": 172
+      }
+    },
+    "30": {
+      "new_affected_3": {
+        "model": 46,
+        "previous": 43,
+        "radial": 31,
+        "total": 127
+      },
+      "new_affected_6": {
+        "model": 71,
+        "previous": 65,
+        "radial": 50,
+        "total": 275
+      }
+    },
+    "42": {
+      "new_affected_3": {
+        "model": 50,
+        "previous": 34,
+        "radial": 41,
+        "total": 229
+      },
+      "new_affected_6": {
+        "model": 70,
+        "previous": 40,
+        "radial": 48,
+        "total": 415
+      }
+    },
+    "54": {
+      "new_affected_3": {
+        "model": 41,
+        "previous": 16,
+        "radial": 20,
+        "total": 226
+      },
+      "new_affected_6": {
+        "model": 64,
+        "previous": 34,
+        "radial": 40,
+        "total": 422
+      }
+    },
+    "66": {
+      "new_affected_3": {
+        "model": 52,
+        "previous": 48,
+        "radial": 26,
+        "total": 242
+      },
+      "new_affected_6": {
+        "model": 75,
+        "previous": 67,
+        "radial": 46,
+        "total": 409
+      }
+    }
+  }
 }

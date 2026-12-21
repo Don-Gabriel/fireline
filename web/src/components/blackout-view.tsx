@@ -21,13 +21,16 @@ type Diagnostics = {
   sources: Record<string, number>;
   wind_from_deg: number;
   wind_ms: number;
+  forecast?: "edge" | "fallback" | "thermal_only";
 };
+type Hits = { model: number; previous: number; radial: number; total: number };
 type Frame = {
   scenario: string;
   step: number;
   probabilities: number[][];
   orders: Order[];
   diagnostics: Diagnostics;
+  development?: { new_affected_3: Hits; new_affected_6: Hits };
 };
 
 const size = 64;
@@ -273,10 +276,35 @@ function ProbabilityMap({ values, label, cell, start, inspect }: {
   );
 }
 
+function ForecastCheck({ hits, minutes }: { hits: Hits; minutes: number }) {
+  return (
+    <section id="blackout-proof" aria-labelledby="proof-title" className="border-t-2 border-s-mincut pt-4">
+      <h3 id="proof-title" className="t-title text-lg">{minutes}-minute check</h3>
+      <p className="mt-1 text-sm">How many of each model’s top 100 cells became newly affected?</p>
+      <dl className="t-num my-3 grid gap-2 text-sm">
+        {([["Fireline", hits.model], ["Previous", hits.previous], ["Wind only", hits.radial]] as const).map(([name, value]) => (
+          <div key={name} className={`grid grid-cols-[5rem_1fr_2rem] items-center gap-2 ${name === "Fireline" ? "font-semibold text-s-mincut" : ""}`}>
+            <dt>{name}</dt>
+            <dd className="contents">
+              <span className="h-2 bg-muted" aria-hidden>
+                <span className={`block h-full ${name === "Fireline" ? "bg-s-mincut" : "bg-ink-soft"}`} style={{ width: `${value}%` }} />
+              </span>
+              <span className="text-right">{value}</span>
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="text-sm text-ink-soft">CAL01 development data · {count(hits.total)} new cells across the grid. Scored after forecasting.</p>
+    </section>
+  );
+}
+
 function Checkpoint({ frame, layer, setLayer }: {
   frame: Frame; layer: number; setLayer: (index: number) => void;
 }) {
   const { probabilities, orders, diagnostics } = frame;
+  const proof = frame.scenario === "CAL01" ? frame.development : undefined;
+  const hits = layer === 2 ? proof?.new_affected_3 : layer === 3 ? proof?.new_affected_6 : undefined;
   const [selection, select] = useState<{ cell: number; order?: Order }>();
   const values = probabilities[layer];
   const peak = values.reduce((best, p, i) => p > values[best] ? i : best, 0);
@@ -356,6 +384,7 @@ function Checkpoint({ frame, layer, setLayer }: {
         </section>
       </div>
       <aside className="grid min-w-0 gap-6 md:col-span-2 md:grid-cols-2 xl:col-span-1 xl:grid-cols-1" aria-label="Evidence at this checkpoint">
+        {hits && <ForecastCheck hits={hits} minutes={layer === 2 ? 30 : 60} />}
         <section className="border-t-2 border-ink pt-4">
           <h3 className="t-title text-lg">Model uncertainty</h3>
           <p className="mt-4 flex items-baseline gap-2">
@@ -380,7 +409,12 @@ function Checkpoint({ frame, layer, setLayer }: {
               </div>
             ))}
           </dl>
-          <p className="mt-3 text-sm text-ink-soft">The model gives less weight to delayed reports and to readings that disagree at the same cell and time.</p>
+          <p className="mt-3 text-sm text-ink-soft">
+            {diagnostics.forecast === "fallback" ? "No recent heat evidence near the fire edge. Using the previous forecast method."
+              : diagnostics.forecast === "thermal_only" ? "Heat reports locate the fire edge. Wind observations are unavailable."
+              : diagnostics.forecast === "edge" ? "Heat and wind locate the fire edge. Late or conflicting reports carry less weight."
+              : "Late or conflicting reports carry less weight."}
+          </p>
           <h4 className="t-label mt-5">Thermal packets by source</h4>
           <dl className="mt-2 grid gap-2 text-sm">
             {Object.entries(diagnostics.sources).map(([source, value]) => (
@@ -397,7 +431,7 @@ function Checkpoint({ frame, layer, setLayer }: {
           </dl>
           {!diagnostics.thermal && <p className="text-sm">No usable thermal reports.</p>}
           <p className="t-num mt-5 border-t border-rule pt-3 text-sm">
-            Wind from the {compass(diagnostics.wind_from_deg)} · {Math.round(diagnostics.wind_from_deg)}° at {diagnostics.wind_ms.toFixed(1)} m/s
+            {diagnostics.weather ? <>Wind from the {compass(diagnostics.wind_from_deg)} · {Math.round(diagnostics.wind_from_deg)}° at {diagnostics.wind_ms.toFixed(1)} m/s</> : "No usable wind reports."}
           </p>
         </section>
       </aside>
