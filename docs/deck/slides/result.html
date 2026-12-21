@@ -1,16 +1,26 @@
 <section id="result" data-transition="fade">
-<h2>Same fire, same crews: 38 % less burned, with 28 % fewer actions</h2>
-<hr class="rule">
-<div class="split">
-<div class="wide">
-<img src="/_blob/464f71db00e3b34b265239a98579bbed" alt="Three maps of the same fire at Masinagudi eleven hours in. Left alone it has burned 140 hectares. With every unit sent to the nearest flame it is contained at 16 hectares. With the minimum-cut plan it is contained at 9 hectares." style="width:1190px;height:456px;object-fit:contain">
-<p class="cap-under">One of the 80 worst-day fires: Masinagudi, recorded weather of 13 March 2019, eleven hours in. Left alone, this fire ends at 230 ha.</p>
-</div>
-<div class="figs">
-<div class="fig"><p class="k kb">10.7 ha</p><p class="c">burned with minimum cut, against 17.3 ha for nearest flame. Mean of 80 worst-day fires on four real sites.</p></div>
-<div class="fig"><p class="k">6.6 ha</p><p class="c">saved per fire. The 95 % interval is 4.2 to 9.3, so the gain is not luck.</p></div>
-<div class="fig"><p class="k">179 min</p><p class="c">to containment, against 242, using 11.3 actions against 15.7.</p></div>
-</div>
-</div>
-<aside>This is the judged comparison: identical fire, weather and units; only the decision rule differs. Say the caveat aloud: these are simulations with assumed fuel and unit rules, not measurements of real fires. Then offer to run this exact fire live.</aside>
+  <header><span>Fireline &nbsp; / &nbsp; Nearest flame</span><span><span data-fact="worstN">80</span> worst-day simulations</span></header>
+  <main class="split">
+    <div class="story">
+      <div class="big" data-fact="reduction">52%</div>
+      <h2>less area burned on average</h2>
+      <p>Sending each unit to the closest flame leaves more ground exposed.</p>
+      <p class="note rule">Worst days are the top 5% of recorded afternoons by wind speed times dryness.</p>
+    </div>
+    <div class="bars">
+      <div class="eyebrow">Mean area burned &nbsp; / &nbsp; hectares</div>
+      <div>
+        <div class="pair">Nearest flame<strong data-fact="nearHa">12.2</strong></div>
+        <div class="bar"><i style="width:100%"></i></div>
+      </div>
+      <div class="accent">
+        <div class="pair">Fireline<strong class="accent" data-fact="planHa">5.8</strong></div>
+        <div class="bar"><i style="width:47.85%"></i></div>
+      </div>
+      <p class="note"><b><span data-fact="saving">6.4</span> hectares less per fire.</b> The paired 95% interval runs from <span data-fact="nearLo">4.0</span> to <span data-fact="nearHi">9.0</span> hectares.</p>
+      <p class="note rule">Containment averaged <b><span data-fact="planMin">125</span> minutes</b> with Fireline and <span data-fact="nearMin">199</span> with nearest flame.</p>
+    </div>
+  </main>
+  <footer><span>evidence.json / scorecards / worst_days &nbsp; · &nbsp; Percentages use unrounded means</span><b>10 / 17</b></footer>
+  <aside>We measured fewer hectares in 44 cases and more in five. The remaining 31 tied. This is the simple baseline. The strongest one changes the story.</aside>
 </section>

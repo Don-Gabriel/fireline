@@ -1,6 +1,20 @@
 # Fire-risk model: what it is and how it was validated
 
-Written by `scripts/build_risk_model.py` from the numbers of its last run (19 Dec 2026, 21:46). Every figure is in `outputs/risk_metrics.json`.
+The original validation tables below come from the 19 December run of `scripts/build_risk_model.py` and the [published evidence](../data/results/evidence.json). The [reliability and last-seen experiment](#reliability-and-the-last-seen-rule) uses the same public records. Neither the experiment nor the bulletin updates any frozen model or setting.
+
+## Daily bulletin at the fire desk
+
+Open **Daily bulletin** and switch between the dates. The map ranks each 1 km square against the other square-days shown. The ten numbers mark distinct 5 × 5 km grid blocks, clipped at the boundary. Each block gets the score of its highest-ranked square. Coordinates and distances from nearby named places locate **that square**, rounded to its centre. The map uses a common colour scale across the available dates.
+
+The reasons beside a location are up to two positive contributions to its model score, calculated with LightGBM TreeSHAP. They describe inputs such as the temperature, elevation and satellite fire history. A fire cell-day means one square with a detection on one day. One large fire can account for many such records. A model contribution does not establish a cause.
+
+**Weather and offline behaviour.** `GET /api/bulletin` reads only local files. **Fetch the forecast** uses the existing [Open-Meteo forecast service](https://open-meteo.com/en/docs), requesting 30 preceding days for rainfall history and three forecast days. Weather data by Open-Meteo, aggregated here by local calendar date (IST) at each point. Each square uses the nearest forecast point. The [free service limits](https://open-meteo.com/en/pricing) count longer windows and multiple locations against the quota. Reading a bulletin never makes that request.
+
+- The desk shows the retrieval time and flags weather older than six hours. When today's full day is present but tomorrow's is incomplete, only today appears.
+- If the saved forecast is absent, damaged or no longer covers today, a **historical replay** uses archived weather from 29–30 April 2024. This in-sample illustration is labelled with its original dates. It makes no prediction for the current day.
+- Older caches may have fewer than 30 preceding days. Incomplete rolling totals use the model's missing-value branches. Dry runs count only the known days with at most 1 mm rain each. Only completed preceding years in the public archive supply fire history. Years after 2024 are excluded.
+
+**Limits.** The seasonal test used recorded weather from 31 January through 30 April. December, for example, falls outside that window. Real forecasts have their own errors. For both bulletin dates the two recent-fire inputs are fixed at zero, even if the desk displays satellite reports. This gives one scenario without known ongoing fires. It differs from the separately trained new-fire model below. Use the map as an experimental relative ranking. A high rank cannot confirm an ignition or justify dispatch. The incident planner never consumes this ranking.
 
 ## What it predicts
 
@@ -130,3 +144,54 @@ Reading: on mean distance the model's map gave the closest bases in 1 of 4 cases
 - Fire totals swing several-fold from year to year, so year-by-year scores swing too. The pooled scores hide that; the year table shows it.
 - The fire-history inputs make the model partly a map of where fire has been. The table of inputs shows how much is left without them.
 - Land cover is a single 2021 map used for all years.
+
+<!-- public-calibration -->
+## Reliability and the last-seen rule
+
+Run `python scripts/calibration.py` to regenerate this section and [the public-data results](../data/results/calibration.json). The script repeats the earlier rolling-year test in memory. It leaves the frozen models and the separate official evaluation unchanged.
+
+### When the estimate is close to one in a hundred
+
+These bands use the estimated probability itself. Each includes its lower edge and excludes its upper edge, except the final band, which includes 100%. The unit is one 1 km square on one day.
+
+| Probability band | Cell-days | Mean estimate | Observed rate | Detections (cell-days) |
+|---|---:|---:|---:|---:|
+| 0–0.01% | 1,315,320 | 0.0049% | 0.0049% | 65 |
+| 0.01–0.05% | 948,778 | 0.0221% | 0.0240% | 228 |
+| 0.05–0.1% | 175,358 | 0.0694% | 0.0667% | 117 |
+| 0.1–0.5% | 118,283 | 0.1868% | 0.2215% | 262 |
+| 0.5–0.8% | 6,416 | 0.6226% | 0.8416% | 54 |
+| 0.8–1.2% | 2,857 | 0.9642% | 0.8750% | 25 |
+| 1.2–2% | 1,825 | 1.5086% | 1.4247% | 26 |
+| 2–5% | 1,471 | 3.0356% | 2.3114% | 34 |
+| 5–10% | 513 | 6.6268% | 7.7973% | 40 |
+| 10–100% | 155 | 15.8809% | 18.0645% | 28 |
+
+In the 0.8–1.2% band, 25 of 2,857 cell-days had a detection (0.88% against 0.96% predicted). Nearby squares and consecutive days can belong to one fire. Treat sparse bands cautiously.
+
+We also tried a logistic correction to the model log odds. It used only the 2018 and 2019 predictions, each made from earlier years. The same correction was then applied throughout 2020–2024. Total expected detections changed from 815.1 to 3317.4 against 879 observed. Mean log loss changed from 0.0025554 to 0.0030784 (lower is better). The adjustment did not improve pooled loss. The correction is experimental and separate from all deployed scores.
+
+### Can the model break ties in the last-seen rule?
+
+We kept the existing persistence score (ten times yesterday’s count in a 3 × 3 neighbourhood, plus the last three days in a 5 × 5 neighbourhood). For the combination we rounded this count to remove floating-point noise and added half the model probability. This preserves different counts and uses the model to order ties. We tried one rule, without fitting a weight.
+
+| Test year | Fire cell-days | Model AP | Persistence AP | Combined AP |
+|---|---:|---:|---:|---:|
+| 2020 | 96 | 2.118% | 1.365% | 1.573% |
+| 2021 | 84 | 0.209% | 0.199% | 0.322% |
+| 2022 | 71 | 0.389% | 0.166% | 0.300% |
+| 2023 | 220 | 0.997% | 0.859% | 1.157% |
+| 2024 | 408 | 6.755% | 9.608% | 10.175% |
+| Pooled | 879 | 2.091% | 4.386% | 4.765% |
+
+The combined rule beat both individual methods on pooled average precision (AP). We retain it as a research result only.
+The earlier baseline results were known when this rule was proposed. These results measure a retrospective experiment on public records with recorded weather and recent detections. They do not validate live forecast accuracy.
+<!-- /public-calibration -->
+
+<!-- bulletin-timing -->
+### Time per bulletin
+
+On Windows with Python 3.11.9, the median was **296.5 ms** from the cached 4-point Open-Meteo forecast and **353.8 ms** for the archived replay. Each figure covers two maps, ten ranked blocks per day and their explanations. The measurements exclude the initial model and file loads, HTTP, browser rendering and weather downloads.
+
+Run `python scripts/benchmark_bulletin.py` for 11 warm calls per mode using the [saved forecast](../tests/data/open_meteo_forecast.json) and an isolated empty cache. The [timing record](../data/results/bulletin_timing.json) includes each observation. Times depend on the machine and its other workloads.
+<!-- /bulletin-timing -->

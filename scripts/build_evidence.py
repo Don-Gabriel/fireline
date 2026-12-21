@@ -2,8 +2,8 @@
 
     python scripts/build_evidence.py
 
-Reads the scorecard runs and reports in outputs/ and docs/, writes data/results/evidence.json.
-Nothing is typed by hand: if a source file is missing, that part is left out and named in "missing".
+Reads local run tables and the data quality report. Risk, growth and the hosted briefing
+evaluation can use archived inputs on a clean checkout. Never publish a partial result.
 """
 from __future__ import annotations
 
@@ -189,9 +189,28 @@ def quality() -> dict | None:
     return {"datasets": sets, "planted_findings": found}
 
 
-def main() -> None:
+def report(ev: dict, key: str, filename: str) -> dict | None:
+    """Prefer a real refresh. Only the three non-default reports have archived inputs."""
+    path = OUT / filename
+    if not path.is_file() and key in {"growth", "risk", "copilot"}:
+        path = ROOT / "data/results/inputs" / filename
+    if not path.is_file():
+        ev["missing"].append(str(path.relative_to(ROOT)))
+        return None
+    data = json.loads(path.read_text(encoding="utf-8"))
+    required = {
+        "copilot": {"rows", "situations"}, "link": {"used", "pooled"},
+        "growth": {"all", "test", "with_weather"}, "risk": {"pooled", "by_year", "spatial_block"},
+    }
+    if not isinstance(data, dict) or not required[key] <= data.keys():
+        raise ValueError(f"Incomplete {key} report in {path}")
+    ev["sources"][key] = path.relative_to(ROOT).as_posix()
+    return data
+
+
+def main() -> int:
     rng = np.random.default_rng(0)
-    ev: dict = {"written": time.strftime("%d %b %Y, %H:%M"), "missing": []}
+    ev: dict = {"written": time.strftime("%d %b %Y, %H:%M"), "missing": [], "sources": {}}
     cards = [scorecard(OUT / "scorecard_real_v4.csv", rng, "Real Nilgiris terrain and recorded weather",
                        "Four sites, 20 fires per site and condition. Fires start anywhere with fuel."),
              scorecard(OUT / "scorecard_real_riskign_v2.csv", rng, "Real terrain, fires started by predicted risk",
@@ -204,15 +223,16 @@ def main() -> None:
     sur = surprises(OUT / "scorecard_real_v4.csv", rng)
     if sur:
         ev["surprises"] = sur
+    else:
+        ev["missing"].append("worst-day surprise comparisons")
     # The growth check against satellite records, and the scorecard repeated at the fast end of what it supports.
     # Kept out of "scorecards": it is a sensitivity run, not a fifth set of results.
     fast = scorecard(OUT / "scorecard_real_spread2.csv", rng, "Real terrain, every spread rate doubled",
                      "The same fires as the first table, with fire travelling twice as fast.")
     slow = scorecard(OUT / "scorecard_real_spread05.csv", rng, "Real terrain, every spread rate halved",
                      "The same fires as the first table, with fire travelling half as fast.")
-    gv = OUT / "growth_validation.json"
-    if gv.exists():
-        g = json.loads(gv.read_text(encoding="utf-8"))
+    g = report(ev, "growth", "growth_validation.json")
+    if g:
         ev["growth"] = {k: v for k, v in g.items() if k != "rings_by_year"}
         if fast:
             ev["growth"]["doubled"] = fast
@@ -222,21 +242,23 @@ def main() -> None:
             everyone = everyone_pooled(OUT / name)           # all six responses, where the run has them
             if everyone:
                 ev["growth"][key] = everyone
-    else:
-        ev["missing"].append("outputs/growth_validation.json (python scripts/validate_growth.py)")
+            else:
+                ev["missing"].append(f"outputs/{name} with six strategies")
     ev["fleet"] = fleet(rng)
+    if len(ev["fleet"]) != 4:
+        ev["missing"].append("one or more crew-count runs")
     timing = OUT / "scorecard_timing.csv"
     if timing.exists():
         t = pd.read_csv(timing)
         mc = t[t["strategy"] == "min-cut containment"]
         ev["timing"] = {"plan_ms_mean": float(mc["plan_ms"].mean()), "plan_ms_max": float(mc["plan_ms_max"].max()),
                         "run_s": {s: float(t[t["strategy"] == s]["run_s"].mean()) for s in CORE}, "runs": int(len(t))}
+    else:
+        ev["missing"].append("outputs/scorecard_timing.csv")
     for name, key in (("risk_metrics.json", "risk"), ("risk_link.json", "link")):
-        path = OUT / name
-        if path.exists():
-            ev[key] = json.loads(path.read_text())
-        else:
-            ev["missing"].append(f"outputs/{name}")
+        data = report(ev, key, name)
+        if data:
+            ev[key] = data
     if "risk" in ev:                                        # keep what the interface shows; drop the bulky parts
         r = ev["risk"]
         ev["risk"] = {k: r[k] for k in ("pooled", "by_year", "calibration", "siting", "sensors", "fire_detections_used",
@@ -247,9 +269,9 @@ def main() -> None:
             for v in row.values():
                 if isinstance(v, dict):
                     v.pop("cells", None)
-    cp = OUT / "copilot_eval.json"
-    if cp.exists():
-        ev["copilot"] = {k: v for k, v in json.loads(cp.read_text(encoding="utf-8")).items() if k != "rules"}
+    cp = report(ev, "copilot", "copilot_eval.json")
+    if cp:
+        ev["copilot"] = {k: v for k, v in cp.items() if k != "rules"}
     q = quality()
     if q:
         ev["quality"] = q
@@ -262,6 +284,11 @@ def main() -> None:
     else:
         ev["missing"].append("the six-strategy run (python scripts/scorecard.py --sites masinagudi ooty coonoor mukurthi "
                              "--seeds 20 --out outputs/scorecard_real_six.csv)")
+    if ev["missing"]:
+        print("Evidence unchanged. Missing inputs:", *ev["missing"], sep="\n  ")
+        print("Run python scripts/reproduce.py to rebuild the local scorecards.")
+        return 1
+    print("Report sources:", ev["sources"])
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(ev, indent=1, default=float), encoding="utf-8")
     print(out, f"{out.stat().st_size / 1024:.0f} KB", "missing:", ev["missing"])
@@ -277,6 +304,7 @@ def main() -> None:
                   f"extra {e['mean']:+.1f} ({e['lo']:+.1f} to {e['hi']:+.1f})  contained {r[s]['contained_pct_with']:.0f} %")
     for f in ev["fleet"]:
         print("  fleet", f["crews"], round(f["nearest_ha"], 1), round(f["mincut_ha"], 1), round(f["mincut_vs_nearest"]["mean"], 1))
+    return 0
 
 
 if __name__ == "__main__":

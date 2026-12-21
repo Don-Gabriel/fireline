@@ -1,0 +1,287 @@
+{
+  "calibration_years": [
+    2018,
+    2019
+  ],
+  "intercept": 0.07362151839121214,
+  "slope": 0.8075255610701062,
+  "years": {
+    "2020": {
+      "train_years": [
+        2017,
+        2018,
+        2019
+      ],
+      "cell_days": 517608,
+      "observed": 96,
+      "predicted": 186.54762968015996,
+      "ap": {
+        "model": 0.021180215329856956,
+        "persistence": 0.01364818325703461,
+        "combined": 0.01573370061546401
+      },
+      "log_loss": 0.0016118480379553632,
+      "adjusted_log_loss": 0.002468203103141014,
+      "adjusted_predicted": 758.5366370558758
+    },
+    "2021": {
+      "train_years": [
+        2017,
+        2018,
+        2019,
+        2020
+      ],
+      "cell_days": 511920,
+      "observed": 84,
+      "predicted": 150.7912963696707,
+      "ap": {
+        "model": 0.002092328965583092,
+        "persistence": 0.001986834780773844,
+        "combined": 0.003219444032298732
+      },
+      "log_loss": 0.0014525147302824595,
+      "adjusted_log_loss": 0.0021971744821730763,
+      "adjusted_predicted": 650.2739898323671
+    },
+    "2022": {
+      "train_years": [
+        2017,
+        2018,
+        2019,
+        2020,
+        2021
+      ],
+      "cell_days": 511920,
+      "observed": 71,
+      "predicted": 102.5795838898176,
+      "ap": {
+        "model": 0.0038930887818993598,
+        "persistence": 0.0016557408041670758,
+        "combined": 0.0030043892088867136
+      },
+      "log_loss": 0.0012305981199875753,
+      "adjusted_log_loss": 0.001767188047039017,
+      "adjusted_predicted": 483.08099206187944
+    },
+    "2023": {
+      "train_years": [
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022
+      ],
+      "cell_days": 511920,
+      "observed": 220,
+      "predicted": 202.84713183660847,
+      "ap": {
+        "model": 0.00997372726136516,
+        "persistence": 0.008594150054031694,
+        "combined": 0.0115700125477529
+      },
+      "log_loss": 0.0032372660465836895,
+      "adjusted_log_loss": 0.003684676436947195,
+      "adjusted_predicted": 722.5162913869692
+    },
+    "2024": {
+      "train_years": [
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023
+      ],
+      "cell_days": 517608,
+      "observed": 408,
+      "predicted": 172.30644654994526,
+      "ap": {
+        "model": 0.06754765898866946,
+        "persistence": 0.09608157151608175,
+        "combined": 0.10175432002062045
+      },
+      "log_loss": 0.00522559115678667,
+      "adjusted_log_loss": 0.005257366719676653,
+      "adjusted_predicted": 703.0014325108782
+    }
+  },
+  "pooled": {
+    "cell_days": 2570976,
+    "observed": 879,
+    "predicted": 815.072088326202,
+    "ap": {
+      "model": 0.020911323525290917,
+      "persistence": 0.043859650512071496,
+      "combined": 0.047652064184192565
+    },
+    "log_loss": 0.0025554005916777886,
+    "adjusted_log_loss": 0.0030784078779441232,
+    "adjusted_predicted": 3317.4093428479696
+  },
+  "reliability": [
+    {
+      "lo": 0,
+      "hi": 0.0001,
+      "cell_days": 1315320,
+      "observed": 65,
+      "observed_rate": 4.9417632211172944e-05,
+      "mean_prediction": 4.8977223217526245e-05
+    },
+    {
+      "lo": 0.0001,
+      "hi": 0.0005,
+      "cell_days": 948778,
+      "observed": 228,
+      "observed_rate": 0.00024030911340692975,
+      "mean_prediction": 0.0002209033780459149
+    },
+    {
+      "lo": 0.0005,
+      "hi": 0.001,
+      "cell_days": 175358,
+      "observed": 117,
+      "observed_rate": 0.0006672065146728407,
+      "mean_prediction": 0.0006943642756594758
+    },
+    {
+      "lo": 0.001,
+      "hi": 0.005,
+      "cell_days": 118283,
+      "observed": 262,
+      "observed_rate": 0.002215026673317383,
+      "mean_prediction": 0.0018684872261736662
+    },
+    {
+      "lo": 0.005,
+      "hi": 0.008,
+      "cell_days": 6416,
+      "observed": 54,
+      "observed_rate": 0.00841645885286783,
+      "mean_prediction": 0.006226053697035338
+    },
+    {
+      "lo": 0.008,
+      "hi": 0.012,
+      "cell_days": 2857,
+      "observed": 25,
+      "observed_rate": 0.008750437521876094,
+      "mean_prediction": 0.009641934558310515
+    },
+    {
+      "lo": 0.012,
+      "hi": 0.02,
+      "cell_days": 1825,
+      "observed": 26,
+      "observed_rate": 0.014246575342465753,
+      "mean_prediction": 0.015086121523886739
+    },
+    {
+      "lo": 0.02,
+      "hi": 0.05,
+      "cell_days": 1471,
+      "observed": 34,
+      "observed_rate": 0.023113528212100613,
+      "mean_prediction": 0.030356416826065703
+    },
+    {
+      "lo": 0.05,
+      "hi": 0.1,
+      "cell_days": 513,
+      "observed": 40,
+      "observed_rate": 0.07797270955165692,
+      "mean_prediction": 0.06626763052382681
+    },
+    {
+      "lo": 0.1,
+      "hi": 1.0,
+      "cell_days": 155,
+      "observed": 28,
+      "observed_rate": 0.18064516129032257,
+      "mean_prediction": 0.15880886257582716
+    }
+  ],
+  "adjusted_reliability": [
+    {
+      "lo": 0,
+      "hi": 0.0001,
+      "cell_days": 35207,
+      "observed": 0,
+      "observed_rate": 0.0,
+      "mean_prediction": 7.999593978397126e-05
+    },
+    {
+      "lo": 0.0001,
+      "hi": 0.0005,
+      "cell_days": 1028915,
+      "observed": 48,
+      "observed_rate": 4.665108390877769e-05,
+      "mean_prediction": 0.0003049944246945883
+    },
+    {
+      "lo": 0.0005,
+      "hi": 0.001,
+      "cell_days": 678034,
+      "observed": 68,
+      "observed_rate": 0.00010028995596091052,
+      "mean_prediction": 0.000709908306402654
+    },
+    {
+      "lo": 0.001,
+      "hi": 0.005,
+      "cell_days": 736290,
+      "observed": 340,
+      "observed_rate": 0.0004617745725189803,
+      "mean_prediction": 0.0020156980665824074
+    },
+    {
+      "lo": 0.005,
+      "hi": 0.008,
+      "cell_days": 52159,
+      "observed": 116,
+      "observed_rate": 0.0022239690178109243,
+      "mean_prediction": 0.0061915722425687275
+    },
+    {
+      "lo": 0.008,
+      "hi": 0.012,
+      "cell_days": 21043,
+      "observed": 67,
+      "observed_rate": 0.0031839566601720285,
+      "mean_prediction": 0.009606192634374358
+    },
+    {
+      "lo": 0.012,
+      "hi": 0.02,
+      "cell_days": 11615,
+      "observed": 81,
+      "observed_rate": 0.006973740852346104,
+      "mean_prediction": 0.015053222334118956
+    },
+    {
+      "lo": 0.02,
+      "hi": 0.05,
+      "cell_days": 5915,
+      "observed": 61,
+      "observed_rate": 0.010312764158918006,
+      "mean_prediction": 0.028800382316944647
+    },
+    {
+      "lo": 0.05,
+      "hi": 0.1,
+      "cell_days": 1272,
+      "observed": 38,
+      "observed_rate": 0.029874213836477988,
+      "mean_prediction": 0.06880480162681181
+    },
+    {
+      "lo": 0.1,
+      "hi": 1.0,
+      "cell_days": 526,
+      "observed": 60,
+      "observed_rate": 0.11406844106463879,
+      "mean_prediction": 0.14732474249787003
+    }
+  ]
+}

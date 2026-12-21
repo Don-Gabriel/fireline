@@ -16,6 +16,8 @@ const KINDS: { id: ReportKind; name: string }[] = [
   { id: "wind", name: "The wind has changed" },
   { id: "unit_delayed", name: "A unit is delayed" },
   { id: "unit_lost", name: "A unit is withdrawn" },
+  { id: "unit_joined", name: "A unit joins the incident" },
+  { id: "line_finished", name: "A stretch of line is finished" },
   { id: "fire_seen", name: "Fire seen in a new place" },
   { id: "note", name: "A note for the record" },
 ];
@@ -23,12 +25,24 @@ const WIND_FROM = [0, 45, 90, 135, 180, 225, 270, 315].map((d) => ({ id: String(
 const field = "h-9 w-full min-w-0 rounded-sm border border-input bg-paper px-2.5 text-sm";
 const link = "inline-flex h-9 items-center gap-1.5 rounded-sm border border-input bg-paper px-3 text-sm font-medium hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
+type Cell = [number, number];
+
+/** Each step changes the row or column by one, including both marked end cells. */
+function stretch([r, c]: Cell, [rr, cc]: Cell): Cell[] {
+  const n = Math.max(Math.abs(rr - r), Math.abs(cc - c));
+  if (!n) return [[r, c]];
+  return Array.from({ length: n + 1 }, (_, i) =>
+    [Math.round(r + (rr - r) * i / n), Math.round(c + (cc - c) * i / n)]);
+}
+
 /** One entry of the record, in words. */
 function said(e: IncidentEvent, names: Record<number, string>, units: number): string {
   const p = e.payload;
   const who = p.slot != null ? names[p.slot] ?? "A unit" : "A unit";
   const core =
     e.kind === "opened" ? `Incident opened with ${units} ${units === 1 ? "unit" : "units"}.`
+      : e.kind === "unit_joined" ? `${who} joined.`
+      : e.kind === "line_finished" ? `${(p.cells?.length ?? 0) * 100} m of line finished.`
       : e.kind === "wind" ? `Wind reported ${p.speed?.toFixed(1)} m/s from the ${compass(p.from ?? 0)}.`
         : e.kind === "unit_delayed" ? `${who} delayed by ${p.minutes} min.`
           : e.kind === "unit_lost" ? `${who} withdrawn.`
@@ -47,6 +61,34 @@ const useWide = () => useSyncExternalStore(
 );
 
 /** One page per unit for the crew leader's phone, opened by a code scanned from this screen. */
+function ReportDraft({ id }: { id: number }) {
+  const [busy, setBusy] = useState(false);
+  const [draft, setDraft] = useState("");
+  async function request(lang: "en" | "ta") {
+    setBusy(true);
+    setDraft("");
+    try {
+      const response = await fetch(fileUrl(`/api/incidents/${id}/summary?language=${lang}`), { method: "POST" });
+      const data = await response.json();
+      setDraft(data.ok ? data.text : "No checked draft available. Use the original report.");
+    } catch {
+      setDraft("No connection. Use the original report.");
+    } finally { setBusy(false); }
+  }
+  return (
+    <details className="mt-3 border-t border-rule pt-3 text-sm print:hidden">
+      <summary className="cursor-pointer font-semibold">Optional AI summary</summary>
+      <p className="my-2">Sends simulated totals and event types to Adaption. Uses account credits. Check the draft against the report.</p>
+      {(["en", "ta"] as const).map(lang => (
+        <Button key={lang} variant="outline" type="button" className="mr-2 min-h-11" disabled={busy} onClick={() => request(lang)}>
+          {lang === "en" ? "Draft in English" : "Draft in Tamil"}
+        </Button>
+      ))}
+      <p role="status" className="mt-2">{busy ? "Checking the draft…" : draft}</p>
+    </details>
+  );
+}
+
 function PhoneOrders({ incident, units }: { incident: number; units: { slot: number; name: string }[] }) {
   const [lan, setLan] = useState<Lan | null>(null);
   const [tamil, setTamil] = useState(false);
@@ -111,9 +153,12 @@ export function IncidentsView({ selected, onSelect, active }: { selected: number
   // the report being written
   const [kind, setKind] = useState<ReportKind>("wind");
   const [atMin, setAtMin] = useState<number | null>(null);
+  const [now, setNow] = useState(Date.now);
   const [speed, setSpeed] = useState(6);
   const [from, setFrom] = useState(90);
   const [slot, setSlot] = useState<number | null>(null);
+  const [joinId, setJoinId] = useState<number | null>(null);
+  const [line, setLine] = useState<Cell[]>([]);
   const [delay, setDelay] = useState(30);
   const [cell, setCell] = useState<[number, number] | null>(null);
   const [text, setText] = useState("");
@@ -121,19 +166,21 @@ export function IncidentsView({ selected, onSelect, active }: { selected: number
   // a unit being added to the roster
   const [unit, setUnit] = useState({ name: "", kind: "crew" as "crew" | "heli", lat: "", lon: "" });
 
-  const refresh = useCallback(async () => {
-    const [l, r] = await Promise.all([getIncidents(), getRoster()]);
+  const refresh = useCallback(([l, r]: [IncidentSummary[], Roster]) => {
     setList(l);
     setRoster(r);
-    return l;
   }, []);
 
   const show = useCallback((v: Incident) => {
     setView(v);
+    setError(null);
+    setNow(Date.now());
     setStep(Math.min(v.plan.now_step, v.plan.runs[2].burned_ha.length - 1));
     setPlaying(false);
     setAtMin(null);
     setCell(null);
+    setLine([]);
+    setJoinId(null);
     setText("");
     setClosing(false);
   }, []);
@@ -142,8 +189,11 @@ export function IncidentsView({ selected, onSelect, active }: { selected: number
   useEffect(() => {
     if (!active) return;
     let on = true;
-    refresh().then((l) => {
-      if (on && selected === null) onSelect((l.find((i) => !i.closed) ?? l[0])?.id ?? null);
+    Promise.all([getIncidents(), getRoster()]).then((data) => {
+      if (!on) return;
+      refresh(data);
+      const [l] = data;
+      if (selected === null) onSelect((l.find((i) => !i.closed) ?? l[0])?.id ?? null);
     }).catch((e: Error) => { if (on) setError(e.message); });
     return () => { on = false; };
   }, [active, refresh, selected, onSelect]);
@@ -151,7 +201,6 @@ export function IncidentsView({ selected, onSelect, active }: { selected: number
   useEffect(() => {
     if (selected === null || !active) return;
     let on = true;
-    setError(null);
     getIncident(selected).then(async (v) => {
       const lay = v.request.lat != null && v.request.lon != null ? await getSheet(v.request.lat, v.request.lon) : await getSite(v.request.site);
       if (!on) return;
@@ -160,6 +209,12 @@ export function IncidentsView({ selected, onSelect, active }: { selected: number
     }).catch((e: Error) => { if (on) setError(e.message); });
     return () => { on = false; };
   }, [selected, active, show]);
+
+  useEffect(() => {
+    if (!active || !view || view.incident.closed) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 60000);
+    return () => window.clearInterval(timer);
+  }, [active, view]);
 
   useEffect(() => {
     if (!playing || !view) return;
@@ -174,17 +229,32 @@ export function IncidentsView({ selected, onSelect, active }: { selected: number
   const order = inc?.orders[inc.orders.length - 1] ?? null;
   const maxStep = view ? Math.max(...view.plan.runs.map((r) => r.burned_ha.length - 1)) : 0;
   // The time a report is entered for: the clock since the incident was opened, never before the last entry.
-  const elapsed = inc ? Math.max(0, Math.floor((Date.now() - new Date(inc.opened_at).getTime()) / 60000)) : 0;
+  const elapsed = inc ? Math.max(0, Math.floor((now - new Date(inc.opened_at).getTime()) / 60000)) : 0;
   const suggested = inc ? Math.min(950, Math.max(inc.at_min, Math.round(elapsed / 10) * 10)) : 0;
   const at = atMin ?? suggested;
   const who = slot !== null && present.some((u) => u.slot === slot) ? slot : present[0]?.slot ?? null;
+  const free = (roster?.units ?? []).filter((u) => u.incident_id === null);
+  const joining = free.find((u) => u.id === joinId) ?? free[0];
+  const openingCount = (view?.plan.roster.length ?? 0) - (inc?.events.filter((e) => e.kind === "unit_joined").length ?? 0);
+  const preview = useMemo(() => {
+    if (!view || !layers || kind !== "line_finished" || !line.length) return null;
+    const run = view.plan.runs[2];
+    const marked = run.line_step.slice();
+    for (const [r, c] of line) marked[r * layers.cols + c] = step;
+    return { ...run, line_step: marked };
+  }, [view, layers, kind, line, step]);
+
+  const markLine = (point: Cell) => {
+    setPlaying(false);
+    setLine((old) => old.length === 1 ? stretch(old[0], point) : [point]);
+  };
 
   const act = useCallback(async (work: () => Promise<Incident>) => {
     setBusy(true);
     setError(null);
     try {
       show(await work());
-      await refresh();
+      refresh(await Promise.all([getIncidents(), getRoster()]));
     } catch (e) {
       setError(e instanceof Error ? e.message : "That could not be entered.");
     } finally {
@@ -198,6 +268,8 @@ export function IncidentsView({ selected, onSelect, active }: { selected: number
     if (kind === "wind") { r.speed = speed; r.wind_from = from; }
     if (kind === "unit_delayed" && who !== null) { r.slot = who; r.minutes = delay; }
     if (kind === "unit_lost" && who !== null) r.slot = who;
+    if (kind === "unit_joined" && joining) r.unit_id = joining.id;
+    if (kind === "line_finished") r.cells = line;
     if (kind === "fire_seen") {
       if (!cell) { setError("Click the map where the fire was seen."); return; }
       r.cell = cell;
@@ -311,11 +383,12 @@ export function IncidentsView({ selected, onSelect, active }: { selected: number
             </p>
             <div className={`mt-4 max-w-[min(100%,66vh)] ${busy ? "opacity-60" : ""}`}>
               <FireMap
-                layers={layers} scenario={view.plan.scenario} run={view.plan.runs[2]} step={step}
-                marks={{ unitLabels: true, pending: kind === "fire_seen" ? cell : null }}
-                onPick={!inc.closed && kind === "fire_seen" ? setCell : undefined}
+                layers={layers} scenario={view.plan.scenario} run={preview ?? view.plan.runs[2]} step={step}
+                marks={{ unitLabels: true, pending: kind === "fire_seen" ? cell : line.at(-1) }}
+                onPick={inc.closed || busy ? undefined : kind === "fire_seen" ? setCell : kind === "line_finished" ? markLine : undefined}
                 label={`Map of ${inc.name} ${minutes(step * view.plan.scenario.dt_min)} after the first report`}
               />
+              {preview && <p role="status" className="mt-1 text-sm">Draft line · {line.length * 100} m · {line.length === 1 ? "Mark the other end or submit one cell." : "Mark again to start over."}</p>}
             </div>
             <div className="mt-2 border-t border-ink pt-3 print:hidden">
               <Timeline result={view.plan} step={step} maxStep={maxStep} playing={playing} showNone onStep={setStep} onPlay={setPlaying} />
@@ -336,7 +409,7 @@ export function IncidentsView({ selected, onSelect, active }: { selected: number
                     <li key={e.id} className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 border-b border-rule py-2 text-sm">
                       <span className="t-num text-ink-soft">{minutes(e.at_min)}</span>
                       <div>
-                        <p>{said(e, names, view.plan.roster.length)}</p>
+                        <p>{said(e, names, openingCount)}</p>
                         {o && (
                           <div className="mt-1 text-[13px] text-ink-soft">
                             <button type="button" className="inline-flex min-h-8 items-center font-semibold text-ink underline underline-offset-2 print:no-underline" onClick={() => setStep(Math.min(o.body.step, maxStep))}>
@@ -359,6 +432,7 @@ export function IncidentsView({ selected, onSelect, active }: { selected: number
               <a className={`${link} mt-3 print:hidden`} href={fileUrl(`/api/incidents/${inc.id}/report`)} target="_blank" rel="noreferrer">
                 <FileText className="size-4" /> {inc.closed ? "After-action report" : "Report so far"}
               </a>
+              {inc.closed && <ReportDraft key={inc.id} id={inc.id} />}
             </section>
       )}
 
@@ -475,7 +549,7 @@ export function IncidentsView({ selected, onSelect, active }: { selected: number
         {view && inc && !inc.closed && (
           <form className="mt-8 flex flex-col gap-3 border-t border-ink pt-5 print:hidden" onSubmit={(e) => { e.preventDefault(); send(); }}>
             <h3 className="t-label text-base">Report from the field</h3>
-            <Pick id="rep-kind" label="What is reported" options={KINDS} value={kind} onChange={(v) => { setKind(v as ReportKind); setError(null); }} />
+            <Pick id="rep-kind" label="What is reported" options={KINDS} value={kind} onChange={(v) => { setKind(v as ReportKind); setLine([]); setCell(null); setError(null); }} />
             <div>
               <label htmlFor="rep-at" className="t-label mb-1 block text-[13px] text-ink-soft">Minutes after the first report</label>
               <input
@@ -496,6 +570,22 @@ export function IncidentsView({ selected, onSelect, active }: { selected: number
                 : <p className="text-sm">No unit is left on this incident.</p>
             )}
             {kind === "unit_delayed" && <Dial label="Delayed by" value={delay} min={10} max={180} step={10} text={minutes(delay)} onChange={setDelay} />}
+            {kind === "unit_joined" && (joining ? (
+              <>
+                <Pick id="rep-joining" label="Available unit" options={free.map((u) => ({ id: String(u.id), name: u.name }))} value={String(joining.id)} onChange={(v) => setJoinId(Number(v))} />
+                <p className="text-[13px] leading-snug text-ink-soft">Travel starts from {joining.home_name} once called. The unit stays committed until this incident closes.</p>
+              </>
+            ) : <p className="text-sm">No unit on the roster is free.</p>)}
+            {kind === "line_finished" && (
+              <div className="text-[13px] leading-snug text-ink-soft">
+                <p>Mark both ends on the map for a straight stretch, or mark one cell for 100 m.</p>
+                {line.length > 0 && (
+                  <Button type="button" variant="outline" className="mt-2" onClick={() => setLine([])}>
+                    Clear {line.length * 100} m selection
+                  </Button>
+                )}
+              </div>
+            )}
             {kind === "fire_seen" && (
               <p className="text-[13px] leading-snug text-ink-soft">
                 {cell ? `Marked ${metres(cell[0], 100)} from the north edge and ${metres(cell[1], 100)} from the west edge of the map. Click again to move it.` : "Click the map where the fire was seen."}
@@ -505,7 +595,8 @@ export function IncidentsView({ selected, onSelect, active }: { selected: number
               <label htmlFor="rep-text" className="t-label mb-1 block text-[13px] text-ink-soft">{kind === "note" ? "The note" : "Who reported it, in a few words"}</label>
               <input id="rep-text" value={text} maxLength={500} onChange={(e) => setText(e.target.value)} className={field} />
             </div>
-            <Button type="submit" disabled={busy || ((kind === "unit_delayed" || kind === "unit_lost") && !present.length)} className="h-10 rounded-sm text-[15px]">
+            <Button type="submit" disabled={busy || ((kind === "unit_delayed" || kind === "unit_lost") && !present.length)
+              || (kind === "unit_joined" && !joining) || (kind === "line_finished" && !line.length)} className="h-10 rounded-sm text-[15px]">
               {busy ? "Re-making the plan" : kind === "note" ? "Add the note" : "Enter the report and re-plan"}
             </Button>
 

@@ -1,8 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { District } from "@/lib/api";
+import { fileUrl, type District } from "@/lib/api";
 import { COVER_LABEL, drawOverview } from "@/lib/mapdraw";
+import { Button } from "@/components/ui/button";
+
+type HeatPoint = { x: number; y: number; lat: number; lon: number; time: string; confidence: string };
+type Reports = { have: boolean; stale: boolean; text: string; reason?: string; points: HeatPoint[] };
 
 type Props = {
   district: District;
@@ -23,6 +27,49 @@ function latLonAt(d: District, x: number, y: number): [number, number] {
 
 /** The locator: the whole region, the sheet in use outlined on it. Click to move the sheet. */
 export function DistrictMap({ district, box, fire, onPick }: Props) {
+  const [reports, setReports] = useState<Reports | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState("");
+  const [expanded, setExpanded] = useState(false);
+  const pending = useRef<AbortController | null>(null);
+  async function checkReports(refresh: boolean) {
+    if (!refresh && pending.current) return;
+    pending.current?.abort();
+    const controller = new AbortController();
+    pending.current = controller;
+    try {
+      const res = await fetch(fileUrl(refresh ? "/api/detections/refresh" : "/api/detections"), {
+        method: refresh ? "POST" : "GET", signal: controller.signal, cache: "no-store",
+      });
+      if (!res.ok) throw new Error();
+      const next: Reports = await res.json();
+      if (controller.signal.aborted) return;
+      setReports(next);
+      setFailure("");
+      if (refresh) setExpanded(false);
+      window.dispatchEvent(new CustomEvent("firms-updated", { detail: next.text }));
+    } catch {
+      if (controller.signal.aborted) return;
+      setReports(null);
+      setFailure("Satellite check unavailable. Mark the location manually.");
+    } finally {
+      if (!controller.signal.aborted) {
+        setBusy(false);
+        pending.current = null;
+      }
+    }
+  }
+  useEffect(() => {
+    // Re-age the local cache without contacting NASA in the background.
+    const first = window.setTimeout(() => void checkReports(false), 0);
+    const timer = window.setInterval(() => void checkReports(false), 300_000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(timer);
+      pending.current?.abort();
+      pending.current = null;
+    };
+  }, []);
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [width, setWidth] = useState(0);
@@ -107,6 +154,10 @@ export function DistrictMap({ district, box, fire, onPick }: Props) {
               )}
             </div>
           ))}
+          {reports?.points.map((p, i) => (
+            <span aria-hidden key={i} className="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rotate-45 border-2 border-flame bg-paper ring-1 ring-paper"
+              style={{ left: pct(p.x, 1), top: pct(p.y, 1) }} />
+          ))}
           {box && (
             <div
               aria-hidden
@@ -124,6 +175,24 @@ export function DistrictMap({ district, box, fire, onPick }: Props) {
         </div>
       </div>
       <p className="t-narrow mt-1.5 h-4 truncate text-[12px] text-ink-soft" aria-live="off">{hover ?? "\u00a0"}</p>
+      <details className="t-narrow my-2 border-y border-rule py-2 text-sm" open={reports?.points.length ? true : undefined}>
+        <summary className="cursor-pointer font-semibold">Satellite reports{reports?.have ? " (" + reports.points.length + ")" : ""}</summary>
+        <p className="mt-2 text-ink-soft">VIIRS heat detections in the past 24 hours. Confirm locally before opening an incident. Coverage may be incomplete.</p>
+        <Button variant="outline" type="button" className="my-2 min-h-11" disabled={busy}
+          onClick={() => { setBusy(true); void checkReports(true); }}>
+          {busy ? "Checking…" : "Check satellite reports"}
+        </Button>
+        <p role="status">{failure || reports?.reason || reports?.text}</p>
+        {reports?.have && !reports.points.length && <p>No reports in the time window. Fires may still be present.</p>}
+        {reports?.points.slice(0, expanded ? undefined : 4).map((p, i) => (
+          <button key={i} type="button" className="mt-1 block min-h-11 w-full cursor-pointer border-t border-rule py-1 text-left underline underline-offset-2 hover:bg-paper"
+            onClick={() => onPick(p.lat, p.lon)}>
+            Mark {p.lat.toFixed(4)}° N, {p.lon.toFixed(4)}° E<br />
+            {p.time.slice(5,16).replace("T", " ")} IST · {p.confidence} confidence
+          </button>
+        ))}
+        {reports && reports.points.length > 4 && <Button type="button" variant="ghost" onClick={() => setExpanded(!expanded)}>{expanded ? "Show fewer" : "Show all reports"}</Button>}
+      </details>
     </div>
   );
 }

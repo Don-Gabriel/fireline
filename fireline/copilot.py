@@ -42,7 +42,7 @@ def _key() -> str | None:
 
 def configured() -> bool:
     """True if a key is set and the client library is installed. Says nothing about the connection."""
-    if not _key():
+    if os.environ.get("FIRELINE_OFFLINE") == "1" or not _key():
         return False
     try:
         import adaption  # noqa: F401
@@ -51,7 +51,7 @@ def configured() -> bool:
     return True
 
 
-def rewrite(prompt: str, language: str = "en", model: str = MODEL) -> dict:
+def rewrite(prompt: str, language: str = "en", model: str = MODEL, *, report: bool = False) -> dict:
     """Ask the hosted model for a briefing of this incident state and check every number in the answer.
 
     Returns {"ok": bool, "text", "unsupported_numbers", "model", "seconds", "credits", "reason"}.
@@ -65,7 +65,10 @@ def rewrite(prompt: str, language: str = "en", model: str = MODEL) -> dict:
     t0 = time.perf_counter()
     try:
         r = Adaption(api_key=_key(), max_retries=0).responses.create(
-            model=model, instructions=RULES + LANGUAGES[language], input=prompt, max_output_tokens=700,
+            model=model, instructions=(("Write a short after-action summary in the past tense. "
+                "Describe every outcome as simulated. Never add advice, names or new numbers. "
+                "Use only the supplied measurements and preserve units. Keep it under 80 words.")
+                if report else RULES) + LANGUAGES[language], input=prompt, max_output_tokens=700,
             temperature=0.2, store=False, timeout=TIMEOUT_S)
     except Exception as e:                                   # noqa: BLE001  (offline, timeout, quota: all mean "no")
         wait = re.search(r"[Rr]etry after (\d+)", str(e))                   # a rate limit says how long to wait

@@ -1,0 +1,375 @@
+{
+  "reference_sha256_excluding_timings": "4931229fdf4d5fd6a107077a7649527c64f610205d1aed1c43945339960c9949",
+  "all": {
+    "fires": 400,
+    "strategies": {
+      "checked first order": {
+        "area_ha": 50.6,
+        "contained": 391,
+        "actions": 30.6,
+        "burnovers": 7
+      },
+      "expected first order": {
+        "area_ha": 52.0,
+        "contained": 391,
+        "actions": 29.62,
+        "burnovers": 16
+      },
+      "greedy line": {
+        "area_ha": 40.63,
+        "contained": 370,
+        "actions": 41.22,
+        "burnovers": 21
+      },
+      "head attack": {
+        "area_ha": 209.31,
+        "contained": 311,
+        "actions": 91.76,
+        "burnovers": 41
+      },
+      "min-cut containment": {
+        "area_ha": 46.02,
+        "contained": 394,
+        "actions": 26.64,
+        "burnovers": 9
+      },
+      "nearest flame": {
+        "area_ha": 172.9,
+        "contained": 356,
+        "actions": 85.22,
+        "burnovers": 14
+      },
+      "no intervention": {
+        "area_ha": 454.83,
+        "contained": 0,
+        "actions": 0.0,
+        "burnovers": 0
+      },
+      "protect values": {
+        "area_ha": 165.78,
+        "contained": 358,
+        "actions": 88.47,
+        "burnovers": 24
+      }
+    },
+    "changed": 205,
+    "held_double": 205,
+    "saved_ha": 1.39,
+    "interval_95_ha": [
+      -1.43,
+      5.87
+    ],
+    "smaller": 79,
+    "larger": 82
+  },
+  "dry_day": {
+    "fires": 80,
+    "strategies": {
+      "checked first order": {
+        "area_ha": 17.73,
+        "contained": 80,
+        "actions": 18.0,
+        "burnovers": 0
+      },
+      "expected first order": {
+        "area_ha": 17.59,
+        "contained": 80,
+        "actions": 16.29,
+        "burnovers": 4
+      },
+      "greedy line": {
+        "area_ha": 13.43,
+        "contained": 80,
+        "actions": 25.36,
+        "burnovers": 1
+      },
+      "head attack": {
+        "area_ha": 106.75,
+        "contained": 73,
+        "actions": 53.23,
+        "burnovers": 5
+      },
+      "min-cut containment": {
+        "area_ha": 17.15,
+        "contained": 80,
+        "actions": 15.38,
+        "burnovers": 0
+      },
+      "nearest flame": {
+        "area_ha": 90.72,
+        "contained": 77,
+        "actions": 48.06,
+        "burnovers": 2
+      },
+      "no intervention": {
+        "area_ha": 298.23,
+        "contained": 0,
+        "actions": 0.0,
+        "burnovers": 0
+      },
+      "protect values": {
+        "area_ha": 85.41,
+        "contained": 77,
+        "actions": 48.64,
+        "burnovers": 5
+      }
+    },
+    "changed": 56,
+    "held_double": 56,
+    "saved_ha": -0.14,
+    "interval_95_ha": [
+      -0.93,
+      0.49
+    ],
+    "smaller": 25,
+    "larger": 15
+  },
+  "worst_days": {
+    "fires": 80,
+    "strategies": {
+      "checked first order": {
+        "area_ha": 60.12,
+        "contained": 79,
+        "actions": 36.77,
+        "burnovers": 1
+      },
+      "expected first order": {
+        "area_ha": 59.77,
+        "contained": 79,
+        "actions": 35.42,
+        "burnovers": 3
+      },
+      "greedy line": {
+        "area_ha": 46.84,
+        "contained": 74,
+        "actions": 44.62,
+        "burnovers": 4
+      },
+      "head attack": {
+        "area_ha": 235.86,
+        "contained": 62,
+        "actions": 109.55,
+        "burnovers": 8
+      },
+      "min-cut containment": {
+        "area_ha": 47.8,
+        "contained": 80,
+        "actions": 30.91,
+        "burnovers": 0
+      },
+      "nearest flame": {
+        "area_ha": 196.32,
+        "contained": 71,
+        "actions": 100.42,
+        "burnovers": 3
+      },
+      "no intervention": {
+        "area_ha": 502.16,
+        "contained": 0,
+        "actions": 0.0,
+        "burnovers": 0
+      },
+      "protect values": {
+        "area_ha": 189.1,
+        "contained": 71,
+        "actions": 104.44,
+        "burnovers": 5
+      }
+    },
+    "changed": 31,
+    "held_double": 31,
+    "saved_ha": -0.35,
+    "interval_95_ha": [
+      -2.11,
+      2.19
+    ],
+    "smaller": 11,
+    "larger": 17
+  },
+  "two_fires": {
+    "fires": 80,
+    "strategies": {
+      "checked first order": {
+        "area_ha": 24.61,
+        "contained": 79,
+        "actions": 22.95,
+        "burnovers": 0
+      },
+      "expected first order": {
+        "area_ha": 24.43,
+        "contained": 79,
+        "actions": 21.05,
+        "burnovers": 4
+      },
+      "greedy line": {
+        "area_ha": 21.93,
+        "contained": 77,
+        "actions": 41.58,
+        "burnovers": 4
+      },
+      "head attack": {
+        "area_ha": 160.9,
+        "contained": 65,
+        "actions": 71.7,
+        "burnovers": 8
+      },
+      "min-cut containment": {
+        "area_ha": 23.9,
+        "contained": 79,
+        "actions": 20.18,
+        "burnovers": 3
+      },
+      "nearest flame": {
+        "area_ha": 129.07,
+        "contained": 73,
+        "actions": 68.44,
+        "burnovers": 0
+      },
+      "no intervention": {
+        "area_ha": 401.21,
+        "contained": 0,
+        "actions": 0.0,
+        "burnovers": 0
+      },
+      "protect values": {
+        "area_ha": 122.84,
+        "contained": 75,
+        "actions": 68.66,
+        "burnovers": 2
+      }
+    },
+    "changed": 56,
+    "held_double": 56,
+    "saved_ha": -0.19,
+    "interval_95_ha": [
+      -0.98,
+      0.5
+    ],
+    "smaller": 19,
+    "larger": 17
+  },
+  "wind_turn": {
+    "fires": 80,
+    "strategies": {
+      "checked first order": {
+        "area_ha": 62.67,
+        "contained": 78,
+        "actions": 36.4,
+        "burnovers": 2
+      },
+      "expected first order": {
+        "area_ha": 70.96,
+        "contained": 78,
+        "actions": 37.73,
+        "burnovers": 2
+      },
+      "greedy line": {
+        "area_ha": 59.12,
+        "contained": 69,
+        "actions": 50.73,
+        "burnovers": 8
+      },
+      "head attack": {
+        "area_ha": 281.81,
+        "contained": 57,
+        "actions": 114.85,
+        "burnovers": 14
+      },
+      "min-cut containment": {
+        "area_ha": 68.74,
+        "contained": 79,
+        "actions": 35.06,
+        "burnovers": 4
+      },
+      "nearest flame": {
+        "area_ha": 239.05,
+        "contained": 66,
+        "actions": 111.39,
+        "burnovers": 8
+      },
+      "no intervention": {
+        "area_ha": 570.41,
+        "contained": 0,
+        "actions": 0.0,
+        "burnovers": 0
+      },
+      "protect values": {
+        "area_ha": 225.94,
+        "contained": 66,
+        "actions": 117.1,
+        "burnovers": 6
+      }
+    },
+    "changed": 31,
+    "held_double": 31,
+    "saved_ha": 8.29,
+    "interval_95_ha": [
+      -2.79,
+      25.86
+    ],
+    "smaller": 13,
+    "larger": 16
+  },
+  "crew_lost": {
+    "fires": 80,
+    "strategies": {
+      "checked first order": {
+        "area_ha": 87.89,
+        "contained": 75,
+        "actions": 38.89,
+        "burnovers": 4
+      },
+      "expected first order": {
+        "area_ha": 87.24,
+        "contained": 75,
+        "actions": 37.6,
+        "burnovers": 3
+      },
+      "greedy line": {
+        "area_ha": 61.86,
+        "contained": 70,
+        "actions": 43.79,
+        "burnovers": 4
+      },
+      "head attack": {
+        "area_ha": 261.24,
+        "contained": 54,
+        "actions": 109.46,
+        "burnovers": 6
+      },
+      "min-cut containment": {
+        "area_ha": 72.54,
+        "contained": 76,
+        "actions": 31.7,
+        "burnovers": 2
+      },
+      "nearest flame": {
+        "area_ha": 209.31,
+        "contained": 69,
+        "actions": 97.79,
+        "burnovers": 1
+      },
+      "no intervention": {
+        "area_ha": 502.16,
+        "contained": 0,
+        "actions": 0.0,
+        "burnovers": 0
+      },
+      "protect values": {
+        "area_ha": 205.61,
+        "contained": 69,
+        "actions": 103.51,
+        "burnovers": 6
+      }
+    },
+    "changed": 31,
+    "held_double": 31,
+    "saved_ha": -0.65,
+    "interval_95_ha": [
+      -2.64,
+      1.96
+    ],
+    "smaller": 11,
+    "larger": 17
+  }
+}

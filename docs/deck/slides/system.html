@@ -1,20 +1,17 @@
-<section id="system" data-transition="fade">
-<h2>Five parts, and a loop that re-plans as the fire moves</h2>
-<hr class="rule">
-<div class="flow">
-<div class="step"><p class="n">Data</p><p class="d">Elevation, land cover, eight dry seasons of hourly weather, satellite fire records. Every table is checked before use.</p></div>
-<div class="arr"><x-shape kind="arrow-right" style="width:36px;height:20px;background:#16223A"></x-shape></div>
-<div class="step"><p class="n">Risk model</p><p class="d">The chance of a fire in each 1 km square on a given day.</p></div>
-<div class="arr"><x-shape kind="arrow-right" style="width:36px;height:20px;background:#16223A"></x-shape></div>
-<div class="step"><p class="n">Fire simulator</p><p class="d">The minute fire reaches each 100 m cell, from wind, slope, fuel and moisture.</p></div>
-<div class="arr"><x-shape kind="arrow-right" style="width:36px;height:20px;background:#16223A"></x-shape></div>
-<div class="step"><p class="n">Planner</p><p class="d">The cheapest line that cuts the fire off, among cells a unit can reach first.</p></div>
-<div class="arr"><x-shape kind="arrow-right" style="width:36px;height:20px;background:#16223A"></x-shape></div>
-<div class="step"><p class="n">Duty desk</p><p class="d">Who does what, where and when, with a written briefing.</p></div>
-</div>
-<div class="loop">
-<div class="half"><p class="t">It plans again</p><p class="b">every 30 minutes, and at once when the wind turns, a second fire starts or a unit is lost.</p></div>
-<div class="half"><p class="t">It runs on one laptop</p><p class="b">with no connection and no graphics card. Only the optional hosted language model goes online.</p></div>
-</div>
-<aside>Left to right is one pass. The loop is what matters: the plan is recomputed from the current fire every thirty minutes and on every surprise. Without re-planning the planner fails; we show that number later.</aside>
+<section id="system" class="dark" data-transition="fade">
+  <header><span>Fireline &nbsp; / &nbsp; Paired experiment</span>Real terrain &nbsp; · &nbsp; Simulated fires</header>
+  <main class="split">
+    <div class="story">
+      <h2>Change only the response.</h2>
+      <div class="big" data-fact="cases">400</div>
+      <p>scenarios, each replayed with the same fire, weather, roads, four crews and one helicopter.</p>
+    </div>
+    <div class="rows">
+      <div class="fact"><b>4</b><p>sites in the Nilgiris, covering Masinagudi, Ooty, Coonoor and Mukurthi</p></div>
+      <div class="fact"><b>5</b><p>conditions covering a dry afternoon, a worst day, a second fire, a wind turn or crew loss</p></div>
+      <div class="fact"><b>20</b><p>starting cases per site and condition. Some scenarios reuse a fire with a new event.</p></div>
+    </div>
+  </main>
+  <footer><span>scripts / scorecard.py &nbsp; · &nbsp; Six responses per case &nbsp; · &nbsp; <span data-fact="runs">2,400</span> runs</span><b>09 / 17</b></footer>
+  <aside>We used recorded weather and simulated incidents. The four active alternatives are nearest flame, head attack, protect values and greedy line. We also ran no intervention and Fireline. The team designed all baselines.</aside>
 </section>

@@ -11,6 +11,20 @@ Words used below: **FACT** = read from the problem statement, your notes or a me
 
 ---
 
+## Release candidate update, 21 December
+
+The [submission checklist](SUBMISSION.md) and section 9 track the current build. Sections 0–8 and 10 preserve the original plan and dated observations.
+
+| Work | Result |
+|---|---|
+| A | [Freeze and test protocol](TEST_PROTOCOL.md) and a [rehearsal](REHEARSAL.md) are in place. The [frozen reference run](ORGANISERS_TEST.md) and [bonus mission](BLACKOUT.md) are complete. Separate main test labels remain unavailable. |
+| B–E | District planning, weather and satellite status, incident updates, exports and bilingual orders are available. The satellite source is optional. [Guide](USER_GUIDE.md) |
+| F–H | [Risk and calibration](RISK_MODEL.md), [faster spread](ROBUST.md), [bounds, comparison and coordination](TECHNICAL.md) are measured. The original frozen settings remain in use. |
+| I | [Reproduction](REPRODUCE.md) covers the four reference sites and 20 more points. [Timing and district tables](../README.md) come from the records. |
+| J | [Sponsor record](ADAPTION.md) and [local model check](STUDENT_EVAL.md). A second training order needs a confirmed zero checkout. |
+| K–L | Native launchers, container build and source documentation are included. The [project notice](../LICENSE) records the current rights position. |
+| M–N | [Deck](deck/Fireline.pdf), [demo](demo/Fireline-4K.mp4) and [practice script](QUESTIONS.md) are ready for review. Team rehearsal, portal receipt and a USB copy remain open. |
+
 ## 0. The short version
 
 **Where we are.** A working prototype: fire simulator, risk model, containment planner, an offline
@@ -632,41 +646,29 @@ Never cut: A (the test on their data), H1 (stronger baselines), K1–K4 (anyone 
 
 ## 9. Finished means all of these
 
-**It is real**
-- [ ] A fire can be planned at any point in the district.
-- [ ] Today's forecast drives the plan, and the app says how old its data is.
-- [ ] An incident can be opened, updated, re-planned, closed and reported.
-- [ ] Closing and reopening the app loses nothing.
-- [ ] The crew leader's order opens on a phone, in Tamil, at 390 px.
-- [ ] Everything above works with no internet.
-
-**It is right**
-- [ ] Models frozen and tagged before the organisers' data was opened.
-- [ ] The organisers' data cleaned, with a report of what was found.
-- [ ] Frozen models tested on it once; numbers published as they came out.
-- [ ] Headline restated against the strongest of four baselines.
-- [ ] Gap to the best possible plan measured on small cases.
-- [ ] Double-rate scorecard re-run with the robust plan.
-- [ ] Risk model calibration checked.
-- [ ] All tests pass; automatic tests green on GitHub.
-
-**Anybody can run it**
-- [ ] One command on Windows starts it and opens the browser.
-- [ ] One command starts it in a container.
-- [ ] A clean clone, following the README word for word, works in under 10 minutes.
-- [ ] One command reproduces every number.
-
-**It is explained**
-- [ ] User guide, technical document, model card, data sheet, disclosure.
-- [ ] Every figure in every document matches `evidence.json`, checked by script.
-- [ ] Deck, video, question bank.
-- [ ] You have rehearsed twice within the time limit.
-
-**It is in**
-- [ ] Submitted through the portal by Tuesday 20:00, with a screenshot.
-- [ ] Offline copies on the laptop and a USB stick.
-
----
+- [x] Plan for fuel-bearing ground across the district. Water and bare ground can be refused.
+- [x] Use the current forecast when available, label its age and support a dated offline replay.
+- [x] Open, update, re-plan, close and report an incident. Reopen stored records after restart.
+- [x] Display English and Tamil orders in a 390 px browser viewport.
+- [x] Complete an exercise offline, including the printed and map exports.
+- [x] Verify frozen models and settings against the pre-release tag.
+- [x] Clean and document the supplied Blackout reference files.
+- [x] Record the frozen reference evaluation and verify the repeat. Blind scores remain unknown.
+- [x] Compare four baselines and measure the gap to optimal plans on small cases.
+- [x] Test the first order at faster spread and repeat the double-rate comparison.
+- [x] Check risk calibration, daily ranking and the persistence baseline.
+- [ ] Verify this release on GitHub Actions after the push.
+- [x] Supply the one-command launcher and retry an interrupted installation.
+- [x] Run the container and verify the plan, incident, exports and phone page.
+- [ ] Time the final clean install from GitHub.
+- [x] Provide one offline experiment command and document which inputs are archived.
+- [x] Supply the user and technical guides, model card, data sheet and disclosure.
+- [x] Check generated tables and slide figures against the measurement files.
+- [ ] Automatically verify every figure in all historical prose.
+- [x] Produce the slide deck, 4K walkthrough and forty practice questions.
+- [ ] Complete two timed team rehearsals and a physical phone and Tamil review.
+- [ ] Submit through the portal, retain a receipt and tag the actual submission.
+- [ ] Verify offline copies on both the laptop and a USB stick.
 
 ## 10. Your part
 
@@ -693,4 +695,4 @@ Never cut: A (the test on their data), H1 (stronger baselines), K1–K4 (anyone 
 | D5 | Launch one more fine-tune if, and only if, the order page shows 0 credits? | **Yes, after D4's result** | Only worth doing if we know what to change |
 | D6 | Windows program file, or `run.bat` plus a container? | **`run.bat` plus a container** | Same result for a user, a third of the work |
 
-Until you answer, I start with what needs no decision: package A1, then A2.
+The [submission checklist](SUBMISSION.md) supersedes these initial decisions.

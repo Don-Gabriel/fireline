@@ -139,3 +139,7 @@ the first tag and for the final version, and lists what changed between them.
 - Is the test score computed by us or by them?
 - Are the "core simulation datasets" the inputs the simulation must run on? We assume yes: running the
   simulator on their terrain and weather is use, not training.
+
+## Participant release update, 21 December
+
+The synthetic bonus mission has a separate [development and evaluation procedure](BLACKOUT.md). Its brief permits development on CAL01. Only this new estimator learns from CAL01. It uses neither blind scenario for fitting. The original Fireline models remain frozen. The [reference experiment](ORGANISERS_TEST.md) uses the supplied static grid, weather and fleet with that freeze. Main challenge labels and blind outcomes are unavailable.

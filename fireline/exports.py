@@ -54,6 +54,7 @@ def said(event: dict, names: dict, units: int) -> str:
     core = {"opened": f"Incident opened with {units} {'unit' if units == 1 else 'units'}.",
             "wind": f"Wind reported {p.get('speed', 0):.1f} m/s from the {compass(p.get('from', 0))}.",
             "unit_delayed": f"{who} delayed by {p.get('minutes')} min.", "unit_lost": f"{who} withdrawn.",
+            "unit_joined": f"{who} joined.", "line_finished": f"{len(p.get('cells', ())) * 100} m of line finished.",
             "fire_seen": "Fire seen in a new place.", "closed": "Incident closed."}.get(event["kind"], p.get("text", ""))
     return f"{core} \u201c{p['text']}\u201d" if event["kind"] != "note" and p.get("text") else core
 
@@ -306,6 +307,7 @@ def report_html(inc: dict, plan: dict) -> str:
     """One page to print when the incident is over: what was reported, what was ordered, what it came to."""
     esc = html.escape
     names = {u["slot"]: u["name"] for u in plan["roster"]}
+    opening_count = len(names) - sum(e["kind"] == "unit_joined" for e in inc["events"])
     none, _, ours = plan["runs"]
     first = inc["orders"][0]["body"]["expect"] if inc["orders"] else None
     m = ours["metrics"]
@@ -319,7 +321,7 @@ def report_html(inc: dict, plan: dict) -> str:
             changed = "" if o["changes"].get("first") else "<ul>" + "".join(f"<li>{esc(t)}</li>" for t in o["changes"]["lines"]) + "</ul>"
             extra = f"<p class='o'>Order {k + 1} issued: {esc(headline(o['body']).lower())}.</p>{changed}"
         rows.append(f"<tr><td class='t'>{clock(e['at_min'])}</td><td class='t'>{esc(e['entered_at'][11:16])}</td>"
-                    f"<td>{esc(said(e, names, len(plan['roster'])))}{extra}</td></tr>")
+                    f"<td>{esc(said(e, names, opening_count))}{extra}</td></tr>")
     orders = []
     for k, o in enumerate(inc["orders"]):
         tasks = "".join(f"<li><b>{esc(u['name'])}</b>: {esc(task(u))}"

@@ -1,0 +1,61 @@
+{
+  "pairs": 408,
+  "no_simulation": 15,
+  "incomplete_rain_history": 6,
+  "training_pairs": 228,
+  "test": {
+    "cases": 159,
+    "mean_absolute_log_error": {
+      "baseline": 0.7716,
+      "constant": 0.7839,
+      "corrected": 0.8641
+    },
+    "mean_absolute_error_m": {
+      "baseline": 619.9,
+      "constant": 652.7,
+      "corrected": 700.2
+    }
+  },
+  "by_year": {
+    "2022": {
+      "cases": 5,
+      "mean_absolute_log_error": {
+        "baseline": 1.0956,
+        "constant": 0.6874,
+        "corrected": 0.537
+      },
+      "mean_absolute_error_m": {
+        "baseline": 1052.1,
+        "constant": 801.1,
+        "corrected": 721.2
+      }
+    },
+    "2023": {
+      "cases": 29,
+      "mean_absolute_log_error": {
+        "baseline": 0.5961,
+        "constant": 0.5738,
+        "corrected": 0.7206
+      },
+      "mean_absolute_error_m": {
+        "baseline": 539.8,
+        "constant": 517.2,
+        "corrected": 693.7
+      }
+    },
+    "2024": {
+      "cases": 125,
+      "mean_absolute_log_error": {
+        "baseline": 0.7993,
+        "constant": 0.8364,
+        "corrected": 0.9105
+      },
+      "mean_absolute_error_m": {
+        "baseline": 621.2,
+        "constant": 678.2,
+        "corrected": 700.8
+      }
+    }
+  },
+  "beats_no_correction": false
+}

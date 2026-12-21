@@ -443,6 +443,63 @@ export function EvidenceView() {
           </section>
         )}
 
+        {ev.coordination && ev.gap && (
+          <section className="min-w-0">
+            <h3 className="t-label text-base">How the crews spent their time</h3>
+            <p className="my-2 text-sm text-ink-soft">
+              Across {ev.coordination.fires} simulated incidents. Duplicate orders count additional units sent to treat the same cell in one step.
+              Idle time includes available crews kept in reserve.
+            </p>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[480px] border-collapse text-sm">
+                <thead><tr className="border-b border-ink">
+                  <Th left>Response</Th><Th>Duplicates per fire</Th><Th>Idle share</Th><Th>ha saved per action</Th>
+                </tr></thead>
+                <tbody>
+                  {RESPONSES.filter(([k]) => ev.coordination.responses[k]).map(([k,label]) => {
+                    const data = ev.coordination.responses[k];
+                    return <tr key={k} className="border-b border-rule"><Td left strong={k === MC}>{label}</Td>
+                      <Td>{data.doubled_orders.toFixed(2)}</Td><Td>{data.idle_share_pct.toFixed(1)}%</Td>
+                      <Td>{data.saved_ha_per_action.toFixed(2)}</Td></tr>;
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-2 text-sm text-ink-soft">
+              Area saved compares each response with leaving the fire alone. Both line strategies avoided duplicate orders.
+              Minimum cut used fewer actions but left a larger share of crew time idle.
+            </p>
+          </section>
+        )}
+        {ev.gap && (
+          <section>
+            <h3 className="t-label text-base">How close was the plan to the best possible?</h3>
+            <p className="mt-2 max-w-[68ch] text-sm">
+              Before the earliest possible intervention, fires had already burned an average of {ev.gap.floor.floor_ha} ha.
+              Our plan reached that lower bound in {ev.gap.floor.responses[MC].at_floor} of {ev.gap.floor.fires} cases.
+              The best possible plan on the other fires remains unknown.
+            </p>
+            <p className="mt-2 text-sm text-ink-soft">
+              Exhaustive search solved {ev.gap.exact.solved} of {ev.gap.exact.cases} simplified cases.
+              The planner also assigns a cost to work, so a plan with the smallest burned area can take more actions.
+            </p>
+          </section>
+        )}
+        {ev.district && (
+          <section className="min-w-0">
+            <h3 className="t-label text-base">Beyond the four reference sites</h3>
+            <p className="my-2 text-sm text-ink-soft">{ev.district.runs.toLocaleString("en")} simulated runs at {ev.district.sites.length} more locations. Mean hectares burned across five conditions at each spread rate.</p>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[365px] border-collapse text-sm">
+                <thead><tr className="border-b border-ink"><Th left>Response</Th><Th>Half</Th><Th>Standard</Th><Th>Double</Th></tr></thead>
+                <tbody>{RESPONSES.map(([k, label]) => <tr key={k} className="border-b border-rule">
+                  <Td left strong={k === MC}>{label}</Td>
+                  {[0.5, 1, 2].map(rate => <Td key={rate}>{ev.district.table.find((r: {strategy: string; condition: string; speed: number}) => r.condition === "all" && r.strategy === k && r.speed === rate)?.ha.toFixed(1) ?? "—"}</Td>)}
+                </tr>)}</tbody>
+              </table>
+            </div>
+          </section>
+        )}
         {ev.timing && (
           <section>
             <h3 className="t-label text-base">How fast it thinks</h3>

@@ -262,10 +262,14 @@ export type IncidentSummary = {
   id: number; name: string; opened_at: string; closed: boolean; at_min: number; units: number; updates: number; orders: number;
   expect: Expect | null;
 };
-export type ReportKind = "wind" | "unit_delayed" | "unit_lost" | "fire_seen" | "note";
+export type ReportKind = "wind" | "unit_delayed" | "unit_lost" | "unit_joined" | "line_finished" | "fire_seen" | "note";
+type ReportFields = {
+  text?: string; slot?: number; minutes?: number; speed?: number; cell?: [number, number];
+  unit_id?: number; cells?: [number, number][];
+};
 export type IncidentEvent = {
   id: number; at_min: number; kind: ReportKind | "opened" | "closed"; entered_at: string;
-  payload: { text?: string; slot?: number; minutes?: number; speed?: number; from?: number; cell?: [number, number] };
+  payload: ReportFields & { from?: number };
 };
 export type IssuedOrder = {
   id: number; event_id: number; at_min: number; issued_at: string;
@@ -285,7 +289,25 @@ export type Incident = {
   request: RunRequest;
   plan: RunResult & { roster: IncidentUnit[]; now_step: number; expect: Expect };
 };
-export type Report = { kind: ReportKind; at_min: number; slot?: number; minutes?: number; speed?: number; wind_from?: number; cell?: [number, number]; text?: string };
+export type Report = ReportFields & { kind: ReportKind; at_min: number; wind_from?: number };
+
+export type BulletinDay = {
+  date: string;
+  in_season: boolean;
+  history_days: number;
+  history_until: number;
+  percentiles: number[];
+  blocks: { row: number; col: number; lat: number; lon: number; place: string; reasons: string[] }[];
+};
+export type Bulletin = {
+  mode: "forecast" | "replay";
+  fetched_at: string | null;
+  stale: boolean;
+  points: number;
+  rows: number;
+  cols: number;
+  days: BulletinDay[];
+};
 
 export type Region = {
   rows: number;
@@ -325,6 +347,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 export const getMeta = () => call<Meta>("/api/meta");
 export const getSite = (site: string) => call<SiteLayers>(`/api/site/${site}`);
 export const getRegion = () => call<Region>("/api/region");
+export const getBulletin = (signal: AbortSignal) => call<Bulletin>("/api/bulletin", { signal, cache: "no-store" });
 export const getDistrict = () => call<District>("/api/district");
 export const getSheet = (lat: number, lon: number) => call<SiteLayers>(`/api/sheet?lat=${lat}&lon=${lon}`);
 export const getEvidence = () => call<Evidence>("/api/evidence");

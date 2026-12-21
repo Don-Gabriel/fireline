@@ -6,6 +6,7 @@ Links to the web are listed but not followed (the check has to work offline). Ex
 """
 from __future__ import annotations
 
+import os
 import re
 import sys
 from pathlib import Path
@@ -16,7 +17,11 @@ LINK = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)|<img[^>]+src=\"(
 
 
 def documents() -> list[Path]:
-    return sorted(p for p in ROOT.rglob("*.md") if not SKIP & set(p.relative_to(ROOT).parts))
+    docs = []
+    for directory, dirs, files in os.walk(ROOT):
+        dirs[:] = [name for name in dirs if name not in SKIP]
+        docs.extend(Path(directory) / name for name in files if name.endswith(".md"))
+    return sorted(docs)
 
 
 def broken(doc: Path) -> tuple[list[str], int, int]:

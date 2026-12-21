@@ -22,7 +22,7 @@ On the desk computer, in the Fireline folder:
 .\run.bat
 ```
 
-(on Linux or macOS: `./run.sh`). The first start installs what it needs and takes a minute or two
+(on Linux or macOS: `./run.sh`). The first start installs what it needs and takes several minutes
 with a connection. Every later start needs no connection. The browser opens the desk at
 http://localhost:8000. Closing the black window stops Fireline; the record of incidents stays.
 
@@ -35,6 +35,14 @@ allow it on the network; say yes for private networks.
 Every screen carries one line about the weather forecast: when it was fetched and how old it is.
 If there is no connection it says so and uses the copy it last stored. Press **Fetch the forecast**
 to try again. A forecast older than six hours is marked: check it against what you see outside.
+
+## Start with the bulletin
+
+Open **Daily bulletin** and check the dates before reading the colours. The model ranks 1 km squares and lists ten priority areas with a location and reasons. Select the next date to compare. The ranks describe relative risk of a satellite detection. They cannot confirm an ignition or supply a reliable individual probability. If no full day is available, the two dated April 2024 screens show a historical exercise. If only one forecast day is complete, only that day is shown.
+
+Under **Plan an incident**, expand **Satellite reports** and select **Check satellite reports**. The desk can read a local VIIRS CSV whose path is set in `FIRELINE_FIRMS_CSV`, or the [NASA FIRMS area service](https://firms.modaps.eosdis.nasa.gov/api/area/) with a server-side `FIRMS_MAP_KEY`. Set these before launch. The local file takes priority and works offline. Keep keys private.
+
+Reports cover the preceding 24 hours. Check the source and refresh time. A check six hours old is flagged. Select a detection to mark a point and confirm the report separately before opening a simulated incident. A heat signature has other possible causes. An empty list never establishes that an area is clear. Manual placement is always available.
 
 ## A fire, from the first report to the report afterwards
 
@@ -84,6 +92,8 @@ Press **Plan the response**.
 - **When it is over** compares three cases: nobody acts, every unit goes to the nearest flame, and
   the order shown.
 
+- When present, the **first order** check tests that assignment at higher spread rates without further re-planning. Expand a proposed alternative to inspect it. The check leaves the original order in force. A line that holds in this model gives no safety guarantee.
+
 Nothing has been recorded yet. You can change the place, the weather or the units and plan again as
 often as you like.
 
@@ -125,6 +135,8 @@ Under **Report from the field**, choose what is reported:
 | A unit is delayed | which unit, by how long | re-plans without it until then |
 | A unit is withdrawn | which unit | re-plans without it |
 | Fire seen in a new place | click the place on the map | adds that fire and re-plans |
+| A unit joins the incident | choose a free unit | begins travel from its base at the reported time and commits it to this incident |
+| A stretch of line is finished | select the ends on the map, or one cell for a short segment | records the line and re-plans with that work complete |
 | A note for the record | the note | records it; the order stays as it is |
 
 Set **Minutes after the first report** to when it was reported, not when you typed it. It cannot be
@@ -145,6 +157,10 @@ order, what the record came to, what nobody acting would have cost, every report
 every order, every unit. Print it from the browser. While the incident is open the same button reads
 **Report so far**.
 
+If permitted, **Draft in English** or **Draft in Tamil** requests a closing summary from Adaption. This optional step uses account credits. It sends simulated totals, elapsed times and event categories. A check compares digits against the input. Verify meaning and wording against the local report. If the service fails, keep the original.
+
+Online drafting requires the optional `adaption` Python package and `ADAPTION_API_KEY` in the server environment. For an offline exercise set `FIRELINE_OFFLINE=1` before launch. The local templates, printed order and phone translations work without the package or key.
+
 ## The roster
 
 On the left of **Incidents**. The units that come with Fireline are an example, not real stations.
@@ -154,6 +170,10 @@ longitude of its base.
 A unit whose base is off the map sheet arrives late. Fireline assumes a crew drives 1.4 times the
 straight distance at 30 km/h and a helicopter flies straight at 150 km/h. These are assumptions; if
 you know better, enter the difference as **A unit is delayed**.
+
+## The Blackout exercise
+
+Run [the bonus preparation command](BLACKOUT.md) once with the local ZIP. Open **Blackout**, choose a scenario and elapsed time, and switch between burning, affected and new spread within 30 or 60 minutes. Click the map or use the arrow keys to inspect a cell. Select a unit to highlight its proposed target. A hold means the planner requests review. These synthetic replay assignments are separate from the desk roster and incident record.
 
 ## The other screens
 
@@ -178,6 +198,8 @@ you know better, enter the difference as **A unit is delayed**.
 | A phone shows "This desk shows other devices their order page only." | The phone opened the desk's address, not an order page. | Scan the unit's code again. |
 | A phone shows "No signal since …" | The phone has lost the desk. | The order on screen is the last one received. Confirm by radio if a new order has gone out. |
 | The black window shows an error about the address or port being in use | Fireline is already running, or another program has port 8000. | Use the window that is already open, or start with `.\run.bat --port 8010`. |
+
+If an installation stops partway through, check the connection and launch again. The installer retries an incomplete setup.
 
 ## Where things are kept
 

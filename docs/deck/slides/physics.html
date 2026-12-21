@@ -1,11 +1,20 @@
 <section id="physics" data-transition="fade">
-<h2>A fire model we can defend line by line</h2>
-<hr class="rule">
-<div class="three">
-<div class="third"><p class="t">Spread</p><p class="b">Published wind and slope factors (Rothermel) and fire-shape ellipse (Anderson). Each cell stores the minute it ignites, so a fast fire can cross several cells in one step.</p></div>
-<div class="third"><p class="t">Fuel and wind</p><p class="b">Fuel and moisture come from land cover and recorded weather. Wind under tree canopy is cut to 0.16 of the wind above, against 0.40 in the open, so grass outruns forest.</p></div>
-<div class="third"><p class="t">Embers</p><p class="b">An intense fire can throw embers across a thin line. The planner is not told where they will land.</p></div>
-</div>
-<div class="band"><p class="b"><b>What is assumed.</b> The base spread rate, the ember rule and what a crew can do in ten minutes are our assumptions. They are parameters, ready to be fitted to the organisers’ data. 67 automated tests hold the rest in place: fire runs faster downwind and upslope, a closed line holds, the same request gives the same answer.</p></div>
-<aside>We found and fixed one fault ourselves tonight: forest was burning as fast as grass in wind. Canopy sheltering is the fix, and every real-terrain result in this deck was re-run after it.</aside>
+  <header><span>Fireline &nbsp; / &nbsp; Spread model</span>Simulation</header>
+  <main>
+    <h2>When could fire reach each cell?</h2>
+    <div class="split">
+      <div class="story">
+        <div class="big">64 × 64</div>
+        <h3>Each cell is 100 metres across.</h3>
+        <p>Every ten minutes, the engine advances the fire in eight directions using slope, wind, vegetation and moisture.</p>
+      </div>
+      <div class="rows">
+        <div><h3>Estimate spread</h3><p class="note">Rothermel wind and slope factors and Anderson’s fire ellipse shape a simplified fuel model.</p></div>
+        <div><h3>Forecast arrival</h3><p class="note">A shortest-path calculation estimates when each cell could ignite under the current wind.</p></div>
+        <div><h3>Show the risk over time</h3><p class="note">The officer can inspect spread without intervention at 1, 2, 4 and 8 hours.</p></div>
+      </div>
+    </div>
+  </main>
+  <footer><span>fireline / physics.py &nbsp; · &nbsp; sim.py &nbsp; · &nbsp; forecast.py</span><b>04 / 17</b></footer>
+  <aside>The simulation also supports ember spotting. The planner’s current-wind calculation is simpler than the simulation. Fuel and spotting rules are assumptions.</aside>
 </section>

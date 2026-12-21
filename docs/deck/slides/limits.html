@@ -1,24 +1,24 @@
-<section id="limits" data-transition="fade">
-<h2>What this does not show, and what comes next</h2>
-<hr class="rule">
-<div class="cols2">
-<div class="col2">
-<p class="t">Not shown</p>
-<ul>
-<li>The spread rate is not fitted to real fires. Its scale is right; it misses why fires travel farther in some years.</li>
-<li>The baseline is a simple one. A stronger baseline would narrow the gap.</li>
-<li>The planner assumes the wind holds. It re-plans after a change; it does not foresee one.</li>
-<li>The risk map does not place a station better than a plain central point does.</li>
-</ul>
-</div>
-<div class="col2">
-<p class="t">Next</p>
-<ul>
-<li>Fit the spread rate to the organisers’ data and re-run every table in this deck.</li>
-<li>Add roads, so ground crews travel at realistic speeds.</li>
-<li>Run the small briefing model offline, behind the same number check.</li>
-</ul>
-</div>
-</div>
-<aside>Say these before a judge has to ask. The intervals also treat fires as independent although they share four sites, so the true uncertainty is somewhat wider.</aside>
+<section id="limits" class="dark" data-transition="fade">
+  <header><span>Fireline &nbsp; / &nbsp; Optimality check</span>Small simulated cases</header>
+  <main class="split">
+    <div class="story">
+      <h2>Is the whole plan optimal?</h2>
+      <p>Only the cut is exact for its cost. Fireline also prices the work and schedules tasks over time.</p>
+      <p class="note rule">We could solve <span data-fact="solved">199</span> of <span data-fact="tiny">200</span> small cases exactly. These used one or two crews, steady wind and no helicopter or ember spotting.</p>
+    </div>
+    <div class="bars">
+      <div class="eyebrow">Mean cells burned above the best plan</div>
+      <div>
+        <div class="pair">Greedy line<strong data-fact="gGap">0.07</strong></div>
+        <div class="bar"><i style="width:10.61%"></i></div>
+      </div>
+      <div class="accent">
+        <div class="pair">Fireline<strong class="accent" data-fact="fGap">0.66</strong></div>
+        <div class="bar"><i style="width:100%"></i></div>
+      </div>
+      <p class="note">Greedy line came closer to the smallest burn. Fireline averaged <b><span data-fact="fTiny">3.58</span> actions</b> against <span data-fact="gTiny">6.92</span> for greedy line.</p>
+    </div>
+  </main>
+  <footer><span>gap.json / exact &nbsp; · &nbsp; fireline / exact.py</span><b>13 / 17</b></footer>
+  <aside>One case exceeded the search budget and is excluded. The search optimises burned area alone over its allowed actions. Never extend this small-case result to a full map.</aside>
 </section>

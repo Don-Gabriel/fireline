@@ -1,28 +1,17 @@
 # Round 1 brief
 
 Ooty Hacks 2026, Mission 01: The Fireline. What we built, and where to look for each thing Round 1
-scores. Every figure here is in [data/results/evidence.json](../data/results/evidence.json) or in the
-section of [FIRELINE_PLAN.md](FIRELINE_PLAN.md) that is named beside it.
+scores. See the [results](../data/results), [methods](TECHNICAL.md), [slides](deck/Fireline.pdf) and [captioned film](demo/Fireline-4K.mp4).
 
 ## In 50 words
 
-Fireline simulates wildfire on Nilgiris terrain and plans containment. Instead of chasing the nearest
-flame, it cuts the fire off along the cheapest line crews can reach in time. On 80 worst-day fires it
-burns half the area of nearest-flame attack, and it matches the strongest baseline with about a third
-of the actions.
+Fireline simulates Nilgiris wildfires and finds a line crews can reach before the flames. On 400 simulations, it matched the strongest baseline’s mean burned area with 71% fewer actions. The offline desk revises assignments when wind changes and gives each crew an English or Tamil order on a phone.
 
 ## In 150 words
 
-Fireline is a wildfire simulator, a fire-risk model and a containment planner, joined in one offline
-tool a duty officer can use. The simulator runs on a 64 × 64 grid of 100 m cells with real elevation,
-land cover and eight dry seasons of recorded weather for four Nilgiris sites. The planner treats
-containment as a minimum-cut problem: find the cheapest set of cells that separates the fire from
-everything else, using only cells a unit can reach before the fire does, and solve it again as the
-fire moves. Against the same worst-day fires, weather, roads and units, it burns 5.8 ha where the
-nearest-flame response burns 12.2 ha, with a third fewer actions and a third less travel. Against the
-strongest of four baselines, a line-builder with no joint plan, it holds the same area with about a
-third of the actions. We checked the simulator against 393 real fires seen by satellite, and we report
-what did not work.
+Fireline helps a duty officer practise responding to a wildfire. It combines real Nilgiris terrain, eight dry seasons of weather and a model trained on satellite detections. A daily bulletin ranks areas for attention. Once an officer marks a fire, the desk forecasts its spread and finds a containment line that crews can reach in time. A wind change or crew delay triggers a revised order. Each unit can read its assignment in English or Tamil.
+
+Across 400 simulations on four sites, the planner and the strongest baseline both averaged 5.1 hectares burned. Our planner averaged 6.2 actions against 21.3 and contained fires 24 minutes sooner. The trade-off changed at 20 further locations, where the baseline burned less area at normal spread. We checked the simulator against 393 observed fires. These are exercise results. Field validation remains essential.
 
 ## By criterion
 
@@ -49,8 +38,7 @@ what did not work.
   reach and treat it before the fire arrives. Under that rule the cheapest closed line is an exact
   minimum cut, found in 7.8 ms on average, so it can be re-solved every 30 minutes and on every wind
   change.
-- **A language model that cannot invent a number.** The hosted model writes the commander's briefing;
-  a check drops any answer holding a number that is not in the simulator state.
+- **A checked briefing.** We reject drafts containing unsupported numeric tokens. Reviewers still have to verify meaning, omissions and translation.
 - Where: [fireline/mincut.py](../fireline/mincut.py), [fireline/policies.py](../fireline/policies.py),
   [fireline/briefing.py](../fireline/briefing.py).
 
@@ -61,7 +49,7 @@ what did not work.
 - Units with speed, capacity and cooldown; a forecast solved as a shortest-path problem; an exact
   graph cut; paired experiments with bootstrap intervals; a data-quality pipeline with a
   fault-injection test; a local API and a web interface that run with no connection.
-- 216 automated tests. A 16-hour fire with the planner runs in 0.26 s.
+- The [automated tests](../tests) run on every push to main. A 16-hour fire with the planner runs in 0.26 s.
 - Where: [fireline/](../fireline), [tests/](../tests), plan sections 4, 5, 8 and 9.
 
 ### Research
@@ -141,6 +129,10 @@ what did not work.
 - Where: `.\run.bat` on Windows or `./run.sh` on Linux and macOS (the first run installs what it needs),
   then http://localhost:8000.
 
+## Bonus mission · The Blackout
+
+[The offline replay](BLACKOUT.md) reconstructs active and cumulative fire probability, predicts new spread over 30 and 60 minutes and coordinates six units under resource constraints. It filters by packet arrival before handling missing, late and contradictory observations. The development scenario gave a pooled active-fire ROC AUC of 0.914 on the four later checkpoints. We exported 40,960 predictions and 60 unit decisions for BLIND01 and BLIND02. Their accuracy remains unknown.
+
 ## Use of Adaption
 
 | Use | Result |
@@ -148,11 +140,13 @@ what did not work.
 | Hosted inference inside the product (Gemma 31B) | Briefings in English and Tamil; 40 of 40 and 39 of 40 pass the number check |
 | Teacher data set | 1,200 briefings written by the hosted model, all 1,200 passed the check |
 | AutoScientist fine-tune of Qwen3.5 2B | Finished in 56 minutes. The platform's judge preferred the tuned model in 20 % of 200 held-out comparisons, so it is not used |
-| Adaptive Data on 2,513 briefings | Launched to improve the data set. Still running at 1,000 of 2,513 rows, and its interim score is lower than the original (6.5 against 7.0), so we use the original set |
+| Adaptive Data on 2,513 briefings | Completed. The interim score on 100 samples fell from 7.0 to 6.5. We kept the originals |
+
+[Costs and decisions](ADAPTION.md) · [Local model experiment](STUDENT_EVAL.md)
 
 ## What we do not claim
 
-- That our plan is the best possible. On real fires we know only that nothing can beat it by more than
+- That our plan is the best possible. On the 400 reference simulations we know only that nothing can beat it by more than
   2.2 ha a fire on average; on small cases solved exactly it is 0.66 of a cell above the best plan.
 - The fires are simulated. The spread rate is the right scale against 393 real fires (0.4 to 1.8 times
   the observed distance, depending on the year) and is not fitted to them.
@@ -160,11 +154,11 @@ what did not work.
   every kind of day, and does it with under a third of the actions and 24 minutes sooner.
 - That the road speeds are right. They are assumptions (10, 20 and 30 km/h by class of road).
 - The planner does not foresee a wind change; it re-plans after one.
-- The organisers' datasets were not released when this was written.
+- The organisers supplied a [bonus reference grid](ORGANISERS_TEST.md). The original freeze holds. There are no matching main challenge labels or blind scores.
 
 ## Two-minute demo
 
-1. Open the duty desk. Click a point on the Masinagudi map. Read out the order sheet.
-2. Change "Wind from the" to north and press "Plan again". The line moves.
-3. Open "Compare three responses". Play it. Turn on "Wind turns 90°" and run again.
-4. Open "The evidence". Point at the intervals, then at "What this does not show".
+1. Show the dates and ranked areas under **Daily bulletin**. Point out the replay label when offline.
+2. Select **Plan an incident**, mark a point near Masinagudi, compare forecast horizons, then open the incident. Show a crew’s phone order in both languages.
+3. Record a wind change at minute 80. Show the changed assignments, close the exercise and open its report.
+4. Open **Compare three responses**, then **The evidence**. Compare the work required on four reference sites and the area trade-off at 20 additional locations.

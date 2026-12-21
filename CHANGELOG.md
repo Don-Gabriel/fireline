@@ -5,7 +5,16 @@ Everything here was built during Ooty Hacks 2026 (19 to 22 December 2026) by tea
 [docs/FIRELINE_PLAN.md](docs/FIRELINE_PLAN.md); what is still to come is in
 [docs/ROADMAP.md](docs/ROADMAP.md).
 
-## 0.9.0, in progress
+## 1.0.0-rc.1, Monday 21 December
+
+- Implemented the Blackout bonus with four probability layers, timing checks and six-unit dispatch. Replayed the reference scenario under the frozen settings.
+- Added a two-day risk bulletin with a dated historical fallback, plus optional NOAA-20 VIIRS reports from NASA FIRMS or a local CSV.
+- Added late-arriving units, completed lines, an optional closing summary and a test of how the first order handles faster spread.
+- Evaluated six strategies at 20 more locations. Published calibration, first-order sensitivity and weather-correction experiments. Preserved the frozen models and settings.
+- Added isolated benchmark checks, a recoverable launcher, container support for cached packages and Windows packaging scripts.
+- Updated the deck and added the captioned UHD demonstration, rehearsal questions, technical guide, model card, source inventory and sponsor record.
+
+## 0.9.0
 
 ### Sunday 20 December
 

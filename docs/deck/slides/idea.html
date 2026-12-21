@@ -1,9 +1,29 @@
 <section id="idea" class="dark" data-transition="fade">
-<p class="say">Do not chase the flames. Cut the fire off where a crew can still get there first.</p>
-<div class="versus">
-<div class="side"><p class="name">Nearest flame, the baseline</p><p class="what">Every unit goes to the closest burning edge. It works on the fire where the fire already is.</p></div>
-<div class="side ours"><p class="name">Minimum cut, ours</p><p class="what">Find the cheapest set of cells that separates the fire from everything it could still reach, using only cells a unit can reach before the fire does.</p></div>
-</div>
-<p class="what" style="margin:44px 0 0; max-width:1500px">That is a minimum-cut problem on a graph, with a race condition on every cell. It has an exact answer, and we get it in about <span class="hot">8 milliseconds</span>.</p>
-<aside>This is the one idea. A fire line only helps if it closes, and it only closes if every cell in it is reached before the fire. So we forecast the minute fire reaches each cell, the minute a unit could reach it, keep the cells the unit wins, and solve for the cheapest closed line among them. Max-flow min-cut gives the optimum, not a heuristic.</aside>
+  <header><span>Fireline &nbsp; / &nbsp; The planner</span>Illustrative grid</header>
+  <main class="split">
+    <div class="story">
+      <h2>Cut off every path the fire could take.</h2>
+      <p>For each cell, compare the time a unit could finish work with the predicted fire arrival.</p>
+      <p>A <b>minimum cut</b> picks a barrier that balances the value at risk against the work. The scheduler checks if units can finish it in time.</p>
+    </div>
+    <figure>
+      <svg viewBox="0 0 660 540" role="img" aria-label="Illustration of a complete blue line around the orange fire. Grey cells inside the line are too close for crews to finish in time.">
+        <defs>
+          <pattern id="cells" width="60" height="60" patternUnits="userSpaceOnUse">
+            <rect width="60" height="60" fill="none" stroke="#12263a" stroke-width="4"/>
+          </pattern>
+        </defs>
+        <rect width="660" height="540" fill="#405565"/>
+        <path d="M120 120H420V180H540V360H480V420H120Z" fill="#97c5ff"/>
+        <path d="M180 180H360V240H480V300H420V360H180Z" fill="#79868d"/>
+        <path d="M240 240H420V300H240Z" fill="#ff8845"/>
+        <rect width="660" height="540" fill="url(#cells)"/>
+        <path d="M125 60H410M378 39L410 60L378 81" fill="none" stroke="#fff" stroke-width="5"/>
+        <text x="435" y="69" fill="white" font-size="28">Wind</text>
+      </svg>
+      <figcaption>Orange marks fire. The blue line leaves room for fire to spread across the grey cells.</figcaption>
+    </figure>
+  </main>
+  <footer><span>fireline / mincut.py &nbsp; · &nbsp; env.py &nbsp; · &nbsp; Recalculate every 30 minutes or after a change</span><b>05 / 17</b></footer>
+  <aside>Point to the extra space downwind. The diagram explains the idea only. Weak burning edges can also be attacked. The graph cut is exact for its stated cost, while scheduling and repeated decisions are approximate.</aside>
 </section>

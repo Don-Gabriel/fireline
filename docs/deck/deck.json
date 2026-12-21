@@ -3,19 +3,16 @@
   "createdOnFiles": {"v": 1, "at": "2026-12-19T17:19:42Z"},
   "lists": "css",
   "format": {"v": 1, "shared": ["project/deck.css"]},
-  "title": "Fireline: wildfire containment intelligence",
+  "title": "Fireline | Wildfire planning in the Nilgiris",
   "cover": "cover",
-  "order": ["cover", "problem", "idea", "system", "data", "risk", "physics", "realfires", "result", "surprise", "speed", "desk", "language", "criteria", "limits", "close"],
+  "order": ["cover", "risk", "problem", "physics", "idea", "desk", "language", "surprise", "system", "result", "speed", "criteria", "limits", "realfires", "data", "blackout", "close"],
   "sections": {
-    "s1": {"description": "The problem a fire commander faces and the one idea this entry is built on.", "start": "cover"},
-    "s2": {"description": "How it is built: real data, a fire-risk model, a fire simulator and the containment planner.", "start": "system"},
-    "s3": {"description": "What it achieves, measured on paired runs with intervals.", "start": "result"},
-    "s4": {"description": "The product a duty officer uses, and the language model behind the briefing.", "start": "desk"},
-    "s5": {"description": "How the work answers each judged criterion, what it does not show, and what comes next.", "start": "criteria"}
+    "s1": {"description": "A report near Coonoor", "start": "cover"},
+    "s2": {"description": "From fire spread to a crew order", "start": "physics"},
+    "s3": {"description": "Two comparisons on the same simulated fires", "start": "system"},
+    "s4": {"description": "Where the predictions fall short", "start": "limits"},
+    "s5": {"description": "Reference checks and Blackout", "start": "data"}
   },
-  "faces": {
-    "archivo": {"family": "Archivo", "href": "https://fonts.googleapis.com/css2?family=Archivo:wght@400..800&display=swap"},
-    "newsreader": {"family": "Newsreader", "href": "https://fonts.googleapis.com/css2?family=Newsreader:wght@400..600&display=swap"}
-  },
+  "faces": {},
   "designSystems": []
 }

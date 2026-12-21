@@ -1,0 +1,143 @@
+"""Synthetic dispatch tests. No participant files or labels are needed."""
+import json
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from fireline.blackout_dispatch import Dispatcher
+
+
+def fleet(*rows):
+    return pd.DataFrame(rows, columns=["unit_id", "start_cell", "speed_m_per_min", "capacity_cells", "cooldown_min"])
+
+
+def grid():
+    return np.zeros((4, 64, 64)), np.ones((64, 64), bool)
+
+
+def test_joint_assignment_covers_more_forecast_mass_than_greedy():
+    # Only A can reach both targets. Sending A to the most likely one strands B.
+    units = fleet(("B", "C0060", 100, 1, 35), ("A", "C0000", 100, 1, 20))
+    p, land = grid()
+    p[3, 0, [1, 20]] = [.7, .95]
+    rows = Dispatcher(units).plan(18, p, land)
+    assert [(r["unit_id"], r["start_cell"], r["target_cell"]) for r in rows] == [
+        ("A", "C0000", "C0001"), ("B", "C0060", "C0020")]
+    assert [r["eta_min"] for r in rows] == [10, 40]
+    # Baseline: units in ID order pick the highest remaining reachable probability.
+    remaining = set(np.flatnonzero(p[3]))
+    greedy = 0.
+    for row in units.sort_values("unit_id").itertuples():
+        reach = [i for i in remaining if abs(i - int(row.start_cell[1:])) * 100 <= row.speed_m_per_min * 50]
+        if reach:
+            picked = max(reach, key=lambda i: p[3].flat[i])
+            greedy += p[3].flat[picked]
+            remaining.remove(picked)
+    total = sum(r["spread_60"] for r in rows)
+    assert total == pytest.approx(1.65) and total > greedy == .95
+    assert json.loads(json.dumps(rows, allow_nan=False)) == rows
+    assert Dispatcher(units.iloc[::-1]).plan(18, p, land) == rows
+
+
+def test_replan_en_route_does_not_jump_or_consume_a_load_early():
+    d = Dispatcher(fleet(("A", "C0000", 60, 1, 25)))
+    p, land = grid()
+    p[3, 0, 18] = .75
+    first, = d.plan(18, p, land)
+    assert first["eta_min"] == 30 and first["finish_min"] == 40
+    # A new report revises the target before arrival, only 600 m has been travelled.
+    p[3] = 0
+    p[3, 0, 6] = .55
+    revised, = d.plan(19, p, land)
+    assert revised["start_cell"] == "C0006" and revised["load_cells"] == 1
+    assert revised["eta_min"] == 0 and revised["finish_min"] == 10
+    p[3, 0, 7] = .4
+    resting, = d.plan(20, p, land)
+    assert resting["action"] == "hold" and resting["load_cells"] == 0
+    assert resting["cooldown_left_min"] == 30 and resting["target_cell"] is None
+    ready, = d.plan(23, p, land)
+    assert ready["target_cell"] == "C0007" and ready["load_cells"] == 1
+
+
+def test_uncertain_spread_but_no_current_fire_affected_or_unreachable_targets():
+    d = Dispatcher(fleet(("A", "C0000", 70, 1, 0)))
+    p, land = grid()
+    p[3, 0, 1:7] = [.4, .85, .98, .9, .99, .99]
+    p[0, 0, 3] = .7
+    p[1, 0, 4] = .75
+    land[:, 5] = False
+    row, = d.plan(18, p, land)
+    assert row["target_cell"] == "C0002"
+    assert row["uncertainty"] == pytest.approx(4 * .85 * .15)
+    # A full barrier of active fire cannot be crossed or attacked.
+    p[0, :, 1] = .8
+    row, = Dispatcher(fleet(("A", "C0000", 70, 1, 0))).plan(18, p, land)
+    assert row["action"] == "hold" and row["route"] == ""
+
+
+def test_lines_are_connected_unique_and_capacity_limited_between_cuts():
+    d = Dispatcher(fleet(("A", "C0000", 50, 2, 35), ("B", "C0010", 80, 3, 20)))
+    p, land = grid()
+    p[3, 0, :11] = .6
+    first = d.plan(18, p, land)
+    seen = set()
+    for row in first:
+        cells = [int(x[1:]) for x in row["route"].split()]
+        assert len(cells) == row["line_cells"] == row["load_cells"]
+        assert row["finish_min"] <= 60 and row["action"] == "build_line"
+        assert all(abs(a - b) == 1 for a, b in zip(cells, cells[1:]))
+        assert not seen.intersection(cells)
+        seen.update(cells)
+    second = d.plan(30, p, land)
+    for old, new in zip(first, second):
+        assert old["start_cell"] == new["start_cell"]  # returned to staging after service and rest
+        assert new["load_cells"] == old["load_cells"]
+        assert all(int(x[1:]) not in seen for x in new["route"].split())
+
+
+def test_a_new_front_can_be_planned_after_treated_cells_become_unsafe():
+    d = Dispatcher(fleet(("A", "C0000", 100, 8, 30)))
+    p, land = grid()
+    p[3, 0, 20] = .8
+    first, = d.plan(18, p, land)
+    assert first["target_cell"] == "C0020"
+    p[3] = 0
+    p[0, 0, 20] = p[1, 0, 20] = 1
+    p[3, 0, 12] = .7
+    second, = d.plan(30, p, land)
+    assert second["start_cell"] == "C0000" and second["target_cell"] == "C0012"
+    assert second["load_cells"] == 7
+
+
+def test_return_trip_is_speed_limited_and_waits_for_cooldown():
+    p, land = grid()
+    p[3, 0, 30] = .9
+    for capacity, expected in [(1, "C0030"), (2, "C0020")]:
+        d = Dispatcher(fleet(("A", "C0000", 100, capacity, 25)))
+        d.plan(18, p, land)  # travel 30, work 10, 10 minutes into return or cooldown
+        row, = d.plan(23, p, land)
+        assert row["start_cell"] == expected
+
+
+def test_no_signal_no_action_and_invalid_checkpoint_cannot_mutate_the_plan():
+    d = Dispatcher(fleet(("A", "C0088", 45, 3, 20)))
+    p, land = grid()
+    idle, = d.plan(18, p, land)
+    assert idle["target_cell"] is idle["eta_min"] is idle["finish_min"] is None
+    assert idle["start_cell"] == "C0088"
+    with pytest.raises(ValueError):
+        d.plan(18, p, land)
+    with pytest.raises(ValueError):
+        d.plan(30, p * np.nan, land)
+    assert d.plan(30, p, land) == [idle]
+
+
+@pytest.mark.parametrize("row", [("A", "C4096", 45, 1, 5), ("A", "C0001", 0, 5, 1),
+                                 ("A", "C0011", 45, -1, 0), ("A", "C0010", 45, 5, -1)])
+def test_no_invalid_or_duplicate_resources(row):
+    with pytest.raises(ValueError):
+        Dispatcher(fleet(row))
+    ok = ("A", "C0001", 45, 1, 5)
+    with pytest.raises(ValueError):
+        Dispatcher(fleet(ok, ok))

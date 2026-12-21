@@ -66,6 +66,58 @@ export function task(u: Order["units"][number]): string {
   return parts.length ? parts.join(", ").replace(/^./, (c) => c.toUpperCase()) : "Hold at the station";
 }
 
+type SpreadCheck = {
+  held_through: number | null;
+  held_double: boolean;
+  alternative: {
+    line_cells: number;
+    attack_cells: number;
+    units: Pick<Order["units"][number], "uid" | "jobs">[];
+  } | null;
+};
+
+function SpreadResult({ order, cellM }: { order: Order & { spread_check?: SpreadCheck | null }; cellM: number }) {
+  const check = order.spread_check;
+  if (!check) return null;
+  const { held_through: limit, held_double: doubled, alternative } = check;
+  return (
+    <div className="mt-3 text-sm">
+      <p role="status" className={limit === 2 ? "font-semibold" : "font-semibold text-destructive"}>
+        {limit === null
+          ? "Without re-planning, the first order failed at the expected rate."
+          : `The first order held through ${limit}× the expected spread rate.`}
+        {limit !== 2 ? (doubled ? " It also passed at 2×." : " It failed at 2×.") : null}
+      </p>
+      <p className="mt-1 text-ink-soft">
+        This simulation tests fixed weather and assignments in 0.2× steps. The map allows re-planning.
+      </p>
+      {alternative ? (
+        <details>
+          <summary className="min-h-11 cursor-pointer py-3 font-semibold underline underline-offset-4 hover:text-s-mincut focus-visible:outline-2">
+            Review the {metres(alternative.line_cells, cellM)} line that held at 2×
+          </summary>
+          <p>Simulation only. The map and order still show the original assignments.</p>
+          <ul className="mt-2 flex flex-col gap-1">
+            {alternative.units.map(({ uid, jobs }) => {
+              const unit = order.units.find((u) => u.uid === uid);
+              return unit ? (
+                <li key={uid}>
+                  <strong>{unit.name}</strong> · {task({ ...unit, jobs })}
+                  <span className="t-num block text-ink-soft">
+                    {jobs.map(([r, c, kind]) => `${kind} at row ${r}, col ${c}`).join(" · ")}
+                  </span>
+                </li>
+              ) : null;
+            })}
+          </ul>
+        </details>
+      ) : !doubled ? (
+        <p className="mt-1">No tested alternative held at 2× with these units.</p>
+      ) : null}
+    </div>
+  );
+}
+
 /** The first plan, written as an order a duty officer could read out. */
 function OrderSheet({ result, meta }: { result: RunResult; meta: Meta }) {
   const sc = result.scenario;
@@ -112,6 +164,7 @@ function OrderSheet({ result, meta }: { result: RunResult; meta: Meta }) {
             These units cannot finish the whole line before the fire reaches it. The plan holds what it can. Ask for more units.
           </p>
         )}
+        {order ? <SpreadResult order={order} cellM={sc.cell_m} /> : null}
       </div>
 
       <dl className="grid grid-cols-3 gap-x-4 border-y border-ink py-3">

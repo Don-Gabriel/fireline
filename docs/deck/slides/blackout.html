@@ -1,0 +1,17 @@
+<section id="blackout" class="dark" data-transition="fade">
+  <header><span>Bonus mission &nbsp; / &nbsp; The Blackout</span>CAL01 &nbsp; · &nbsp; Step 42 &nbsp; · &nbsp; 7 hours</header>
+  <main style="gap:27px">
+    <h2>Where is the fire when sensors go quiet?</h2>
+    <p style="font-size:36px">We use only reports that have arrived. Heat, wind and terrain give four probabilities per cell. Six units share a plan that respects travel time, capacity and cooldown.</p>
+    <div style="display:flex;justify-content:space-between;font-size:32px;font-weight:650;text-align:center">
+      <div><img width="340" height="340" src="assets/cal-active.png" alt="Probability of active burning around the advancing edge"><br>Burning now</div>
+      <div><img width="340" height="340" src="assets/cal-area.png" alt="Probability a cell has already been affected"><br>Affected so far</div>
+      <div><img width="340" height="340" src="assets/cal-30.png" alt="Chance a new cell is affected within 30 minutes"><br>New within 30 min</div>
+      <div><img width="340" height="340" src="assets/cal-60.png" alt="Chance a new cell is affected within 60 minutes"><br>New within 60 min</div>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:center;gap:26px;font-size:26px">0% <span style="height:16px;width:470px;background:linear-gradient(90deg,#202e45,#466888,#d3794f,#ffd28a,#fffae1)"></span> 100% &nbsp; · &nbsp; Estimated probability, same scale across maps</div>
+    <p class="note rule">CAL01 active-fire ROC AUC reached <b data-fact="calActive">0.914</b> on later checkpoints. <b data-fact="blindRows">40,960</b> blind cell forecasts await scoring.</p>
+  </main>
+  <footer><span>BLACKOUT.md &nbsp; · &nbsp; Synthetic benchmark &nbsp; · &nbsp; One development scenario</span><b>16 / 17</b></footer>
+  <aside>Read the maps left to right. Each future layer counts new fire only on cells still unaffected at the checkpoint. Step 42 used only earlier calibration examples.</aside>
+</section>

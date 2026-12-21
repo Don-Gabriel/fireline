@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
+import { BulletinView } from "@/components/bulletin-view";
+import { BlackoutView } from "@/components/blackout-view";
 import { EvidenceView } from "@/components/evidence-view";
 import { IncidentView } from "@/components/incident-view";
 import { IncidentsView } from "@/components/incidents-view";
@@ -41,6 +43,8 @@ function LiveStatus({ live, busy, onRefresh }: { live: Live | null; busy: boolea
 }
 
 const VIEWS = [
+  { id: "bulletin", name: "Daily bulletin" },
+  { id: "blackout", name: "Blackout" },
   { id: "incident", name: "Plan an incident" },
   { id: "record", name: "Incidents" },
   { id: "response", name: "Compare three responses" },
@@ -84,7 +88,12 @@ export default function Home() {
     }).catch(() => {});
     void read();
     const id = window.setInterval(read, 5 * 60 * 1000);
-    return () => { on = false; window.clearInterval(id); };
+    window.addEventListener("firms-updated", read);
+    return () => {
+      on = false;
+      window.clearInterval(id);
+      window.removeEventListener("firms-updated", read);
+    };
   }, [refresh]);
 
   useEffect(() => {
@@ -101,7 +110,7 @@ export default function Home() {
       <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 border-b border-ink pb-3">
         <div>
           <h1 className="t-title text-[1.7rem]">Fireline</h1>
-          <p className="t-label text-sm text-ink-soft">Nilgiris fire desk. Real terrain, real weather, simulated fire.</p>
+            <p className="t-label text-sm text-ink-soft">{view === "blackout" ? "Mission 01 · Synthetic benchmark · 100 m cells" : "Nilgiris fire desk. Real terrain, real weather, simulated fire."}</p>
         </div>
         <nav aria-label="Views" className="flex flex-wrap gap-x-6 gap-y-1 print:hidden">
           {VIEWS.map((v) => (
@@ -116,7 +125,7 @@ export default function Home() {
           ))}
         </nav>
       </header>
-      <LiveStatus live={live} busy={fetching} onRefresh={refresh} />
+      {view !== "blackout" && <LiveStatus live={live} busy={fetching} onRefresh={refresh} />}
 
       <main className="pt-7">
         {error && (
@@ -124,6 +133,10 @@ export default function Home() {
         )}
         {meta && request && (
           <>
+            {view === "blackout" && <BlackoutView />}
+            {view === "bulletin" && (
+              <BulletinView key={[live?.fetched_at, live?.at?.hour.slice(0, 10), live?.usable, live?.stale].join("/")} />
+            )}
             <div className={view === "incident" ? "" : "hidden"}>
               <IncidentView meta={meta} active={view === "incident"} live={live} onOpened={(id) => { setIncidentId(id); setView("record"); }} />
             </div>
@@ -147,6 +160,11 @@ export default function Home() {
           </>
         )}
       </main>
+      <footer className="t-narrow mt-10 border-t border-rule pt-3 text-[13px] text-ink-soft">
+        Simulation exercise only. Maps use Copernicus DEM, ESA WorldCover 2021 and{" "}
+        <a className="underline" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>.
+        {" "}Weather by <a className="underline" href="https://open-meteo.com/">Open-Meteo</a>. Detections from NASA FIRMS.
+      </footer>
     </div>
   );
 }

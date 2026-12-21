@@ -30,7 +30,7 @@ IST = timezone(timedelta(hours=5, minutes=30))          # the region keeps one c
 # What is asked for, and the limits a value must sit inside to be believed.
 LIMITS = {"temperature_2m": (-15.0, 50.0), "relative_humidity_2m": (0.0, 100.0), "wind_speed_10m": (0.0, 60.0),
           "wind_direction_10m": (0.0, 360.0), "wind_gusts_10m": (0.0, 90.0), "precipitation": (0.0, 300.0)}
-PAST_DAYS = 2            # hours already gone, so the fuel-moisture model has settled by "now"
+PAST_DAYS = 30           # the bulletin needs three, seven and thirty complete prior days of rain
 FORECAST_DAYS = 3
 GRID = 4                 # forecast points across the region, each way (about 20 km apart)
 STALE_HOURS = 6          # older than this, the screen says so
@@ -139,9 +139,23 @@ def save(data: dict, fetched_at: datetime | None = None) -> None:
 def _load(path: str, mtime: float):
     try:
         d = json.loads(Path(path).read_text(encoding="utf-8"))
-        datetime.fromisoformat(d["fetched_at"])
+        if datetime.fromisoformat(d["fetched_at"]).tzinfo is not None:
+            return None
         n = len(d["time"])
-        assert n >= MIN_HOURS and d["points"] and all(len(p[name]) == n for p in d["points"] for name in LIMITS)
+        if n < MIN_HOURS or not d["points"]:
+            return None
+        first = datetime.fromisoformat(d["time"][0])
+        if first.tzinfo or first.minute or first.second or first.microsecond:
+            return None
+        if any(datetime.fromisoformat(t) != first + timedelta(hours=i) for i, t in enumerate(d["time"])):
+            return None
+        for point in d["points"]:
+            if not (-90 <= point["lat"] <= 90 and -180 <= point["lon"] <= 180):
+                return None
+            for name, (low, high) in LIMITS.items():
+                values = np.asarray(point[name], dtype=float)
+                if values.shape != (n,) or not ((low <= values) & (values <= high)).all():
+                    return None
         return d
     except Exception:                                           # a damaged copy is the same as no copy
         return None

@@ -21,12 +21,20 @@ data/briefings_upload.*
 data/real/_parts/
 # local preview configuration
 .claude/
+.swarm/
+.superpowers/
+*.tsbuildinfo
 
 # A dataset we did not make stays out of git (its file hashes are in the report); the mapping we write for it is kept.
 # The stand-in used for the rehearsal is rebuilt by scripts/make_mock_organisers_data.py.
 data/organisers/*
 !data/organisers/mapping.yaml
 data/organisers_mock/
+PS1_THE_BLACKOUT_*
+data/blackout/
+Fireline-Blackout.zip
+predictions.csv
+dispatch.csv
 
 # Today's forecast: fetched on each machine, never committed
 data/live/

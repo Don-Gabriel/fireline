@@ -2,7 +2,7 @@
 
     python -m uvicorn fireline.server:app --port 8000
 
-Everything is computed on this machine from cached files; nothing is fetched at run time.
+All simulation and planning run locally. Set FIRELINE_OFFLINE=1 to disable external services.
 """
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictInt
 
 from . import copilot, exports, fieldpage, incidents, risklink
 from .briefing import compass, reference_briefing, situation, unsupported_numbers, prompt_text
@@ -32,7 +32,7 @@ from .mincut import MinCutContainment
 from .policies import NearestFlame, NoIntervention
 from .realdata import COVER_NAMES, SITES, cover_summary, load_terrain
 from .scenarios import IGNITIONS, REAL_CONDITIONS, STATIONS, _site, default_station, make_real_scenario, site_stations, turn_wind
-from . import district, live
+from . import detections, district, live
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web" / "out"
@@ -187,8 +187,10 @@ def build_scenario(q: RunRequest):
     return replace(sc, events=events, weather=weather), sorted(notes, key=lambda n: n["step"])
 
 
-def first_order(env: FirelineEnv, pol) -> dict:
+def first_order(env: FirelineEnv, pol, *, check_spread: bool = True) -> dict:
     """The first plan as an order sheet: what each unit is to do, where, and when it can start."""
+    from .robust import check_order
+
     g = env.grid
     sim = env.sim
     sit = situation(env, pol)
@@ -217,7 +219,8 @@ def first_order(env: FirelineEnv, pol) -> dict:
     return {"step": int(sim.step_index), "minute": int(sim.time_min), "line_cells": int(info.get("line", 0)),
             "attack_cells": int(info.get("attack", 0)), "standoff_min": info.get("standoff"),
             "feasible": bool(info.get("feasible", True)), "units": units, "situation": sit, "prompt": prompt,
-            "text": text, "unsupported_numbers": unsupported_numbers(prompt, text)}
+            "text": text, "unsupported_numbers": unsupported_numbers(prompt, text),
+            "spread_check": check_order(env, pol) if check_spread else None}
 
 
 LEAVE_MARGIN_MIN = 10          # kept in hand: one step of the simulation. ASSUMPTION.
@@ -305,6 +308,12 @@ def run_strategy(sc, key: str, updates=(), order_steps=()) -> dict:
     plan_first = np.full((h, w), -1, dtype=int)             # first step at which a cell was in the plan
     burned_cells, at_risk = [int(env.sim.burned.sum())], [int(env.remaining)]
     kinds = {u.uid: ("heli" if u.spec.air else "crew") for u in env.units}
+    # Initialise each travel model once, but make reinforcements invisible until their report.
+    joining = {payload[0] for _, kind, payload in updates if kind == "join_unit"}
+    pending = {u.uid: u for u in env.units if u.uid in joining}
+    if pending:
+        env.units = [u for u in env.units if u.uid not in pending]
+        env.refresh()
     track = [[[u.uid, u.pos[0], u.pos[1], u.load, u.cooldown] for u in env.units]]
     briefings, rng, order = {}, np.random.default_rng(0), None
     last_event = max([e[0] for e in sc.events] + [u[0] for u in updates] + list(order_steps), default=-1)
@@ -316,17 +325,36 @@ def run_strategy(sc, key: str, updates=(), order_steps=()) -> dict:
         due = [u for u in updates if u[0] == env.sim.step_index]
         if due:
             for _, kind, payload in due:
-                env.apply(kind, payload)
+                if kind == "join_unit":
+                    slot, delay = payload
+                    u = pending.pop(slot)
+                    env.units.append(u)
+                    env.hold(slot, delay)
+                    track[-1].append([u.uid, u.pos[0], u.pos[1], u.load, u.cooldown])
+                elif kind == "line_finished":
+                    for point in payload:
+                        cell = tuple(point)
+                        # A comparison run may already have burned here. Never turn a line into an attack.
+                        if not env.sim.burned[cell] and env.sim.treat(cell) == "line":
+                            line_step[cell] = env.sim.step_index
+                else:
+                    env.apply(kind, payload)
             env.refresh()
             if hasattr(pol, "last_plan"):
                 pol.last_plan = None                         # plan afresh from the situation as now reported
         before = env.sim.treated.copy()
-        orders = pol.act(env)
+        if key == "mincut" and order_steps and not env.units:
+            # Every unit may have been withdrawn before the next one joins.
+            pol.queues, pol.planned, pol.attack_cells = {}, set(), set()
+            pol.info = {"line": 0, "attack": 0, "feasible": not env.spreading}
+            orders = {}
+        else:
+            orders = pol.act(env)
         while wanted and key == "mincut" and env.sim.step_index >= max(wanted[0], sc.dispatch_delay):
-            issued.append({"for_step": wanted.pop(0), **first_order(env, pol)})
+            issued.append({"for_step": wanted.pop(0), **first_order(env, pol, check_spread=False)})
         if (order is None and key == "mincut" and env.sim.step_index >= sc.dispatch_delay
                 and any(getattr(pol, "queues", {}).values())):
-            order = first_order(env, pol)                   # what each unit is told when the first plan is made
+            order = first_order(env, pol, check_spread=not order_steps)  # stress-test the desktop preview only
         env.step(orders)
         s = env.sim.step_index
         line_step[env.sim.treated & ~before] = s
@@ -343,7 +371,7 @@ def run_strategy(sc, key: str, updates=(), order_steps=()) -> dict:
             briefings[s] = {"text": text, "prompt": prompt, "unsupported_numbers": unsupported_numbers(prompt, text)}
     seconds = time.perf_counter() - t0
     while wanted and key == "mincut":                       # the fire was over before these: the order as it then stood
-        issued.append({"for_step": wanted.pop(0), **first_order(env, pol)})
+        issued.append({"for_step": wanted.pop(0), **first_order(env, pol, check_spread=False)})
     m = env.metrics()
     sim = env.sim
     dt = g.dt_min
@@ -440,8 +468,19 @@ def _live(lat: float | None, lon: float | None) -> dict:
     if lat is None or lon is None:
         first = next(iter(SITES.values()))
         lat, lon = first["lat"], first["lon"]
-    return {**live.status(), "detections": {"have": False, "text": "Satellite fire detections are not connected."},
+    reports = detections.status()
+    return {**live.status(), "detections": {"have": reports["have"], "text": reports["text"]},
             "at": live.at(lat, lon)}
+
+
+@app.get("/api/detections")
+def detection_status() -> dict:
+    return detections.status()
+
+
+@app.post("/api/detections/refresh")
+def detection_refresh() -> dict:
+    return detections.refresh()
 
 
 @app.get("/api/live")
@@ -593,6 +632,40 @@ def region() -> dict:
     return _region()
 
 
+def _blackout_dir() -> Path:
+    return Path(os.getenv("FIRELINE_BLACKOUT_DIR") or ROOT / "outputs" / "blackout")
+
+
+@app.get("/api/blackout")
+def blackout_index() -> dict:
+    """Expose only the local derived replay. The input ZIP and truth are never served."""
+    try:
+        return json.loads((_blackout_dir() / "index.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"ready": False, "scenarios": [], "cutoffs": []}
+
+
+@app.get("/api/blackout/{scenario}/{step}")
+def blackout_checkpoint(scenario: str, step: int) -> Response:
+    if scenario not in ("CAL01", "BLIND01", "BLIND02") or step not in (18, 30, 42, 54, 66):
+        raise HTTPException(404, "Unknown checkpoint.")
+    try:
+        body = (_blackout_dir() / f"{scenario}-{step}.json").read_bytes()
+    except OSError as exc:
+        raise HTTPException(404, "Replay unavailable. Run the Blackout script locally.") from exc
+    return Response(body, media_type="application/json", headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/bulletin")
+def daily_bulletin() -> dict:
+    """Read a local two-day risk ranking. Never fetches weather or changes a plan."""
+    from .bulletin import bulletin
+    try:
+        return bulletin()
+    except FileNotFoundError as exc:
+        raise HTTPException(503, "The local risk model or its regional data is missing.") from exc
+
+
 class CopilotRequest(BaseModel):
     prompt: str = Field(..., min_length=20, max_length=4000)
     language: str = "en"
@@ -609,14 +682,19 @@ def evidence() -> dict:
     path = ROOT / "data" / "results" / "evidence.json"
     if not path.exists():
         raise HTTPException(404, "run scripts/build_evidence.py first")
-    return json.loads(path.read_text(encoding="utf-8"))
+    result = json.loads(path.read_text(encoding="utf-8"))
+    for name in ("coordination", "gap", "district", "calibration", "robust", "bulletin_timing"):
+        extra = path.with_name(name + ".json")
+        if extra.is_file():
+            result[name] = json.loads(extra.read_text(encoding="utf-8"))
+    return result
 
 
 # ---- incidents: the record, and the plan re-made from it ---------------------------------------------------
 # ASSUMPTIONS for a unit whose home is off the working sheet: a crew drives 1.4 times the straight distance
 # at 30 km/h on hill roads; a helicopter flies straight at 150 km/h. Both then enter at the nearest edge.
 CREW_ROAD_KMH, ROAD_DETOUR, HELI_KMH = 30.0, 1.4, 150.0
-SITUATION_KINDS = ("wind", "unit_delayed", "unit_lost", "fire_seen")        # reports that change the plan
+SITUATION_KINDS = ("wind", "unit_delayed", "unit_lost", "fire_seen", *incidents.FIELD_REPORTS)
 _STORE: incidents.Store | None = None
 _VIEWS: dict = {}
 
@@ -666,21 +744,37 @@ def incident_scenario(inc: dict):
                       np.array(opened["moisture_shift"], float))
     origin = _sheet_origin(q)
     units, updates, notes, arrive = [], [], [], {}
+
+    def report_step(event):
+        return min(int(round(event["at_min"] / land.grid.dt_min)), steps - 1)
+
+    joined = {e["payload"]["slot"]: report_step(e) for e in inc["events"] if e["kind"] == "unit_joined"}
+    holds = {}
     for u in inc["units"]:
         cell, minutes = unit_start(land, origin, u["kind"], u["lat"], u["lon"])
         units.append((HELI if u["kind"] == "heli" else CREW, cell))
         travel = int(np.ceil(minutes / land.grid.dt_min - 1e-9))
-        arrive[u["slot"]] = (sc.dispatch_delay + travel) * land.grid.dt_min if travel else None
-        if travel:                                           # on its way in: it sets out when called, then travels
-            updates.append((0, "hold_unit", (u["slot"], sc.dispatch_delay + travel)))
+        slot = u["slot"]
+        start = joined.get(slot, 0)
+        arrival = max(sc.dispatch_delay, start) + travel
+        arrive[slot] = arrival * land.grid.dt_min if travel else None
+        holds[slot] = arrival - start if travel else 0
+        if travel and slot not in joined:
+            updates.append((0, "hold_unit", (slot, holds[slot])))
     names = {u["slot"]: u["name"] for u in inc["units"]}
     order_steps = [0]
     for ev in inc["events"][1:]:
-        step = min(int(round(ev["at_min"] / land.grid.dt_min)), steps - 1)
+        step = report_step(ev)
         p, text = ev["payload"], ev["payload"].get("text", "")
         if ev["kind"] == "wind":
             weather = weather.with_change(step, speed=p["speed"], from_deg=p["from"])
             notes.append({"step": step, "kind": "wind", "text": f"Wind reported {p['speed']:.1f} m/s from the {compass(p['from'])}"})
+        elif ev["kind"] == "unit_joined":
+            updates.append((step, "join_unit", (p["slot"], holds[p["slot"]])))
+            notes.append({"step": step, "kind": "unit", "text": f"{names[p['slot']]} joined"})
+        elif ev["kind"] == "line_finished":
+            updates.append((step, "line_finished", p["cells"]))
+            notes.append({"step": step, "kind": "note", "text": f"{len(p['cells']) * land.grid.cell_m:g} m of line finished"})
         elif ev["kind"] == "unit_delayed":
             updates.append((step, "hold_unit", (p["slot"], int(np.ceil(p["minutes"] / land.grid.dt_min)))))
             notes.append({"step": step, "kind": "unit", "text": f"{names[p['slot']]} is delayed by {p['minutes']} minutes"})
@@ -927,6 +1021,8 @@ class Report(BaseModel):
     kind: str
     at_min: int = Field(..., ge=0, le=960)
     slot: int | None = None
+    unit_id: StrictInt | None = None
+    cells: list[tuple[StrictInt, StrictInt]] | None = Field(None, max_length=4096)
     minutes: int | None = None
     speed: float | None = None
     wind_from: float | None = None
@@ -940,9 +1036,21 @@ def incident_report(incident_id: int, r: Report) -> dict:
     if r.kind == "closed":
         raise HTTPException(422, "Close the incident with the close action.")
     payload = {"text": r.text, "slot": r.slot, "minutes": r.minutes, "speed": r.speed, "from": r.wind_from,
-               "cell": list(r.cell) if r.cell else None}
+               "cell": list(r.cell) if r.cell else None, "cells": r.cells, "unit_id": r.unit_id}
     try:
         inc = store().incident(incident_id)
+        if r.kind == "line_finished":
+            cells = incidents.line_cells(r.cells)
+            sc = incident_scenario(inc)[0]
+            burned = _plan(inc)["runs"][2]["burn_step"]
+            step = min(int(round(r.at_min / sc.land.grid.dt_min)), sc.steps - 1)
+            fires = {tuple(e["payload"]["cell"]) for e in inc["events"] if e["kind"] == "fire_seen"}
+            fires.update(sc.ignitions)
+            for row, col in cells:
+                if not sc.land.burnable[row, col]:
+                    raise incidents.Refused("Mark the finished line on burnable ground.")
+                if (row, col) in fires or 0 <= burned[row * sc.land.grid.cols + col] < step:
+                    raise incidents.Refused("The line crosses ground already marked as burned. Check the time and map.")
         if r.kind == "fire_seen" and r.cell:
             land = incident_scenario(inc)[0].land
             if not (0 <= r.cell[0] < land.grid.rows and 0 <= r.cell[1] < land.grid.cols) or not land.burnable[tuple(r.cell)]:
@@ -1026,6 +1134,30 @@ def incident_geojson(incident_id: int, n: int | None = None) -> Response:
 def incident_kml(incident_id: int, n: int | None = None) -> Response:
     n, body = _lines(incident_id, n, exports.kml)
     return _file(body, "application/vnd.google-earth.kml+xml", f"incident-{incident_id}-order-{n}.kml")
+
+
+def simulated_summary(inc: dict, plan: dict) -> str:
+    """Send only simulated measurements and event categories, never free text or identifiers."""
+    none, _, ours = plan["runs"]
+    m = ours["metrics"]
+    events = ", ".join(f"{e['kind']} at {e['at_min']} min" for e in inc["events"]
+                       if e["kind"] in SITUATION_KINDS)
+    return (f"Simulated exercise closed after {inc['closed_at_min']} min. "
+            f"{len(inc['orders'])} orders. Changes reported: {events or 'none'}. "
+            f"Simulated final burned area with no response {none['metrics']['final_ha']:g} ha, "
+            f"with the plan {m['final_ha']:g} ha. {m['actions']} actions. "
+            f"Unit travel {m['travel_km']:.1f} km.")
+
+
+@app.post("/api/incidents/{incident_id}/summary")
+def incident_summary(incident_id: int, language: str = "en") -> dict:
+    try:
+        inc = store().incident(incident_id)
+    except incidents.Refused as e:
+        raise _refuse(e) from None
+    if not inc["closed"]:
+        raise HTTPException(409, "Close this exercise before requesting a summary.")
+    return copilot.rewrite(simulated_summary(inc, _plan(inc)), language, report=True)
 
 
 @app.get("/api/incidents/{incident_id}/report")

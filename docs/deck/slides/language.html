@@ -1,30 +1,17 @@
 <section id="language" data-transition="fade">
-<h2>A language model writes the briefing, and cannot invent a number</h2>
-<hr class="rule">
-<div class="flow">
-<div class="step"><p class="n">Incident state</p><p class="d">Every figure in it comes from the simulator.</p></div>
-<div class="arr"><x-shape kind="arrow-right" style="width:36px;height:20px;background:#16223A"></x-shape></div>
-<div class="step"><p class="n">Hosted model</p><p class="d">Gemma 31B on Adaption writes it, in English or Tamil.</p></div>
-<div class="arr"><x-shape kind="arrow-right" style="width:36px;height:20px;background:#16223A"></x-shape></div>
-<div class="step gate"><p class="n">Number check</p><p class="d">A number that is not in the state drops the whole answer.</p></div>
-<div class="arr"><x-shape kind="arrow-right" style="width:36px;height:20px;background:#16223A"></x-shape></div>
-<div class="step"><p class="n">Briefing</p><p class="d">A dropped answer, or no connection, leaves the template text.</p></div>
-</div>
-<div class="under">
-<div class="wide">
-<table class="tight">
-<tr><th style="width:46%">Writer, 40 incident states</th><th class="r">Answered</th><th class="r">Passed the check</th></tr>
-<tr><td>Fixed template</td><td class="r">40 of 40</td><td class="r">40</td></tr>
-<tr><td>Gemma 31B, English</td><td class="r">40 of 40</td><td class="r win">40</td></tr>
-<tr><td>Gemma 31B, Tamil</td><td class="r">39 of 40</td><td class="r win">39</td></tr>
-<tr><td>DeepSeek flash, English</td><td class="r">1 of 40</td><td class="r">1</td></tr>
-</table>
-<p class="cap-under">The check proves each number exists in the state, not that it sits beside the right thing. The Tamil has not yet been read by a Tamil speaker.</p>
-</div>
-<div class="side-card" style="width:600px">
-<p class="t">Teaching a small model</p>
-<p class="b">Gemma wrote 1,200 briefings; all 1,200 passed the check. Adaption AutoScientist tuned Qwen3.5 2B on them: win rate 0.20, target 0.70. It is not in use.</p>
-</div>
-</div>
-<aside>The fine-tune ran from 23:25 to 00:21: three rounds, best win rate 0.199 against the platform target of 0.70, so the small model did not earn a place in the product and we say so. Its adapter can be downloaded; we have not run it ourselves. The 40 states come from 14 fires that are in none of the scorecards. This is how we used the Adaption credits: hosted inference inside the product, a measured guardrail, and a teacher and student fine-tune where our number check is the filter between them. The model makes no decisions. Remove it and the platform still works, which matters for the offline rule.</aside>
+  <header><span>Fireline &nbsp; / &nbsp; Crew briefing</span>Hubbtahala exercise</header>
+  <main class="split">
+    <div class="story">
+      <h2>One crew sees its own assignment.</h2>
+      <p>A QR code opens the latest order over local Wi-Fi. The loaded page stays readable if the signal drops.</p>
+      <p class="note rule"><b>Check the warning.</b> Here the model says fire could reach the line first. The officer must review the plan. This prototype cannot certify a safe route.</p>
+      <p class="note">Both pages use the same data. Tamil wording still needs a fluent reviewer.</p>
+    </div>
+    <figure class="phones">
+      <img style="height:700px;object-fit:cover;object-position:top" src="assets/order-en.png" alt="English order 3 for the Coonoor crew, 200 metres of line, on task at one hour and fifty minutes, with an early fire warning.">
+      <img style="height:639px;object-fit:cover;object-position:top" src="assets/order-ta.png" alt="Tamil version of the same Coonoor crew task, with the same order number, position and timing.">
+    </figure>
+  </main>
+  <footer><span>fireline / fieldpage.py &nbsp; · &nbsp; The phone pages need no hosted language model</span><b>07 / 17</b></footer>
+  <aside>These are excerpts of the actual crew pages. The warning compares against an unopposed fire. Updates require a connection. A separate optional hosted rewrite on the planning screen does not assign work.</aside>
 </section>

@@ -2,6 +2,12 @@
 .venv
 .venv-run
 .claude
+.swarm
+.superpowers
+.env*
+tools
+Mathematical*
+Mission*
 outputs
 models
 node_modules
@@ -12,6 +18,11 @@ data/raw
 data/live
 data/organisers
 data/organisers_mock
+PS1_THE_BLACKOUT_*
+data/blackout
+Fireline-Blackout.zip
+predictions.csv
+dispatch.csv
 data/incidents.sqlite*
 **/__pycache__
 .pytest_cache

@@ -1,0 +1,46 @@
+{
+ "situations": 40,
+ "rows": [
+  {
+   "name": "Fixed template",
+   "n": 40,
+   "answered": 40,
+   "passed": 40,
+   "words": 90.9,
+   "numbers": 12.1,
+   "seconds": null
+  },
+  {
+   "name": "gemma-4-31b-it, English",
+   "n": 40,
+   "answered": 40,
+   "passed": 40,
+   "words": 115.1,
+   "numbers": 20.475,
+   "seconds": 3.9224999999999994
+  },
+  {
+   "name": "gemma-4-31b-it, Tamil",
+   "n": 40,
+   "answered": 39,
+   "passed": 39,
+   "words": 99.64102564102564,
+   "numbers": 22.384615384615383,
+   "seconds": 4.725641025641026
+  },
+  {
+   "name": "deepseek-v4.1-flash-1017, English",
+   "n": 40,
+   "answered": 1,
+   "passed": 1,
+   "words": 126.0,
+   "numbers": 18.0,
+   "seconds": 4.3
+  }
+ ],
+ "credits": 0.04580958499999999,
+ "written": "19 Dec 2026, 22:21",
+ "source": "outputs/copilot_eval.csv",
+ "rules": "You write wildfire incident briefings for an incident commander. Use only the facts in the incident state. Keep every number exactly as given, in digits, and never introduce a number, time, place or unit name that is not in the incident state. Write plain sentences with no headings and no bullet points, between 60 and 130 words. Cover: what the fire is doing, any threat to the settlement, the plan, what has been done so far, and the state of the units.",
+ "seconds_total": 411.2
+}

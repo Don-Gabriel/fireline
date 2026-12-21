@@ -8,7 +8,8 @@
 
 numpy>=2.1,<3              # 2.4.6
 scipy>=1.14,<2             # 1.17.1   shortest paths, maximum flow, filters
-pandas>=2.2,<4             # 3.0.3
+pandas==3.0.3; sys_platform == "win32" and python_version == "3.11"
+pandas>=2.2,<4; sys_platform != "win32" or python_version != "3.11"
 lightgbm>=4.5,<5           # 4.7.0    the stored fire-risk models
 scikit-learn>=1.5,<2       # 1.9.1    scoring the risk model
 pyproj>=3.6,<4             # 3.7.2    latitude and longitude to the regional grid
@@ -19,7 +20,8 @@ reportlab>=4.0             # 5.1.0    the order as a one-page PDF; QR codes
 requests>=2.31,<3          # 2.34.2   today's forecast, when there is a connection
 pyyaml>=6,<7               # 6.0.3    the mapping file for a dataset we did not make
 openpyxl>=3.1,<4           #          reading a dataset that comes as Excel sheets
-pyarrow>=15                #          reading a dataset that comes as Parquet files
+pyarrow==26.0.1; sys_platform == "win32" and python_version == "3.11"
+pyarrow>=15; sys_platform != "win32" or python_version != "3.11"  # Parquet files
 fastapi>=0.110,<1          # 0.168.3  the local API
 uvicorn>=0.29,<1           # 0.58.0
 

@@ -103,6 +103,12 @@ def test_two_open_incidents_do_not_mix(store):
     ("unit_lost", 70, {"slot": 1}, "already been withdrawn"),
     ("fire_seen", 70, {"cell": [70, 3]}, "Mark on the map"),
     ("fire_seen", 70, {}, "Mark on the map"),
+    ("line_finished", 70, {"cells": []}, "Mark"),
+    ("line_finished", 70, {"cells": [[4, 2], [4, 4]]}, "touch"),
+    ("line_finished", 70, {"cells": [[4, 2], [4, 2]]}, "twice"),
+    ("line_finished", 70, {"cells": [[4, 64]]}, "map"),
+    ("unit_joined", 70, {"unit_id": 1}, "already committed"),
+    ("unit_joined", 70, {"unit_id": 999}, "not on the roster"),
     ("note", 70, {"text": "   "}, "note is empty"),
     ("explosion", 70, {}, "not known"),
     ("note", 2000, {"text": "late"}, "planned over 16 hours"),
@@ -206,6 +212,83 @@ def desk(tmp_path, monkeypatch):
 def _ids(client, *names):
     by = {u["name"]: u["id"] for u in client.get("/api/roster").json()["units"]}
     return [by[n] for n in names]
+
+
+def test_reinforcements_can_join_after_the_last_unit_was_withdrawn(desk):
+    _, _, server = desk
+    sc = Scenario("handover", flat_landscape(), Weather.constant(40, 0.0, 0.0), [(5, 5)],
+                  [(CREW, (40, 10)), (CREW, (50, 10))], steps=6)
+    updates = [(1, "lose_unit", 0), (4, "join_unit", (1, 0))]
+    run = server.run_strategy(sc, "mincut", updates, [0, 1, 4])
+    assert [[u["uid"] for u in order["units"]] for order in run["orders"]] == [[0], [], [1]]
+    assert run["track"][2] == [] and run["track"][4][0][0] == 1
+
+
+@api
+def test_finished_line_survives_replay_and_never_extinguishes_a_burning_cell(desk):
+    client, store, server = desk
+    opened = client.post("/api/incidents", json={"request": FIRE, "unit_ids": _ids(client, "Masinagudi crew")}).json()
+    iid = opened["incident"]["id"]
+    url = f"/api/incidents/{iid}"
+    land = server.incident_scenario(store.incident(iid))[0].land
+    fire = opened["plan"]["scenario"]["ignition"]
+    water = np.argwhere(~land.burnable)[0].tolist()
+    for bad in (fire, water):
+        result = client.post(url + "/reports", json={"kind": "line_finished", "at_min": 10, "cells": [bad]})
+        assert result.status_code == 422
+    assert len(store.incident(iid)["events"]) == 1
+    # A connected pair away from ignition. At 10 minutes no response has dispatched yet.
+    r, c = next((r, c) for r in range(64) for c in range(62)
+                if abs(r - fire[0]) > 10 and land.burnable[r, c:c + 2].all())
+    cells = [[r, c], [r, c + 1]]
+    report = {"kind": "line_finished", "at_min": 10, "cells": cells, "text": "western track"}
+    result = client.post(url + "/reports", json=report)
+    assert result.status_code == 200, result.text[:150]
+    v = result.json()
+    inc = v["incident"]
+    assert len(inc["orders"]) == 2 and inc["orders"][0] == opened["incident"]["orders"][0]
+    assert inc["events"][-1]["kind"] == "line_finished" and inc["events"][-1]["payload"]["cells"] == cells
+    assert inc["orders"][-1]["event_id"] == inc["events"][-1]["id"]
+    for run in v["plan"]["runs"]:
+        assert run["line_step"][64*r + c:64*r + c + 2] == [1, 1]
+    assert v["plan"]["runs"][0]["metrics"]["actions"] == 0
+    assert client.post(url + "/reports", json=report).status_code == 422
+    server._VIEWS.clear()
+    assert incidents.Store(store.path).incident(iid)["events"] == inc["events"]
+    assert client.get(url).json()["plan"]["runs"][2]["line_step"] == v["plan"]["runs"][2]["line_step"]
+    assert "200 m of line" in client.get(url + "/report").text
+
+
+@api
+def test_joining_unit_is_reserved_only_once_and_absent_from_earlier_steps(desk):
+    client, store, server = desk
+    local, other = _ids(client, "Masinagudi crew", "Ooty crew 1")
+    opened = client.post("/api/incidents", json={"request": FIRE, "unit_ids": [local]}).json()
+    iid = opened["incident"]["id"]
+    url = f"/api/incidents/{iid}"
+    report = {"kind": "unit_joined", "at_min": 50, "unit_id": other}
+    result = client.post(url + "/reports", json=report)
+    assert result.status_code == 200, result.text[:150]
+    view = result.json()
+    inc = view["incident"]
+    assert inc["orders"][0] == opened["incident"]["orders"][0]
+    assert inc["events"][-1]["kind"] == "unit_joined"
+    assert inc["events"][-1]["payload"] == {"slot": 1, "unit_id": other}
+    assert inc["orders"][-1]["body"]["units"][1]["name"] == "Ooty crew 1"
+    assert view["plan"]["roster"][1]["free_at_min"] > 50
+    for run in view["plan"]["runs"]:
+        assert all(len(frame) == 1 for frame in run["track"][:5])
+        assert run["track"][5][1][0] == 1
+    assert client.post(url + "/reports", json=report).status_code == 422
+    assert len(store.incident(iid)["events"]) == 2
+    with pytest.raises(incidents.Refused, match="already committed"):
+        store.open_incident("Other", REQ, [other], OPENED)
+    server._VIEWS.clear()
+    assert client.get(url).json()["plan"]["runs"][2]["track"] == view["plan"]["runs"][2]["track"]
+    page = client.get(url + "/report").text
+    assert "Ooty crew 1 joined" in page and "opened with 1 unit." in page
+    store.add_event(iid, "closed", 90, {})
+    assert all(u["incident_id"] is None for u in store.roster())
 
 
 @api

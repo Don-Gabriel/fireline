@@ -1,24 +1,14 @@
-<section id="data" data-transition="fade">
-<h2>Real ground, real weather, real fires, all checked before use</h2>
-<hr class="rule">
-<div class="split">
-<div class="wide">
-<table>
-<tr><th style="width:30%">Source</th><th>What it gives</th><th class="r" style="width:17%">Rows or cells</th><th class="r" style="width:14%">Problems</th></tr>
-<tr><td>Copernicus DEM</td><td>Elevation, slope, which way a slope faces</td><td class="r">5,688</td><td class="r">0</td></tr>
-<tr><td>ESA WorldCover 2021</td><td>Share of tree, grass, crop, built-up, water</td><td class="r">5,688</td><td class="r">0</td></tr>
-<tr><td>ERA5 hourly weather</td><td>Jan to Apr, 2017 to 2024, four sites</td><td class="r">4 × 23,088</td><td class="r">0</td></tr>
-<tr><td>NASA FIRMS, MODIS</td><td>Satellite fire detections</td><td class="r">634</td><td class="r">33</td></tr>
-<tr><td>NASA FIRMS, VIIRS</td><td>Satellite fire detections</td><td class="r">3,358</td><td class="r">379</td></tr>
-</table>
-<p class="cap-under">Every table and map layer is checked for types, ranges, duplicates, gaps and spikes. 3,580 fire detections remain after cleaning. The organisers’ dataset goes through the same checks when it arrives.</p>
-</div>
-<div class="side-card">
-<p class="t">Does the cleaner work? We planted faults to find out.</p>
-<p class="k">1,889</p>
-<p class="b">known faults put into a clean weather table of 23,088 rows.</p>
-<p class="b">After cleaning: 23,088 rows, 0 values missing, temperature within 0.39 °C of the original.</p>
-</div>
-</div>
-<aside>The public sources turned out clean, so a clean report proves nothing. The fault-injection test is the proof: we damage a table in known ways and measure what the pipeline recovers.</aside>
+<section id="data" class="pale" data-transition="fade">
+  <header><span>Fireline &nbsp; / &nbsp; Data quality</span>District and reference checks</header>
+  <main>
+    <h2>What happens on unfamiliar ground?</h2>
+    <div class="rows">
+      <div class="fact"><b><span data-fact="districtSites">20</span> other sites</b><p>In <span data-fact="districtCases">100</span> more simulations at the default spread rate, greedy line burned less area on average. It burned <span data-fact="districtGreedy">6.60</span> ha against <span data-fact="districtPlan">7.21</span> ha for Fireline, but used <span data-fact="districtGreedyActions">22.76</span> actions against <span data-fact="districtPlanActions">8.08</span>.</p></div>
+      <div class="fact"><b>Input checks</b><p>We removed <span data-fact="bad">412</span> low-confidence satellite detections from public records. We also tested missing readings, duplicates and mixed units on mock files.</p></div>
+      <div class="fact"><b>Organisers’ data</b><p>With frozen settings on the bonus reference grid, all five active responses tied at 1 ha. We have one start and no matching main challenge labels.</p></div>
+    </div>
+    <p class="note rule">The core runs offline after setup. New weather and optional hosted briefing rewrites need a connection.</p>
+  </main>
+  <footer><span>district.json &nbsp; · &nbsp; DATA_QUALITY.md &nbsp; · &nbsp; ORGANISERS_TEST.md &nbsp; · &nbsp; TEST_PROTOCOL.md</span><b>15 / 17</b></footer>
+  <aside>The synthetic reference run uses the six supplied units. Keep this separate from the checkpoint forecasts in the bonus mission.</aside>
 </section>

@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DOCS = [ROOT / "README.md", ROOT / "docs" / "ROUND1.md"]
+DOCS = [ROOT / "README.md", ROOT / "docs" / "ROUND1.md", ROOT / "docs" / "TECHNICAL.md", ROOT / "docs/BLACKOUT.md"]
 OURS, NEAREST, GREEDY = "min-cut containment", "nearest flame", "greedy line"
 ORDER = ["dry_day", "worst_days", "two_fires", "wind_turn", "crew_lost"]
 BLOCK = re.compile(r"(<!-- table: (\w+) -->\n)(.*?)(<!-- /table -->)", re.S)
@@ -119,7 +119,44 @@ def doubled(ev: dict) -> str:
     return every_response(ev["growth"]["doubled_all"])
 
 
-TABLES = {"worst_days": worst_days, "real": real, "baselines": baselines, "against_greedy": against_greedy,
+def district(_ev: dict) -> str:
+    record = json.loads((ROOT / "data/results/district.json").read_text(encoding="utf-8"))
+    cases = {(r["speed"], r["strategy"]): r for r in record["table"] if r["condition"] == "all"}
+    rows = ["| Spread rate | Minimum cut (ha) | Greedy line (ha) | Minimum cut contained | Greedy line contained |",
+            "|---|---:|---:|---:|---:|"]
+    for speed, label in ((0.5, "Half"), (1, "Expected"), (2, "Double")):
+        cut, greedy = (cases[speed, strategy] for strategy in ("min-cut containment", "greedy line"))
+        rows.append(f"| {label} | {cut['ha']:.2f} | {greedy['ha']:.2f} | "
+                    f"{cut['contained']:.0%} | {greedy['contained']:.0%} |")
+    return "\n".join(rows)
+
+
+def timing(ev: dict) -> str:
+    record = json.loads((ROOT / "data/results/bulletin_timing.json").read_text(encoding="utf-8"))
+    times = ev["timing"]
+    return "\n".join([
+        "| Operation on the test laptop | Measurement |",
+        "|---|---:|",
+        f"| One re-plan, mean | {times['plan_ms_mean']:.2f} ms |",
+        f"| One 16-hour simulation with minimum cut | {times['run_s']['min-cut containment']:.3f} s |",
+        f"| Bulletin from a stored forecast, median | {record['forecast']['median_ms']:.1f} ms |",
+        f"| Bulletin from recorded weather, median | {record['replay']['median_ms']:.1f} ms |",
+    ])
+
+
+def blackout(_ev: dict) -> str:
+    record = json.loads((ROOT / "data/results/blackout.json").read_text(encoding="utf-8"))
+    rows = ["| Target | ROC AUC | AP | Brier | Radial AP | Radial Brier |", "|---|---:|---:|---:|---:|---:|"]
+    for key, name in (("burning_now", "Burning now"), ("affected_now", "Affected so far"),
+                      ("new_affected_3", "New by 30 min"), ("new_affected_6", "New by 60 min")):
+        a, b = record["model"][key], record["radial"][key]
+        rows.append(f"| {name} | {a['auc']:.3f} | {a['ap']:.3f} | {a['brier']:.4f} | "
+                    f"{b['ap']:.3f} | {b['brier']:.4f} |")
+    return "\n".join(rows)
+
+
+TABLES = {"blackout": blackout, "district": district, "timing": timing, "worst_days": worst_days,
+          "real": real, "baselines": baselines, "against_greedy": against_greedy,
           "pooled": pooled, "doubled": doubled}
 
 
@@ -143,7 +180,7 @@ def main() -> int:
             if made != m.group(3):
                 wrong += 1
                 if not args.write:
-                    print(f"{doc.relative_to(ROOT).as_posix()}: the table '{m.group(2)}' differs from data/results/evidence.json")
+                    print(f"{doc.relative_to(ROOT).as_posix()}: the table '{m.group(2)}' differs from data/results")
             return m.group(1) + made + m.group(4)
 
         new = BLOCK.sub(fill, text)

@@ -1,21 +1,17 @@
 <section id="risk" data-transition="fade">
-<h2>The risk model puts 53 % of fires in the riskiest 5 % of the map</h2>
-<hr class="rule">
-<div class="split">
-<div style="width:540px">
-<img class="shot" src="/_blob/1560deec6e657511e5e77e4851be0974" alt="Predicted fire risk across the Nilgiris region on a one-kilometre grid, darker red where a fire is more likely, with the four study sites Masinagudi, Ooty, Mukurthi and Coonoor outlined" style="width:540px;height:588px;object-fit:cover">
-</div>
-<div class="wide">
-<p class="lab" style="font-size:28px;color:#46526A;margin:0 0 22px">Share of fires caught in the top 5 % of square-days, on years the model never saw (879 fire square-days, 2020 to 2024)</p>
-<div class="bars">
-<div class="bar-row"><p class="lab ours">Our model</p><div class="bar-line"><div class="bar-ours" style="width:636px"></div><p class="v">53 %</p></div></div>
-<div class="bar-row"><p class="lab">Rule: fire stays where it was last seen</p><div class="bar-line"><div class="bar" style="width:480px"></div><p class="v">40 %</p></div></div>
-<div class="bar-row"><p class="lab">Logistic regression, same inputs</p><div class="bar-line"><div class="bar" style="width:456px"></div><p class="v">38 %</p></div></div>
-<div class="bar-row"><p class="lab ours">Our model, told nothing about current fires</p><div class="bar-line"><div class="bar-ours" style="width:372px"></div><p class="v">31 %</p></div></div>
-<div class="bar-row"><p class="lab">Rule: where it burned in earlier years</p><div class="bar-line"><div class="bar" style="width:144px"></div><p class="v">12 %</p></div></div>
-</div>
-<p class="cap-under" style="margin-top:26px">ROC AUC 0.869 on unseen years, 0.843 when the ground is unseen too. Chance would catch 5 %. On average precision the last-seen rule still wins (4.4 % against 2.1 %).</p>
-</div>
-</div>
-<aside>Gradient boosting on 29 features per square per day. Each test year is predicted from earlier years only, and a second test also holds out 12 km blocks of ground. Be straight about the weak point: at the very top of the ranking, yesterday's fire is a better guide than our model.</aside>
+  <header><span>Fireline &nbsp; / &nbsp; Morning review</span>Historical risk map</header>
+  <main class="split">
+    <div class="story">
+      <h2>Where should the officer look first?</h2>
+      <p>The daily bulletin ranks one-kilometre squares for review. We tested the underlying model on historical weather and satellite records.</p>
+      <p><b class="accent">The top 5% of cell-days captured <span data-fact="risk5">53%</span> of fire cell-days.</b> Reusing recent detections alone captured <span data-fact="persist5">40%</span>.</p>
+      <p class="note rule">The 2020–2024 test used recent sightings. The bulletin sets those inputs to zero, so its accuracy is still unknown.</p>
+    </div>
+    <figure>
+      <img class="map" src="assets/risk.png" alt="Four study sites outlined on the Nilgiris risk map. Darker squares show higher estimated risk.">
+      <figcaption>Darker areas rank higher. Dots mark past detections.</figcaption>
+    </figure>
+  </main>
+  <footer><span>RISK_MODEL.md &nbsp; · &nbsp; evidence.json / risk</span><b>02 / 17</b></footer>
+  <aside>Each year was predicted from earlier years. We revised features after an initial look. Recent detections improve broad coverage but persistence wins on average precision. The map shows historical risk, not a live alert.</aside>
 </section>

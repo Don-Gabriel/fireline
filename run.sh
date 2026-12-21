@@ -10,12 +10,16 @@ command -v "$PY" >/dev/null 2>&1 || { echo "Python 3.11 or newer is needed (pyth
 
 if [ ! -x .venv-run/bin/python ]; then
   echo "First run: making the environment in .venv-run and installing what Fireline needs. A few minutes."
+  mkdir -p .venv-run
+  touch .venv-run/.installing
+fi
+if [ -f .venv-run/.installing ]; then
   "$PY" -m venv .venv-run
-  if ! .venv-run/bin/python -m pip install --quiet --disable-pip-version-check -r requirements-run.txt; then
+  if ! .venv-run/bin/python -m pip install --timeout 60 --retries 4 --disable-pip-version-check -r requirements-run.txt; then
     echo "The install did not finish. Check the connection and run this again."
-    rm -rf .venv-run
     exit 1
   fi
+  rm .venv-run/.installing
 fi
 
 exec .venv-run/bin/python -m fireline "$@"

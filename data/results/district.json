@@ -1,0 +1,1296 @@
+{
+ "runs": 1800,
+ "paired_cases": 300,
+ "table": [
+  {
+   "speed": 0.5,
+   "condition": "all",
+   "strategy": "greedy line",
+   "n": 100,
+   "minutes": 178.4,
+   "ha": 2.57,
+   "actions": 18.49,
+   "km": 22.6141,
+   "contained": 1.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "all",
+   "strategy": "head attack",
+   "n": 100,
+   "minutes": 133.6,
+   "ha": 2.16,
+   "actions": 2.11,
+   "km": 15.6885,
+   "contained": 1.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "all",
+   "strategy": "min-cut containment",
+   "n": 100,
+   "minutes": 131.7,
+   "ha": 1.92,
+   "actions": 2.0,
+   "km": 3.9569,
+   "contained": 1.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "all",
+   "strategy": "nearest flame",
+   "n": 100,
+   "minutes": 134.5,
+   "ha": 2.19,
+   "actions": 2.14,
+   "km": 15.7201,
+   "contained": 1.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "all",
+   "strategy": "no intervention",
+   "n": 100,
+   "minutes": null,
+   "ha": 36.28,
+   "actions": 0.0,
+   "km": 0.0467,
+   "contained": 0.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "all",
+   "strategy": "protect values",
+   "n": 100,
+   "minutes": 134.5,
+   "ha": 2.19,
+   "actions": 2.14,
+   "km": 15.7201,
+   "contained": 1.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "crew_lost",
+   "strategy": "greedy line",
+   "n": 20,
+   "minutes": 145.5,
+   "ha": 2.7,
+   "actions": 14.7,
+   "km": 16.2248,
+   "contained": 1.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "crew_lost",
+   "strategy": "head attack",
+   "n": 20,
+   "minutes": 106.5,
+   "ha": 2.45,
+   "actions": 2.2,
+   "km": 11.5696,
+   "contained": 1.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "crew_lost",
+   "strategy": "min-cut containment",
+   "n": 20,
+   "minutes": 99.5,
+   "ha": 1.95,
+   "actions": 2.0,
+   "km": 2.8723,
+   "contained": 1.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "crew_lost",
+   "strategy": "nearest flame",
+   "n": 20,
+   "minutes": 106.5,
+   "ha": 2.45,
+   "actions": 2.2,
+   "km": 11.5396,
+   "contained": 1.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "crew_lost",
+   "strategy": "no intervention",
+   "n": 20,
+   "minutes": null,
+   "ha": 43.4,
+   "actions": 0.0,
+   "km": 0.0636,
+   "contained": 0.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "crew_lost",
+   "strategy": "protect values",
+   "n": 20,
+   "minutes": 106.5,
+   "ha": 2.45,
+   "actions": 2.2,
+   "km": 11.5396,
+   "contained": 1.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "dry_day",
+   "strategy": "greedy line",
+   "n": 20,
+   "minutes": 138.0,
+   "ha": 1.95,
+   "actions": 15.6,
+   "km": 19.9142,
+   "contained": 1.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "dry_day",
+   "strategy": "head attack",
+   "n": 20,
+   "minutes": 84.0,
+   "ha": 1.3,
+   "actions": 1.3,
+   "km": 13.8131,
+   "contained": 1.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "dry_day",
+   "strategy": "min-cut containment",
+   "n": 20,
+   "minutes": 84.0,
+   "ha": 1.3,
+   "actions": 1.3,
+   "km": 3.1559,
+   "contained": 1.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "dry_day",
+   "strategy": "nearest flame",
+   "n": 20,
+   "minutes": 87.0,
+   "ha": 1.4,
+   "actions": 1.4,
+   "km": 13.8431,
+   "contained": 1.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "dry_day",
+   "strategy": "no intervention",
+   "n": 20,
+   "minutes": null,
+   "ha": 20.95,
+   "actions": 0.0,
+   "km": 0.0,
+   "contained": 0.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "dry_day",
+   "strategy": "protect values",
+   "n": 20,
+   "minutes": 87.0,
+   "ha": 1.4,
+   "actions": 1.4,
+   "km": 13.8431,
+   "contained": 1.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "two_fires",
+   "strategy": "greedy line",
+   "n": 20,
+   "minutes": 327.5,
+   "ha": 2.95,
+   "actions": 29.3,
+   "km": 36.0632,
+   "contained": 1.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "two_fires",
+   "strategy": "head attack",
+   "n": 20,
+   "minutes": 271.0,
+   "ha": 2.35,
+   "actions": 2.35,
+   "km": 24.0552,
+   "contained": 1.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "two_fires",
+   "strategy": "min-cut containment",
+   "n": 20,
+   "minutes": 281.5,
+   "ha": 2.35,
+   "actions": 2.45,
+   "km": 5.6118,
+   "contained": 1.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "two_fires",
+   "strategy": "nearest flame",
+   "n": 20,
+   "minutes": 273.0,
+   "ha": 2.45,
+   "actions": 2.45,
+   "km": 24.3066,
+   "contained": 1.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "two_fires",
+   "strategy": "no intervention",
+   "n": 20,
+   "minutes": null,
+   "ha": 29.95,
+   "actions": 0.0,
+   "km": 0.0,
+   "contained": 0.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "two_fires",
+   "strategy": "protect values",
+   "n": 20,
+   "minutes": 273.0,
+   "ha": 2.45,
+   "actions": 2.45,
+   "km": 24.3066,
+   "contained": 1.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "wind_turn",
+   "strategy": "greedy line",
+   "n": 20,
+   "minutes": 141.0,
+   "ha": 2.6,
+   "actions": 16.4,
+   "km": 20.489,
+   "contained": 1.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "wind_turn",
+   "strategy": "head attack",
+   "n": 20,
+   "minutes": 100.0,
+   "ha": 2.25,
+   "actions": 2.25,
+   "km": 14.4673,
+   "contained": 1.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "wind_turn",
+   "strategy": "min-cut containment",
+   "n": 20,
+   "minutes": 96.5,
+   "ha": 2.05,
+   "actions": 2.05,
+   "km": 4.0384,
+   "contained": 1.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "wind_turn",
+   "strategy": "nearest flame",
+   "n": 20,
+   "minutes": 99.5,
+   "ha": 2.2,
+   "actions": 2.2,
+   "km": 14.414,
+   "contained": 1.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "wind_turn",
+   "strategy": "no intervention",
+   "n": 20,
+   "minutes": null,
+   "ha": 43.7,
+   "actions": 0.0,
+   "km": 0.0849,
+   "contained": 0.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "wind_turn",
+   "strategy": "protect values",
+   "n": 20,
+   "minutes": 99.5,
+   "ha": 2.2,
+   "actions": 2.2,
+   "km": 14.414,
+   "contained": 1.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "worst_days",
+   "strategy": "greedy line",
+   "n": 20,
+   "minutes": 140.0,
+   "ha": 2.65,
+   "actions": 16.45,
+   "km": 20.3794,
+   "contained": 1.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "worst_days",
+   "strategy": "head attack",
+   "n": 20,
+   "minutes": 106.5,
+   "ha": 2.45,
+   "actions": 2.45,
+   "km": 14.5371,
+   "contained": 1.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "worst_days",
+   "strategy": "min-cut containment",
+   "n": 20,
+   "minutes": 97.0,
+   "ha": 1.95,
+   "actions": 2.2,
+   "km": 4.1059,
+   "contained": 1.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "worst_days",
+   "strategy": "nearest flame",
+   "n": 20,
+   "minutes": 106.5,
+   "ha": 2.45,
+   "actions": 2.45,
+   "km": 14.4971,
+   "contained": 1.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "worst_days",
+   "strategy": "no intervention",
+   "n": 20,
+   "minutes": null,
+   "ha": 43.4,
+   "actions": 0.0,
+   "km": 0.0849,
+   "contained": 0.0
+  },
+  {
+   "speed": 0.5,
+   "condition": "worst_days",
+   "strategy": "protect values",
+   "n": 20,
+   "minutes": 106.5,
+   "ha": 2.45,
+   "actions": 2.45,
+   "km": 14.4971,
+   "contained": 1.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "all",
+   "strategy": "greedy line",
+   "n": 100,
+   "minutes": 196.6,
+   "ha": 6.6,
+   "actions": 22.76,
+   "km": 24.7046,
+   "contained": 1.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "all",
+   "strategy": "head attack",
+   "n": 100,
+   "minutes": 208.7,
+   "ha": 10.45,
+   "actions": 9.62,
+   "km": 19.1491,
+   "contained": 1.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "all",
+   "strategy": "min-cut containment",
+   "n": 100,
+   "minutes": 176.9,
+   "ha": 7.21,
+   "actions": 8.08,
+   "km": 11.0629,
+   "contained": 1.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "all",
+   "strategy": "nearest flame",
+   "n": 100,
+   "minutes": 207.6,
+   "ha": 10.27,
+   "actions": 9.72,
+   "km": 18.8766,
+   "contained": 1.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "all",
+   "strategy": "no intervention",
+   "n": 100,
+   "minutes": null,
+   "ha": 128.79,
+   "actions": 0.0,
+   "km": 0.0763,
+   "contained": 0.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "all",
+   "strategy": "protect values",
+   "n": 100,
+   "minutes": 206.7,
+   "ha": 10.25,
+   "actions": 9.8,
+   "km": 18.8759,
+   "contained": 1.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "crew_lost",
+   "strategy": "greedy line",
+   "n": 20,
+   "minutes": 175.0,
+   "ha": 8.15,
+   "actions": 20.1,
+   "km": 18.8706,
+   "contained": 1.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "crew_lost",
+   "strategy": "head attack",
+   "n": 20,
+   "minutes": 221.5,
+   "ha": 15.25,
+   "actions": 13.25,
+   "km": 16.7241,
+   "contained": 1.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "crew_lost",
+   "strategy": "min-cut containment",
+   "n": 20,
+   "minutes": 175.5,
+   "ha": 9.9,
+   "actions": 10.8,
+   "km": 12.4243,
+   "contained": 1.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "crew_lost",
+   "strategy": "nearest flame",
+   "n": 20,
+   "minutes": 220.0,
+   "ha": 14.75,
+   "actions": 13.45,
+   "km": 16.2698,
+   "contained": 1.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "crew_lost",
+   "strategy": "no intervention",
+   "n": 20,
+   "minutes": null,
+   "ha": 155.45,
+   "actions": 0.0,
+   "km": 0.0636,
+   "contained": 0.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "crew_lost",
+   "strategy": "protect values",
+   "n": 20,
+   "minutes": 220.0,
+   "ha": 14.75,
+   "actions": 13.45,
+   "km": 16.2698,
+   "contained": 1.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "dry_day",
+   "strategy": "greedy line",
+   "n": 20,
+   "minutes": 146.5,
+   "ha": 4.0,
+   "actions": 17.65,
+   "km": 20.8842,
+   "contained": 1.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "dry_day",
+   "strategy": "head attack",
+   "n": 20,
+   "minutes": 115.0,
+   "ha": 3.85,
+   "actions": 3.85,
+   "km": 13.858,
+   "contained": 1.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "dry_day",
+   "strategy": "min-cut containment",
+   "n": 20,
+   "minutes": 112.0,
+   "ha": 3.65,
+   "actions": 3.85,
+   "km": 5.7493,
+   "contained": 1.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "dry_day",
+   "strategy": "nearest flame",
+   "n": 20,
+   "minutes": 112.5,
+   "ha": 3.85,
+   "actions": 3.85,
+   "km": 13.6734,
+   "contained": 1.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "dry_day",
+   "strategy": "no intervention",
+   "n": 20,
+   "minutes": null,
+   "ha": 72.35,
+   "actions": 0.0,
+   "km": 0.0849,
+   "contained": 0.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "dry_day",
+   "strategy": "protect values",
+   "n": 20,
+   "minutes": 112.5,
+   "ha": 3.85,
+   "actions": 3.85,
+   "km": 13.6734,
+   "contained": 1.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "two_fires",
+   "strategy": "greedy line",
+   "n": 20,
+   "minutes": 331.5,
+   "ha": 5.2,
+   "actions": 31.3,
+   "km": 37.1412,
+   "contained": 1.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "two_fires",
+   "strategy": "head attack",
+   "n": 20,
+   "minutes": 282.5,
+   "ha": 5.0,
+   "actions": 5.0,
+   "km": 23.7773,
+   "contained": 1.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "two_fires",
+   "strategy": "min-cut containment",
+   "n": 20,
+   "minutes": 282.5,
+   "ha": 4.7,
+   "actions": 5.0,
+   "km": 9.3857,
+   "contained": 1.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "two_fires",
+   "strategy": "nearest flame",
+   "n": 20,
+   "minutes": 281.5,
+   "ha": 5.05,
+   "actions": 5.05,
+   "km": 23.9297,
+   "contained": 1.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "two_fires",
+   "strategy": "no intervention",
+   "n": 20,
+   "minutes": null,
+   "ha": 102.4,
+   "actions": 0.0,
+   "km": 0.0849,
+   "contained": 0.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "two_fires",
+   "strategy": "protect values",
+   "n": 20,
+   "minutes": 281.5,
+   "ha": 5.05,
+   "actions": 5.05,
+   "km": 23.9297,
+   "contained": 1.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "wind_turn",
+   "strategy": "greedy line",
+   "n": 20,
+   "minutes": 166.5,
+   "ha": 7.85,
+   "actions": 22.9,
+   "km": 23.3872,
+   "contained": 1.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "wind_turn",
+   "strategy": "head attack",
+   "n": 20,
+   "minutes": 203.0,
+   "ha": 12.8,
+   "actions": 12.1,
+   "km": 20.1278,
+   "contained": 1.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "wind_turn",
+   "strategy": "min-cut containment",
+   "n": 20,
+   "minutes": 157.0,
+   "ha": 8.75,
+   "actions": 10.3,
+   "km": 13.6983,
+   "contained": 1.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "wind_turn",
+   "strategy": "nearest flame",
+   "n": 20,
+   "minutes": 204.0,
+   "ha": 12.95,
+   "actions": 12.25,
+   "km": 19.9242,
+   "contained": 1.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "wind_turn",
+   "strategy": "no intervention",
+   "n": 20,
+   "minutes": null,
+   "ha": 158.3,
+   "actions": 0.0,
+   "km": 0.0632,
+   "contained": 0.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "wind_turn",
+   "strategy": "protect values",
+   "n": 20,
+   "minutes": 199.5,
+   "ha": 12.85,
+   "actions": 12.65,
+   "km": 19.9203,
+   "contained": 1.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "worst_days",
+   "strategy": "greedy line",
+   "n": 20,
+   "minutes": 163.5,
+   "ha": 7.8,
+   "actions": 21.85,
+   "km": 23.24,
+   "contained": 1.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "worst_days",
+   "strategy": "head attack",
+   "n": 20,
+   "minutes": 221.5,
+   "ha": 15.35,
+   "actions": 13.9,
+   "km": 21.2584,
+   "contained": 1.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "worst_days",
+   "strategy": "min-cut containment",
+   "n": 20,
+   "minutes": 157.5,
+   "ha": 9.05,
+   "actions": 10.45,
+   "km": 14.0569,
+   "contained": 1.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "worst_days",
+   "strategy": "nearest flame",
+   "n": 20,
+   "minutes": 220.0,
+   "ha": 14.75,
+   "actions": 14.0,
+   "km": 20.5862,
+   "contained": 1.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "worst_days",
+   "strategy": "no intervention",
+   "n": 20,
+   "minutes": null,
+   "ha": 155.45,
+   "actions": 0.0,
+   "km": 0.0849,
+   "contained": 0.0
+  },
+  {
+   "speed": 1.0,
+   "condition": "worst_days",
+   "strategy": "protect values",
+   "n": 20,
+   "minutes": 220.0,
+   "ha": 14.75,
+   "actions": 14.0,
+   "km": 20.5862,
+   "contained": 1.0
+  },
+  {
+   "speed": 2.0,
+   "condition": "all",
+   "strategy": "greedy line",
+   "n": 100,
+   "minutes": 281.39,
+   "ha": 78.89,
+   "actions": 57.32,
+   "km": 53.3264,
+   "contained": 0.79
+  },
+  {
+   "speed": 2.0,
+   "condition": "all",
+   "strategy": "head attack",
+   "n": 100,
+   "minutes": 456.25,
+   "ha": 262.66,
+   "actions": 93.56,
+   "km": 70.0156,
+   "contained": 0.64
+  },
+  {
+   "speed": 2.0,
+   "condition": "all",
+   "strategy": "min-cut containment",
+   "n": 100,
+   "minutes": 258.14,
+   "ha": 79.92,
+   "actions": 34.45,
+   "km": 30.6667,
+   "contained": 0.97
+  },
+  {
+   "speed": 2.0,
+   "condition": "all",
+   "strategy": "nearest flame",
+   "n": 100,
+   "minutes": 472.93,
+   "ha": 189.97,
+   "actions": 90.12,
+   "km": 47.338,
+   "contained": 0.82
+  },
+  {
+   "speed": 2.0,
+   "condition": "all",
+   "strategy": "no intervention",
+   "n": 100,
+   "minutes": null,
+   "ha": 480.78,
+   "actions": 0.0,
+   "km": 0.1612,
+   "contained": 0.0
+  },
+  {
+   "speed": 2.0,
+   "condition": "all",
+   "strategy": "protect values",
+   "n": 100,
+   "minutes": 469.88,
+   "ha": 191.73,
+   "actions": 92.37,
+   "km": 49.7042,
+   "contained": 0.81
+  },
+  {
+   "speed": 2.0,
+   "condition": "crew_lost",
+   "strategy": "greedy line",
+   "n": 20,
+   "minutes": 328.46,
+   "ha": 147.8,
+   "actions": 70.6,
+   "km": 60.6168,
+   "contained": 0.65
+  },
+  {
+   "speed": 2.0,
+   "condition": "crew_lost",
+   "strategy": "head attack",
+   "n": 20,
+   "minutes": 515.0,
+   "ha": 360.4,
+   "actions": 111.4,
+   "km": 67.6834,
+   "contained": 0.5
+  },
+  {
+   "speed": 2.0,
+   "condition": "crew_lost",
+   "strategy": "min-cut containment",
+   "n": 20,
+   "minutes": 305.26,
+   "ha": 119.95,
+   "actions": 44.55,
+   "km": 34.2319,
+   "contained": 0.95
+  },
+  {
+   "speed": 2.0,
+   "condition": "crew_lost",
+   "strategy": "nearest flame",
+   "n": 20,
+   "minutes": 508.57,
+   "ha": 259.6,
+   "actions": 111.7,
+   "km": 43.9842,
+   "contained": 0.7
+  },
+  {
+   "speed": 2.0,
+   "condition": "crew_lost",
+   "strategy": "no intervention",
+   "n": 20,
+   "minutes": null,
+   "ha": 570.9,
+   "actions": 0.0,
+   "km": 0.1273,
+   "contained": 0.0
+  },
+  {
+   "speed": 2.0,
+   "condition": "crew_lost",
+   "strategy": "protect values",
+   "n": 20,
+   "minutes": 511.43,
+   "ha": 271.55,
+   "actions": 114.95,
+   "km": 46.2278,
+   "contained": 0.7
+  },
+  {
+   "speed": 2.0,
+   "condition": "dry_day",
+   "strategy": "greedy line",
+   "n": 20,
+   "minutes": 204.0,
+   "ha": 16.3,
+   "actions": 29.75,
+   "km": 27.5805,
+   "contained": 1.0
+  },
+  {
+   "speed": 2.0,
+   "condition": "dry_day",
+   "strategy": "head attack",
+   "n": 20,
+   "minutes": 371.11,
+   "ha": 87.25,
+   "actions": 52.6,
+   "km": 41.8215,
+   "contained": 0.9
+  },
+  {
+   "speed": 2.0,
+   "condition": "dry_day",
+   "strategy": "min-cut containment",
+   "n": 20,
+   "minutes": 172.5,
+   "ha": 16.75,
+   "actions": 16.75,
+   "km": 17.5643,
+   "contained": 1.0
+  },
+  {
+   "speed": 2.0,
+   "condition": "dry_day",
+   "strategy": "nearest flame",
+   "n": 20,
+   "minutes": 334.21,
+   "ha": 56.7,
+   "actions": 42.05,
+   "km": 30.1371,
+   "contained": 0.95
+  },
+  {
+   "speed": 2.0,
+   "condition": "dry_day",
+   "strategy": "no intervention",
+   "n": 20,
+   "minutes": null,
+   "ha": 271.6,
+   "actions": 0.0,
+   "km": 0.1697,
+   "contained": 0.0
+  },
+  {
+   "speed": 2.0,
+   "condition": "dry_day",
+   "strategy": "protect values",
+   "n": 20,
+   "minutes": 334.21,
+   "ha": 56.7,
+   "actions": 42.05,
+   "km": 30.1371,
+   "contained": 0.95
+  },
+  {
+   "speed": 2.0,
+   "condition": "two_fires",
+   "strategy": "greedy line",
+   "n": 20,
+   "minutes": 332.35,
+   "ha": 27.25,
+   "actions": 48.8,
+   "km": 53.1793,
+   "contained": 0.85
+  },
+  {
+   "speed": 2.0,
+   "condition": "two_fires",
+   "strategy": "head attack",
+   "n": 20,
+   "minutes": 452.67,
+   "ha": 145.15,
+   "actions": 67.6,
+   "km": 63.8651,
+   "contained": 0.75
+  },
+  {
+   "speed": 2.0,
+   "condition": "two_fires",
+   "strategy": "min-cut containment",
+   "n": 20,
+   "minutes": 314.0,
+   "ha": 20.95,
+   "actions": 22.35,
+   "km": 23.4915,
+   "contained": 1.0
+  },
+  {
+   "speed": 2.0,
+   "condition": "two_fires",
+   "strategy": "nearest flame",
+   "n": 20,
+   "minutes": 477.89,
+   "ha": 94.45,
+   "actions": 59.4,
+   "km": 43.8332,
+   "contained": 0.95
+  },
+  {
+   "speed": 2.0,
+   "condition": "two_fires",
+   "strategy": "no intervention",
+   "n": 20,
+   "minutes": null,
+   "ha": 372.25,
+   "actions": 0.0,
+   "km": 0.1697,
+   "contained": 0.0
+  },
+  {
+   "speed": 2.0,
+   "condition": "two_fires",
+   "strategy": "protect values",
+   "n": 20,
+   "minutes": 477.89,
+   "ha": 94.45,
+   "actions": 59.4,
+   "km": 43.8332,
+   "contained": 0.95
+  },
+  {
+   "speed": 2.0,
+   "condition": "wind_turn",
+   "strategy": "greedy line",
+   "n": 20,
+   "minutes": 309.33,
+   "ha": 104.5,
+   "actions": 69.25,
+   "km": 62.7727,
+   "contained": 0.75
+  },
+  {
+   "speed": 2.0,
+   "condition": "wind_turn",
+   "strategy": "head attack",
+   "n": 20,
+   "minutes": 505.0,
+   "ha": 389.75,
+   "actions": 119.1,
+   "km": 84.9268,
+   "contained": 0.5
+  },
+  {
+   "speed": 2.0,
+   "condition": "wind_turn",
+   "strategy": "min-cut containment",
+   "n": 20,
+   "minutes": 272.11,
+   "ha": 137.9,
+   "actions": 48.1,
+   "km": 42.8425,
+   "contained": 0.95
+  },
+  {
+   "speed": 2.0,
+   "condition": "wind_turn",
+   "strategy": "nearest flame",
+   "n": 20,
+   "minutes": 560.71,
+   "ha": 305.3,
+   "actions": 124.8,
+   "km": 62.3404,
+   "contained": 0.7
+  },
+  {
+   "speed": 2.0,
+   "condition": "wind_turn",
+   "strategy": "no intervention",
+   "n": 20,
+   "minutes": null,
+   "ha": 618.25,
+   "actions": 0.0,
+   "km": 0.1697,
+   "contained": 0.0
+  },
+  {
+   "speed": 2.0,
+   "condition": "wind_turn",
+   "strategy": "protect values",
+   "n": 20,
+   "minutes": 560.71,
+   "ha": 293.7,
+   "actions": 126.65,
+   "km": 66.7765,
+   "contained": 0.7
+  },
+  {
+   "speed": 2.0,
+   "condition": "worst_days",
+   "strategy": "greedy line",
+   "n": 20,
+   "minutes": 256.43,
+   "ha": 98.6,
+   "actions": 68.2,
+   "km": 62.4825,
+   "contained": 0.7
+  },
+  {
+   "speed": 2.0,
+   "condition": "worst_days",
+   "strategy": "head attack",
+   "n": 20,
+   "minutes": 502.73,
+   "ha": 330.75,
+   "actions": 117.1,
+   "km": 91.7813,
+   "contained": 0.55
+  },
+  {
+   "speed": 2.0,
+   "condition": "worst_days",
+   "strategy": "min-cut containment",
+   "n": 20,
+   "minutes": 228.42,
+   "ha": 104.05,
+   "actions": 40.5,
+   "km": 35.2035,
+   "contained": 0.95
+  },
+  {
+   "speed": 2.0,
+   "condition": "worst_days",
+   "strategy": "nearest flame",
+   "n": 20,
+   "minutes": 523.75,
+   "ha": 233.8,
+   "actions": 112.65,
+   "km": 56.395,
+   "contained": 0.8
+  },
+  {
+   "speed": 2.0,
+   "condition": "worst_days",
+   "strategy": "no intervention",
+   "n": 20,
+   "minutes": null,
+   "ha": 570.9,
+   "actions": 0.0,
+   "km": 0.1697,
+   "contained": 0.0
+  },
+  {
+   "speed": 2.0,
+   "condition": "worst_days",
+   "strategy": "protect values",
+   "n": 20,
+   "minutes": 508.0,
+   "ha": 242.25,
+   "actions": 118.8,
+   "km": 61.5466,
+   "contained": 0.75
+  }
+ ],
+ "sites": [
+  {
+   "seed": 200,
+   "lat": 11.6370261,
+   "lon": 76.3168343
+  },
+  {
+   "seed": 201,
+   "lat": 11.3175783,
+   "lon": 76.8723094
+  },
+  {
+   "seed": 202,
+   "lat": 11.1988018,
+   "lon": 76.4494303
+  },
+  {
+   "seed": 203,
+   "lat": 11.3222989,
+   "lon": 76.5224211
+  },
+  {
+   "seed": 204,
+   "lat": 11.3169472,
+   "lon": 76.3190155
+  },
+  {
+   "seed": 205,
+   "lat": 11.3390312,
+   "lon": 76.9100043
+  },
+  {
+   "seed": 206,
+   "lat": 11.7441894,
+   "lon": 76.5797432
+  },
+  {
+   "seed": 207,
+   "lat": 11.4179966,
+   "lon": 76.36622
+  },
+  {
+   "seed": 208,
+   "lat": 11.2000313,
+   "lon": 76.3807555
+  },
+  {
+   "seed": 209,
+   "lat": 11.6309908,
+   "lon": 76.4442888
+  },
+  {
+   "seed": 210,
+   "lat": 11.4660144,
+   "lon": 76.692742
+  },
+  {
+   "seed": 211,
+   "lat": 11.2446426,
+   "lon": 76.503695
+  },
+  {
+   "seed": 212,
+   "lat": 11.783853,
+   "lon": 76.8946733
+  },
+  {
+   "seed": 213,
+   "lat": 11.5856955,
+   "lon": 76.9254137
+  },
+  {
+   "seed": 214,
+   "lat": 11.3602174,
+   "lon": 76.3476188
+  },
+  {
+   "seed": 215,
+   "lat": 11.7784694,
+   "lon": 76.4221142
+  },
+  {
+   "seed": 216,
+   "lat": 11.6107778,
+   "lon": 76.8210625
+  },
+  {
+   "seed": 217,
+   "lat": 11.2700763,
+   "lon": 76.4800126
+  },
+  {
+   "seed": 218,
+   "lat": 11.5902324,
+   "lon": 76.6283862
+  },
+  {
+   "seed": 219,
+   "lat": 11.3250393,
+   "lon": 76.3291304
+  }
+ ]
+}

@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 IST = timezone(timedelta(hours=5, minutes=30))
 MAX_MIN = 16 * 60                       # an incident is planned over sixteen hours
 KINDS = ("crew", "heli")
+FIELD_REPORTS = ("line_finished", "unit_joined")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS units (
@@ -88,6 +89,26 @@ def _number(payload: dict, key: str, lo: float, hi: float, what: str) -> float:
     return v
 
 
+def line_cells(cells) -> list[list[int]]:
+    """A continuous, non-repeating stretch on the incident sheet."""
+    if not isinstance(cells, list) or not 1 <= len(cells) <= 64 * 64:
+        raise Refused("Mark the finished line on the map.")
+    seen = set()
+    previous = None
+    for cell in cells:
+        if not (isinstance(cell, (list, tuple)) and len(cell) == 2
+                and all(type(v) is int and 0 <= v < 64 for v in cell)):
+            raise Refused("Every point on the line must be on the map.")
+        point = tuple(cell)
+        if point in seen:
+            raise Refused("A line cannot visit the same cell twice.")
+        if previous and max(abs(a - b) for a, b in zip(point, previous)) > 1:
+            raise Refused("Each cell in the line must touch the previous one.")
+        seen.add(point)
+        previous = point
+    return [list(cell) for cell in cells]
+
+
 class Store:
     def __init__(self, path: Path | str | None = None) -> None:
         self.path = Path(path) if path else default_path()
@@ -132,6 +153,7 @@ class Store:
 
     def retire_unit(self, unit_id: int, at: str | None = None) -> None:
         with self._db() as db:
+            db.execute("BEGIN IMMEDIATE")
             unit = {u["id"]: u for u in self._roster(db)}.get(unit_id)
             if unit is None:
                 raise Refused("There is no such unit.")
@@ -167,6 +189,7 @@ class Store:
             raise Refused("A unit was named twice.")
         at = at or now_text()
         with self._db() as db:
+            db.execute("BEGIN IMMEDIATE")   # reserve the writer before checking who is available
             roster = {u["id"]: u for u in self._roster(db)}
             for uid in unit_ids:
                 u = roster.get(uid)
@@ -191,6 +214,10 @@ class Store:
             "JOIN units u ON u.id = iu.unit_id WHERE iu.incident_id = ? ORDER BY iu.slot", (incident_id,))]
         events = [{**dict(r), "payload": json.loads(r["payload"])} for r in db.execute(
             "SELECT id, at_min, kind, payload, entered_at FROM events WHERE incident_id = ? ORDER BY id", (incident_id,))]
+        # Older stores have a fixed CHECK on kind. Structured notes extend it without replacing the log.
+        for event in events:
+            if event["kind"] == "note" and event["payload"].get("_report") in FIELD_REPORTS:
+                event["kind"] = event["payload"].pop("_report")
         orders = [{**dict(r), "body": json.loads(r["body"]), "changes": json.loads(r["changes"])} for r in db.execute(
             "SELECT id, event_id, at_min, body, changes, issued_at FROM orders WHERE incident_id = ? ORDER BY id", (incident_id,))]
         closed = next((e for e in events if e["kind"] == "closed"), None)
@@ -220,6 +247,7 @@ class Store:
         payload = dict(payload or {})
         text = str(payload.get("text", "")).strip()[:500]
         with self._db() as db:
+            db.execute("BEGIN IMMEDIATE")
             inc = self._incident(db, incident_id)
             if inc["closed"]:
                 raise Refused("This incident is closed. Nothing more can be added to it.")
@@ -235,6 +263,25 @@ class Store:
             lost = {e["payload"]["slot"] for e in inc["events"] if e["kind"] == "unit_lost"}
             if kind == "wind":
                 clean = {"speed": _number(payload, "speed", 0, 25, "The wind speed"), "from": _number(payload, "from", 0, 360, "The wind direction")}
+            elif kind == "unit_joined":
+                uid = payload.get("unit_id")
+                unit = next((u for u in self._roster(db) if u["id"] == uid), None)
+                if type(uid) is not int or unit is None or unit["retired"]:
+                    raise Refused("That unit is not on the roster.")
+                if unit["incident_id"] is not None:
+                    raise Refused(f"{unit['name']} is already committed to incident {unit['incident_id']}.")
+                slot = len(slots)    # withdrawn units keep their original numbers
+                if slot >= 12:
+                    raise Refused("An incident can have at most 12 units.")
+                db.execute("INSERT INTO incident_units (incident_id, slot, unit_id) VALUES (?, ?, ?)",
+                           (incident_id, slot, uid))
+                clean = {"slot": slot, "unit_id": uid}
+            elif kind == "line_finished":
+                cells = line_cells(payload.get("cells"))
+                finished = {tuple(c) for e in inc["events"] if e["kind"] == kind for c in e["payload"]["cells"]}
+                if all(tuple(c) in finished for c in cells):
+                    raise Refused("That line has already been reported as finished.")
+                clean = {"cells": cells}
             elif kind in ("unit_delayed", "unit_lost"):
                 try:
                     slot = int(payload["slot"])
@@ -262,6 +309,9 @@ class Store:
                 raise Refused("That kind of report is not known.")
             if text:
                 clean["text"] = text
+            if kind in FIELD_REPORTS:
+                clean["_report"] = kind
+                kind = "note"
             return db.execute("INSERT INTO events (incident_id, at_min, kind, payload, entered_at) VALUES (?, ?, ?, ?, ?)",
                               (incident_id, at_min, kind, json.dumps(clean), at or now_text())).lastrowid
 

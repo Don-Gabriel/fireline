@@ -1,0 +1,47 @@
+{
+  "situations": 40,
+  "fires": 14,
+  "credits": 0,
+  "method": "Nonempty answer and no unsupported digits, same check as the hosted briefings.",
+  "source": "scripts/copilot_eval.py situations(40)",
+  "exact_training_prompt_overlap": 0,
+  "engine": "version: 0.7.0-dev (build 1, commit 9ff0d7e90)",
+  "temperature": 0,
+  "seed": 0,
+  "max_tokens": 256,
+  "reasoning": false,
+  "gpu_layers": 26,
+  "parallel": 4,
+  "model": "student-compat.gguf",
+  "model_sha256": "9b18294273ff083ee8df5c5d967e1c994828a1e5d7f38603ce66ade585b44385",
+  "adapter_sha256": "2894605379bb54b33ee673a48056aaf479ec6ccdff5d9dda1b430754e25c6d4d",
+  "prompts_sha256": "98d9df55751a8928ea5f3c156e5b66ba947d9c191a85f27a060aebab06e55690",
+  "base": {
+    "n": 40,
+    "answered": 40,
+    "passed": 40,
+    "truncated": 0,
+    "without_digits": 7,
+    "passed_complete": 40,
+    "mean_words": 113.85,
+    "mean_numbers": 6.575,
+    "failed_cases": []
+  },
+  "adapter": {
+    "n": 40,
+    "answered": 40,
+    "passed": 40,
+    "truncated": 0,
+    "without_digits": 0,
+    "passed_complete": 40,
+    "mean_words": 115.875,
+    "mean_numbers": 21.775,
+    "failed_cases": []
+  },
+  "paired": {
+    "both": 40,
+    "base_only": 0,
+    "adapter_only": 0,
+    "neither": 0
+  }
+}

@@ -1,29 +1,26 @@
 <section id="realfires" data-transition="fade">
-<h2>Checked against 393 real fires: right scale, wrong detail</h2>
-<hr class="rule">
-<div class="split">
-<div class="wide">
-<table class="tight">
-<tr><th style="width:24%">Year</th><th class="r" style="white-space:nowrap">Fires</th><th class="r" style="white-space:nowrap">Satellite, m</th><th class="r" style="white-space:nowrap">Simulator, m</th><th class="r" style="white-space:nowrap">Simulator ÷ satellite</th></tr>
-<tr><td>2017</td><td class="r">60</td><td class="r">983</td><td class="r">492</td><td class="r">0.50</td></tr>
-<tr><td>2018</td><td class="r">42</td><td class="r">414</td><td class="r">545</td><td class="r">1.32</td></tr>
-<tr><td>2019</td><td class="r">113</td><td class="r">1,435</td><td class="r">581</td><td class="r">0.40</td></tr>
-<tr><td>2023</td><td class="r">30</td><td class="r">650</td><td class="r">659</td><td class="r">1.01</td></tr>
-<tr><td>2024</td><td class="r">126</td><td class="r">311</td><td class="r">558</td><td class="r">1.79</td></tr>
-<tr><td>All eight years</td><td class="r">393</td><td class="r">896</td><td class="r">550</td><td class="r win">0.61</td></tr>
-</table>
-<p class="cap-under">Distance within which half of the next-pass detections lie, about 13 hours on.</p>
-</div>
-<div class="side-card">
-<p class="t">Simulated ÷ real, by year</p>
-<p class="k" style="font-size:72px">0.4 to 1.8</p>
-<p class="b">We did not fit it: a rate fitted on 2017 to 2020, twice ours, made 2021 to 2024 worse. So the rate stays, and we test at half and at double.</p>
-</div>
-</div>
-<div class="pair">
-<div class="half"><p class="t">At half the rate</p><p class="b">Both responses stop every fire at the same small size. Minimum cut travels half as far.</p></div>
-<div class="half"><p class="t">At double the rate</p><p class="b">Minimum cut burns less in four of five conditions: 167 against 225 ha on the worst days. With a crew lost, no difference.</p></div>
-</div>
-<p class="source">VIIRS detections 2017 to 2024, years with 30 or more fires. Real fires may have been fought; simulated ones burn freely.</p>
-<aside>This is the answer to "is your simulator realistic?". The satellite saw 408 fires on two passes in a row. The 393 with a complete weather record were each run in our simulator from the first pass under the recorded weather, and measured the way the satellite measures. The simulated distance is 0.4 to 1.8 times the real one. What it misses: real fires moved far more in 2017 and 2019 than in 2024, and our model barely changes between years. We tried to fit the rate on the early years and it failed on the later ones, so we kept the rate and widened the test instead. At double the rate not every fire is contained by either response.</aside>
+  <header><span>Fireline &nbsp; / &nbsp; Satellite check</span><span><span data-fact="fires">393</span> observed fires with weather</span></header>
+  <main>
+    <h2>The simulator misses some fast spread.</h2>
+    <div class="split">
+      <div class="story">
+        <p>We compared distances between detections on successive VIIRS satellite passes with the same measure in simulation.</p>
+        <p class="note rule">Across all years the model undershot. On the held-out years it overshot the median, <b><span data-fact="simTest">571</span> m versus <span data-fact="obsTest">376</span> m</b>. A single correction would be unreliable.</p>
+      </div>
+      <div class="bars">
+        <div class="eyebrow">Median distance &nbsp; / &nbsp; all years</div>
+        <div>
+          <div class="pair">Satellite estimate<strong><span data-fact="obs">896</span> m</strong></div>
+          <div class="bar"><i style="width:100%"></i></div>
+        </div>
+        <div class="accent">
+          <div class="pair">Simulator<strong class="accent"><span data-fact="sim">550</span> m</strong></div>
+          <div class="bar"><i style="width:61.38%"></i></div>
+        </div>
+      </div>
+    </div>
+    <p class="note">Satellite detections are an indirect measure. We have no surveyed fire boundaries or records of suppression for these fires.</p>
+  </main>
+  <footer><span>evidence.json / growth / as_built &nbsp; · &nbsp; This comparison checks spread alone</span><b>14 / 17</b></footer>
+  <aside>The two passes are about twelve hours apart. Nearby unrelated fires, weather resolution and actual suppression can all change this comparison. The fitted multiplier made the held-out result worse, so the shipped base rate stayed unchanged.</aside>
 </section>

@@ -1,17 +1,20 @@
 <section id="criteria" data-transition="fade">
-<h2>Where we stand on each of the eight judged criteria</h2>
-<hr class="rule">
-<table class="roomy">
-<tr><th style="width:36%">Criterion</th><th>What we can show</th></tr>
-<tr><td>Data quality</td><td>Every source checked. 1,889 planted faults found and repaired in a test.</td></tr>
-<tr><td>Predictive model and validation</td><td>ROC AUC 0.869 on unseen years; beats the last-seen rule in the top 5 %.</td></tr>
-<tr><td>Simulation accuracy and consistency</td><td>Published spread physics, 67 tests. Right scale against 393 real fires; not fitted.</td></tr>
-<tr><td>Resource allocation and coordination</td><td>An exact minimum cut under a race condition; each unit gets its own job.</td></tr>
-<tr><td>Burned area and containment time</td><td>10.7 against 17.3 ha burned; contained in 179 against 242 minutes.</td></tr>
-<tr><td>Resource consumption and travel</td><td>28 % fewer actions and 30 % less distance travelled.</td></tr>
-<tr><td>Adaptability</td><td>Wind turn, lost crew, second fire: all contained, about 1 ha extra.</td></tr>
-<tr><td>Working system and understanding</td><td>Runs offline on a laptop. Every figure traces to a file in the repository.</td></tr>
-</table>
-<p class="source">Area, time, actions and distance are worst-day means over 80 paired fires on four real sites.</p>
-<aside>One row per criterion in the evaluation brief, in its order. Rows five and six are the baseline against optimised comparison the problem statement asks for, under identical starting conditions.</aside>
+  <header><span>Fireline &nbsp; / &nbsp; Coordination</span>All 400 simulations</header>
+  <main>
+    <h2>Units spend a larger share of time idle.</h2>
+    <table aria-label="Coordination outcomes from dispatch to containment">
+      <thead><tr><th scope="col">Measure</th><th scope="col">Nearest flame</th><th scope="col">Greedy line</th><th scope="col">Fireline</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Cases with duplicate targets</th><td data-fact="nearDup">345</td><td data-fact="gDup">0</td><td data-fact="fDup">0</td></tr>
+        <tr class="accent"><th scope="row">Mean unit-minutes per fire</th><td data-fact="nearUnit">697.8</td><td data-fact="gUnit">574.7</td><td data-fact="fUnit">456.0</td></tr>
+        <tr><th scope="row">Idle share of unit time</th><td data-fact="nearIdle">53.3%</td><td data-fact="gIdle">20.3%</td><td data-fact="fIdle">66.1%</td></tr>
+      </tbody>
+    </table>
+    <div class="split">
+      <p class="note"><b>Duplicate target</b> means two available units get the same cell in the same step. Both line planners avoided this.</p>
+      <p class="note"><b>Unit time</b> adds up the minutes of all units from dispatch to containment. Fireline used less total time but left a larger share idle.</p>
+    </div>
+  </main>
+  <footer><span>coordination.json / responses &nbsp; · &nbsp; Replayed against all 2,400 scorecard runs</span><b>12 / 17</b></footer>
+  <aside>Fireline leaves more idle minutes than greedy line even in absolute terms. That makes unit utilisation a weakness. Both line planners prevent duplicate orders.</aside>
 </section>
