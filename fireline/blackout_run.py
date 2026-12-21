@@ -33,14 +33,52 @@ def prior(x, burnable, ignition):
 
 
 def combine(learned, base, previous):
-    """Average two distributions, then keep cumulative mass from earlier checkpoints."""
-    p = (learned + base) * .5
+    """The original forecast, also used as a paired control and outage fallback."""
+    return preserve((learned + base) * .5, previous)
+
+
+def preserve(p, previous):
+    """Keep already affected mass, rescaling subsequent arrivals proportionally."""
     if previous is not None:
         affected = np.maximum(previous[1], p[1])
         # A cell already affected cannot become newly affected a second time.
         p[2:] *= (1-affected) / np.maximum(1-p[1], 1e-12)
         p[1] = affected
     return p
+
+
+class Forecaster:
+    """Track one scenario, including an independent copy of the original method."""
+
+    def __init__(self, data, land, scenario):
+        self.inputs = {k: data[k] for k in ("thermal_packets", "weather_packets", "scenario_catalog",
+                                            "sensor_sources")}
+        self.land, self.scenario = land, scenario
+        catalog = data["scenario_catalog"].set_index("scenario_id")
+        self.ignition = catalog.at[scenario, "initial_ignition_cell"]
+        self.learned = self.fallback = self.previous = None
+        self.step = -1
+
+    def forecast(self, step, models):
+        if step <= self.step:
+            raise ValueError("Checkpoints must advance")
+        burn = self.land[-1]
+        x, diag, edge = b.snapshot(self.inputs, self.land, self.scenario, step)
+        base = prior(x, burn, self.ignition)
+        if models is None:
+            self.fallback = preserve(base.copy(), self.fallback)
+        else:
+            self.learned = b.predict(models, x, burn, self.ignition, self.learned)
+            self.fallback = combine(self.learned, base, self.fallback)
+        # A separate history keeps the control free from any edge adjustments.
+        estimate = self.fallback.copy() if edge is None else .8 * edge + .2 * self.fallback
+        p = preserve(estimate, self.previous)
+        if not (np.isfinite(p).all() and p.min() >= 0 and p.max() <= 1
+                and np.all(p[0] <= p[1]) and np.all(p[2] <= p[3]) and np.all(p[1]+p[3] <= 1+1e-12)
+                and (self.previous is None or np.all(p[1] >= self.previous[1]))):
+            raise ValueError("Inconsistent probabilities")
+        self.step, self.previous = step, p
+        return x, p, base, diag
 
 
 def write_json(path, obj):
@@ -51,45 +89,30 @@ def run(archive, out):
     data, hashes = b.load_archive(archive)
     land = b.terrain_features(data["terrain"])
     burn = land[-1]
-    catalog = data["scenario_catalog"].set_index("scenario_id")
     out.mkdir(parents=True, exist_ok=True)
     xs, ys, measured, predictions, baselines, learned = [], [], [], [], [], []
-    frames, dispatches, audit = [], [], []
+    frames, dispatches, audit, controls = [], [], [], []
     for scenario in b.SCENARIOS:
         dispatch = Dispatcher(data["resources"])
-        ignition = catalog.at[scenario, "initial_ignition_cell"]
-        previous = None
-        last_learned = None
+        replay = Forecaster(data, land, scenario)
         for step in b.STEPS:
-            # Provide the feature builder with a minimal view. No labels or withheld reference weather.
-            inputs = {k: data[k] for k in ("thermal_packets", "weather_packets", "scenario_catalog", "sensor_sources")}
-            x, diag = b.features(inputs, land, scenario, step)
-            base = prior(x, burn, ignition)
             if scenario == "CAL01":
-                if xs:
-                    # Last previous checkpoint's +6 target has resolved before this checkpoint.
-                    models = b.fit(np.vstack(xs), np.vstack(ys), np.tile(burn.ravel(), len(xs)))
-                    last_learned = b.predict(models, x, burn, ignition, last_learned)
-                    p = combine(last_learned, base, previous)
-                    learned.append(last_learned.reshape(4, -1).T)
-                    predictions.append(p.reshape(4, -1).T)
-                    baselines.append(base.reshape(4, -1).T)
-                else:
-                    p = base
+                # All previous +6 labels have resolved before this checkpoint.
+                models = b.fit(np.vstack(xs), np.vstack(ys), np.tile(burn.ravel(), len(xs))) if xs else None
+            else:
+                models = blind_models
+            x, p, base, diag = replay.forecast(step, models)
+            if scenario == "CAL01":
                 # Read this checkpoint's targets only after committing the forecast.
                 y = b.labels(data, step, burn)
                 if xs:
+                    learned.append(replay.learned.reshape(4, -1).T)
+                    controls.append(replay.fallback.reshape(4, -1).T)
+                    predictions.append(p.reshape(4, -1).T)
+                    baselines.append(base.reshape(4, -1).T)
                     measured.append(y)
                 xs.append(x)
                 ys.append(y)
-            else:
-                last_learned = b.predict(blind_models, x, burn, ignition, last_learned)
-                p = combine(last_learned, base, previous)
-            if not (np.isfinite(p).all() and p.min() >= 0 and p.max() <= 1
-                    and np.all(p[0] <= p[1]) and np.all(p[2] <= p[3]) and np.all(p[1]+p[3] <= 1+1e-12)
-                    and (previous is None or np.all(p[1] >= previous[1]))):
-                raise ValueError("Inconsistent probabilities")
-            previous = p
             orders = dispatch.plan(step, p, burn)
             audit.append(dict(scenario=scenario, step=step, **diag))
             values = np.round(p.reshape(4, -1), 8)
@@ -106,6 +129,7 @@ def run(archive, out):
             actual = np.vstack(measured)
             report = dict(steps=list(b.STEPS[1:]), rows=len(actual), model=score(actual, np.vstack(predictions)),
                           learned=score(actual, np.vstack(learned)),
+                          previous=score(actual, np.vstack(controls)),
                           radial=score(actual, np.vstack(baselines)))
             write_json(out / "development.json", report)
     result = pd.concat(frames, ignore_index=True)

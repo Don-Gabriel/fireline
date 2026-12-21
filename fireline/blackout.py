@@ -10,6 +10,8 @@ import numpy as np
 import pandas as pd
 from scipy.ndimage import gaussian_filter, map_coordinates
 
+from . import blackout_edge
+
 N = 64
 CELLS = np.array([f"C{i:04d}" for i in range(N * N)])
 Y, X = np.indices((N, N))
@@ -108,6 +110,12 @@ def thermal(frame, sources):
 
 
 def features(data, terrain, scenario, step):
+    x, diag, _ = snapshot(data, terrain, scenario, step)
+    return x, diag
+
+
+def snapshot(data, terrain, scenario, step):
+    """Build both estimators from exactly the same time-gated packet set."""
     if (scenario not in SCENARIOS or step not in STEPS):
         raise ValueError("Unknown checkpoint")
     raw_t = available(data["thermal_packets"], scenario, step)
@@ -158,7 +166,9 @@ def features(data, terrain, scenario, step):
         wt = weight * (t.source_id.to_numpy()==src) * np.exp(-age/9)
         den, excess = gaussian_filter(np.stack([grid(wt), grid(wt*(heat-.2))]), (0, 3., 3.))
         channels.append(excess/(den+.005))
-    return np.stack(channels, axis=-1).reshape(N*N, -1).astype(np.float32), diag
+    edge = blackout_edge.estimate(t, weather, dx, dy, burnable) if used_w else None
+    diag["forecast"] = "edge" if edge is not None else "fallback"
+    return np.stack(channels, axis=-1).reshape(N*N, -1).astype(np.float32), diag, edge
 
 
 def labels(data, step, burnable):

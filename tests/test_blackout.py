@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from fireline import blackout as b, server
 from fireline.blackout_run import combine, prior
+from fireline import blackout_run as runner
 
 
 def packets():
@@ -72,6 +73,55 @@ def test_unit_conversion_handles_empty_arrow_strings_and_bad_values():
     assert actual.iloc[0] == .05 and actual.iloc[1:].isna().all()
 
 
+def edge_packets(value):
+    data = packets()
+    data["weather_packets"] = data["weather_packets"].assign(wind_speed=0.)
+    # A group of observations east of C2015, beyond the nominal 8.64-cell radius.
+    t = data["thermal_packets"].iloc[[0]]
+    data["thermal_packets"] = pd.concat(
+        [t.assign(packet_id=str(i), event_step=18, available_step=18, quality_hint=.95,
+                  thermal_value=value, cell_id=f"C{cell:04d}")
+         for i, cell in enumerate([2025, 2026, 1961, 1962, 2089, 2090])], ignore_index=True)
+    return data
+
+
+def test_hot_reports_advance_local_edge_but_never_leak_across_time_or_scenarios():
+    data = edge_packets(93.)
+    _, _, hot = b.snapshot(data, ground(), "CAL01", 18)
+    _, _, cold = b.snapshot(edge_packets(5.), ground(), "CAL01", 18)
+    assert hot[2, 31, 43] > cold[2, 31, 43]
+    assert hot[1, 31, 41] > cold[1, 31, 41]
+    assert hot[2, 31, 19] == pytest.approx(cold[2, 31, 19], abs=1e-6)
+    assert hot[1, 31, 31] == 1 and np.all(hot[2:, 31, 31] == 0)
+    assert not hot[:, :, 0].any()
+    assert np.all(hot[0] <= hot[1]) and np.all(hot[2] <= hot[3])
+    assert np.all(hot[1] + hot[3] <= 1 + 1e-12)
+    for key in ("thermal_packets", "weather_packets"):
+        df = data[key]
+        noise = df.assign(packet_id="bad", event_step=17, available_step=18)
+        if key == "thermal_packets":
+            noise = noise.assign(thermal_value=0.)
+        else:
+            noise = noise.assign(wind_speed=25.)
+        data[key] = pd.concat([noise.assign(available_step=19), noise.assign(event_step=22),
+                               noise.assign(scenario_id="BLIND02"), df], ignore_index=True)
+    np.testing.assert_array_equal(b.snapshot(data, ground(), "CAL01", 18)[2], hot)
+
+
+@pytest.mark.parametrize("missing", ["thermal_packets", "weather_packets", "stale", "rock"])
+def test_edge_falls_back_without_usable_observations(missing):
+    data = edge_packets(88.)
+    if missing == "stale":
+        data["thermal_packets"]["event_step"] = 1
+    elif missing == "rock":
+        data["thermal_packets"]["cell_id"] = "C1984"
+    else:
+        data[missing] = data[missing].iloc[:0]
+    x, diag, edge = b.snapshot(data, ground(), "CAL01", 18)
+    assert edge is None and diag["forecast"] == "fallback"
+    assert np.isfinite(x).all()
+
+
 def test_conditional_probability_identities_and_memory():
     class Constant:
         def predict(self, x, **kwargs):
@@ -87,6 +137,37 @@ def test_conditional_probability_identities_and_memory():
     assert np.all(p[1] >= previous[1]) and np.all(p[0] <= p[1])
     assert np.all(p[2] <= p[3]) and np.all(p[3] + p[1] <= 1+1e-12)
     assert np.all(p[:, :, 0] == 0) and p[1, 31, 31] == 1
+
+
+def test_replay_uses_edge_then_keeps_affected_mass_during_outage():
+    data = edge_packets(90.)
+    land = ground()
+    replay = runner.Forecaster(data, land, "CAL01")
+    _, p, radial, diag = replay.forecast(18, None)
+    assert diag["forecast"] == "edge"
+    assert p[1, 31, 42] > radial[1, 31, 42]
+    np.testing.assert_array_equal(replay.fallback, radial)
+    # A previously reached cell remains affected even if new reports stop.
+    p[1, 31, 50] = .95
+    _, after, _, diag = replay.forecast(30, None)
+    assert diag["forecast"] == "fallback"
+    assert after[1, 31, 50] == .95 and after[3, 31, 50] <= .05 + 1e-12
+    assert np.all(after[1] >= p[1])
+    with pytest.raises(ValueError):
+        replay.forecast(18, None)
+
+
+def test_no_thermal_history_uses_original_forecast_exactly():
+    data = packets()
+    data["thermal_packets"] = data["thermal_packets"].iloc[:0]
+    replay = runner.Forecaster(data, ground(), "CAL01")
+    _, p, radial, _ = replay.forecast(18, None)
+    np.testing.assert_array_equal(p, radial)
+    class Constant:
+        def predict(self, x, **kwargs):
+            return np.full(len(x), .5)
+    _, q, base, _ = replay.forecast(30, [Constant()] * 4)
+    np.testing.assert_array_equal(q, combine(replay.learned, base, p))
 
 
 def test_desk_only_serves_enumerated_checkpoint_files(tmp_path, monkeypatch):
