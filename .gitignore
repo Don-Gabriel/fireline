@@ -35,6 +35,7 @@ data/blackout/
 Fireline-Blackout.zip
 predictions.csv
 dispatch.csv
+dispatch_timing.csv
 
 # Today's forecast: fetched on each machine, never committed
 data/live/

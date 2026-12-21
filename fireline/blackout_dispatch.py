@@ -200,3 +200,18 @@ class Dispatcher:
                 if self.policy == "front" and len(route) < u.load and staging[node]:
                     break
         return rows
+
+
+def timing_review(scenario, step, probabilities, dispatch):
+    """Audit scheduled work only. Never consume future packets or labels."""
+    _, affected, soon, later = probabilities.reshape(4, N)
+    jobs = [(u.name, cell, when-step) for u in dispatch.units
+            for when, cell, work in u.schedule if work]
+    rows = []
+    for unit, cell, finish in jobs:
+        post = float(after_finish(soon[cell], later[cell], finish))
+        rows.append(dict(scenario_id=scenario, cutoff_step=step, unit_id=unit,
+                         cell_id=_cell(cell), finish_min=finish*DT, at_horizon=finish == 6,
+                         affected_by_finish=float(affected[cell]+later[cell]-post),
+                         spread_after_finish=post))
+    return rows

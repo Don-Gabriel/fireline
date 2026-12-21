@@ -11,7 +11,7 @@ from scipy.special import expit
 from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_score
 
 from . import blackout as b
-from .blackout_dispatch import Dispatcher
+from .blackout_dispatch import Dispatcher, timing_review
 
 
 def score(y, p):
@@ -97,13 +97,14 @@ def write_json(path, obj):
     path.write_text(json.dumps(obj, sort_keys=True, allow_nan=False, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
-def run(archive, out, *, on_fit=None):
+def run(archive, out, *, on_fit=None, review_timing=False):
     data, hashes = b.load_archive(archive)
     land = b.terrain_features(data["terrain"])
     burn = land[-1]
     out.mkdir(parents=True, exist_ok=True)
     xs, ys, measured, predictions, baselines, learned = [], [], [], [], [], []
     frames, dispatches, audit, controls = [], [], [], []
+    timing = []
     checkpoints = {}
     for scenario in b.SCENARIOS:
         dispatch = Dispatcher(data["resources"])
@@ -116,6 +117,8 @@ def run(archive, out, *, on_fit=None):
                 models = blind_models
             x, p, base, diag = replay.forecast(step, models)
             orders = dispatch.plan(step, p, burn)
+            if review_timing:
+                timing.extend(timing_review(scenario, step, p, dispatch))
             review = {}
             if scenario == "CAL01":
                 # Read this checkpoint's targets only after committing the forecast.
@@ -167,4 +170,9 @@ def run(archive, out, *, on_fit=None):
         for name in ("predictions.csv", "dispatch.csv", "audit.json", "development.json"):
             bundle.writestr(zipfile.ZipInfo(name, (2026, 12, 21, 0, 0, 0)), (out/name).read_bytes(),
                             compress_type=zipfile.ZIP_DEFLATED)
+    if review_timing:
+        columns = ["scenario_id", "cutoff_step", "unit_id", "cell_id", "finish_min", "at_horizon",
+                   "affected_by_finish", "spread_after_finish"]
+        pd.DataFrame(timing, columns=columns).to_csv(out / "dispatch_timing.csv", index=False,
+                                                     float_format="%.8f", lineterminator="\n")
     return report

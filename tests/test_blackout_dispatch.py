@@ -216,3 +216,26 @@ def test_front_requires_a_buffer_and_returns_after_emptying_load():
             assert d.units[0].schedule[-1][0] == 28
             row, = d.plan(23, p, land)
             assert row["action"] == "hold" and row["cooldown_left_min"] == 20
+
+
+def test_timing_review_uses_actual_work_ticks_and_never_counts_transit_or_holds():
+    from fireline.blackout_dispatch import timing_review
+    d = Dispatcher(fleet(("A", "C0000", 100, 2, 25), ("B", "C0020", 40, 2, 0)))
+    p, land = grid()
+    p[0, 0, 20] = .9
+    p[1, 0, 20] = .95
+    p[1, 0, 25:27] = [.1, .1]
+    p[2, 0, 25:27] = [.3, .1]
+    p[3, 0, 25:27] = [.8, .25]
+    orders = d.plan(18, p, land)
+    before = [u.schedule.copy() for u in d.units]
+    assert orders[0]["route"] == "C0025 C0026" and orders[1]["action"] == "hold"
+    rows = timing_review("X", 18, p, d)
+    assert [r["cell_id"] for r in rows] == ["C0025", "C0026"]
+    assert [r["finish_min"] for r in rows] == [40, 60]
+    assert rows[0]["spread_after_finish"] == pytest.approx(1/3)
+    assert rows[0]["affected_by_finish"] == pytest.approx(.9-1/3)
+    assert rows[1]["spread_after_finish"] == 0
+    assert rows[1]["affected_by_finish"] == pytest.approx(.35)
+    assert rows[1]["at_horizon"]
+    assert [u.schedule for u in d.units] == before

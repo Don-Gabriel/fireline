@@ -102,3 +102,18 @@ def test_second_experiment_uses_disjoint_cases_and_a_stricter_interval():
     assert report["partial"]["ci975_ha"] == [2., 2.]
     with pytest.raises(ValueError):
         study.summary(rows)
+
+
+@pytest.mark.parametrize("candidate, prefix", [("arrival", "dispatch"), ("front", "front")])
+def test_published_decision_follows_all_pairs_and_matches_report(candidate, prefix):
+    import json
+    records = study.RECORDS
+    rows = [json.loads(line) for line in (records / f"{prefix}_pairs.jsonl").read_text().splitlines()]
+    report = study.summary(rows, candidate)
+    assert report == json.loads((records / f"{prefix}_summary.json").read_text())
+    assert not report["eligible"]
+    doc = (study.ROOT / "docs/DISPATCH_STUDY.md").read_text(encoding="utf-8")
+    assert study.table(report) in doc
+    audit = json.loads((records / f"{prefix}_calibration.json").read_text())
+    assert audit["legacy"]["targets"] == 41
+    assert study.audit_table(audit) in doc

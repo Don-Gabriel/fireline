@@ -21,17 +21,19 @@ def main():
     parser.add_argument("archive", type=Path)
     parser.add_argument("--out", type=Path, default=ROOT/"outputs/blackout")
     parser.add_argument("--verify", action="store_true", help="repeat in isolation and compare every output byte")
+    parser.add_argument("--timing-review", action="store_true",
+                        help="also audit scheduled work in a private CSV outside the submission ZIP")
     args = parser.parse_args()
     if args.verify:
         with TemporaryDirectory() as tmp:
             test = Path(tmp)
-            run(args.archive, test)
+            run(args.archive, test, review_timing=args.timing_review)
             for f in test.iterdir():
                 if f.read_bytes() != (args.out/f.name).read_bytes():
                     raise ValueError(f"Different file: {f.name}")
             print("All Blackout outputs match.")
     else:
-        print(json.dumps(run(args.archive, args.out), indent=2))
+        print(json.dumps(run(args.archive, args.out, review_timing=args.timing_review), indent=2))
         print(args.out / "Fireline-Blackout.zip")
 
 

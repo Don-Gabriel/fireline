@@ -90,6 +90,10 @@ def facts() -> dict[str, str]:
     result.update(calHits=str(hits["model"]), oldHits=str(hits["previous"]), windHits=str(hits["radial"]))
     result["calBefore"] = f"{bonus['previous']['new_affected_3']['ap']:.3f}"
     result["calAfter"] = f"{bonus['model']['new_affected_3']['ap']:.3f}"
+    transitions = json.loads((ROOT / "data/results/transitions.json").read_text(encoding="utf-8"))
+    result["transitionRows"] = f"{transitions['rows']:,}"
+    result["physicsAP"] = f"{transitions['metrics']['frozen']['ap']['estimate']:.3f}"
+    result["densityAP"] = f"{transitions['metrics']['fuel_only']['ap']['estimate']:.3f}"
     result["blindRows"] = f"{bonus['blind_rows']:,}"
     return result
 

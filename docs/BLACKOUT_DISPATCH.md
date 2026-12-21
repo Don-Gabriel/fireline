@@ -6,6 +6,10 @@ Create one instance per scenario. The caller must filter packets by arrival step
 each snapshot and call `plan` with strictly increasing checkpoint steps. Each scenario starts
 with all six units at their recorded cells and full loads at the first checkpoint.
 
+## Comparing decisions
+
+The [dispatch study](DISPATCH_STUDY.md) separates the fixed CAL01 diagnostic from simulated intervention outcomes. Its first candidate gives no credit to work completed at the 60-minute horizon. It selected fewer burning targets but increased reached area. The second candidate also increased area reached. Both keep the published forecast unchanged. The original rule below remains in the submitted build. Its priority is a heuristic, never an estimate of avoidable spread.
+
 ## Decisions
 
 1. Exclude cells with active probability at least 0.20, affected probability at least 0.50,
@@ -36,6 +40,23 @@ unit telemetry, treatment outcomes, road speeds, refill locations or a validated
 Work is assumed to succeed as scheduled. The dispatcher does not change the probability maps.
 Review holds and route conflicts before interpreting a plan. No evacuation or safety guarantee
 is implied.
+
+## Optional timing review
+
+Run the following from the repository root using the original ZIP. Keep the generated folder private.
+
+```sh
+python scripts/blackout.py PATH_TO_ZIP --timing-review
+python scripts/blackout.py PATH_TO_ZIP --timing-review --verify
+```
+
+The additional `outputs/blackout/dispatch_timing.csv` stays outside the submission archive. Each row corresponds to one scheduled treatment cell in CAL01 or a blind scenario. Holds and travel steps are excluded. For each cell the report uses the actual scheduled completion time and the four forecast layers at issue. It reads no future labels.
+
+- `affected_by_finish` includes estimated existing damage plus new spread through completion.
+- `spread_after_finish` covers the remaining probability of new spread by minute 60.
+- `at_horizon` flags work at minute 60. Its remaining probability is zero by construction because the forecast ends then. Later value is unknown.
+
+The timing split uses [piecewise interpolation](DISPATCH_STUDY.md#what-the-candidate-changes). These estimates flag decisions to inspect. They cannot guarantee safety or suppression success. Re-running with the flag regenerates the review for the current inputs.
 
 ## Reading the output
 

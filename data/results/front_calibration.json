@@ -1,0 +1,22 @@
+{
+  "front": {
+    "already_affected": 0,
+    "burning": 1,
+    "new30": 2,
+    "new30_by_finish": 2,
+    "new60_only": 2,
+    "new60_only_by_finish": 0,
+    "outside": 11,
+    "targets": 16
+  },
+  "legacy": {
+    "already_affected": 0,
+    "burning": 8,
+    "new30": 12,
+    "new30_by_finish": 12,
+    "new60_only": 10,
+    "new60_only_by_finish": 4,
+    "outside": 11,
+    "targets": 41
+  }
+}
