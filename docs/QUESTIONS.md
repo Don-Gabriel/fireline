@@ -28,11 +28,11 @@ The organisers’ speaking limit is unconfirmed. This practice version targets a
 | 1:43–1:56 | 8 | The replay ends at seven hectares. The initial forecast was twelve, but the weather changed. How can we isolate the planner’s contribution? |
 | 1:56–2:10 | 9 | We replayed 400 scenarios across four Nilgiris sites. For each one we kept the same fire, weather, roads and units. Only the response changed. |
 | 2:10–2:27 | 10 | On 80 worst-day simulations, Fireline burned 52 percent less area than sending each unit to the nearest flame. That is the easier comparison. |
-| 2:27–2:49 | 11 | Our strongest alternative builds line ahead of the fire. Over all 400 scenarios, it held a similar area. Fireline needed about six actions per fire against twenty-one and reached containment 24 minutes earlier on average. |
+| 2:27–2:49 | 11 | Our strongest alternative builds line ahead of the fire. Over all 400 scenarios, it held a similar area. Fireline needed about six actions per fire against twenty-two and reached containment 24 minutes earlier on average. |
 | 2:49–3:02 | 12 | Both line planners avoided duplicate targets. Fireline used fewer total unit-minutes but left a larger share of that time idle. |
 | 3:02–3:16 | 13 | The cut is exact for its cost. The whole response is approximate. On small cases greedy line came closer to the minimum burn but did more work. |
 | 3:16–3:33 | 14 | What about real fires? Across 393 fires, the simulator underestimated median spread between satellite passes. In the held-out years it overestimated it. We need better field measurements. |
-| 3:33–3:43 | 15 | Greedy line burned less on additional sites. On the bonus reference start all active responses tied. |
+| 3:33–3:43 | 15 | Greedy line burned less on additional sites. On the organisers’ ignition examples, frozen physics improved average precision from 0.323 to 0.456. |
 | 3:43–3:53 | 16 | After the wind reversed, 41 of our top 100 cells caught fire within 30 minutes. Our previous model found 16. Blind scoring is pending. |
 | 3:53–4:00 | 17 | Similar area, fewer actions. Turn the wind and see which crew gets a new task. |
 
@@ -271,13 +271,13 @@ Open [policies.py](../fireline/policies.py) and [evidence.json](../data/results/
 
 #### 34. What do you gain against greedy line?
 
-Across 400 paired simulations the mean burn was 5.12 hectares with Fireline and 5.14 with greedy line. Fireline averaged 6.2 actions against 21.3 and travelled 9.6 kilometres against 22.9. Mean containment was 152 minutes against 176, about 24 minutes earlier.
+Across 400 paired simulations the mean burn was 5.12 hectares with Fireline and 5.14 with greedy line. Fireline averaged 6.4 actions against 21.9 and travelled 10.0 kilometres against 23.5. Mean containment was 152 minutes against 176, about 24 minutes earlier.
 
 Open [evidence.json](../data/results/evidence.json).
 
 #### 35. Do those effects hold on other sites?
 
-We ran 20 more locations under five conditions at three spread rates, for 300 paired cases. At the default rate, greedy line averaged 6.60 hectares against Fireline’s 7.21, while Fireline used 8.08 actions against 22.76. At double speed Fireline contained 97 of 100 cases against 79 for greedy line, so the ranking depends on the metric.
+We ran 20 more locations under five conditions at three spread rates, for 300 paired cases. At the default rate, greedy line averaged 6.60 hectares against Fireline’s 7.21, while Fireline used 8.20 actions against 23.06. At double speed Fireline contained 97 of 100 cases against 79 for greedy line, so the ranking depends on the metric.
 
 Open [district.json](../data/results/district.json) and [district_benchmark.py](../scripts/district_benchmark.py).
 

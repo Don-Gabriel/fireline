@@ -1,32 +1,32 @@
 {
  "steps": {
   "real": {
+   "commit": "af0bcbf16da7df0d74cfe0c5140838411a58b550",
+   "uncommitted_changes": false,
    "what": "Real terrain: nobody acts, nearest flame, minimum cut, and the planner with a part removed",
-   "command": "python scripts/scorecard.py --sites masinagudi ooty coonoor mukurthi --seeds 20 --jobs 12 --ablations --out outputs/scorecard_real_v4.csv",
-   "seconds": 211.5,
-   "finished": "2026-12-20 06:18:14 +0530",
+   "command": "python scripts/scorecard.py --sites masinagudi ooty coonoor mukurthi --seeds 20 --jobs 10 --ablations --out outputs/scorecard_real_v4.csv",
+   "seconds": 270.3,
+   "finished": "2026-12-22 00:02:06 +0530",
    "files": {
-    "outputs/scorecard_real_v4.csv": "1019529881ab2816214aed8b2142a977f1538e3a3e90ce85d4a63258b0c391a9"
+    "outputs/scorecard_real_v4.csv": "fb7d23752a7c22877f6ea58f22f4a2ea07b4baff71b0ca08e7390b795c5101b9"
    },
    "results": {
-    "outputs/scorecard_real_v4.csv": "ccb81534eda1c3f8709f3a5b436af213338cb3f0b165efc39430bbbaa1b5e505"
-   },
-   "commit": "f15ed7d3014be7feab344813389923a4c8202b02",
-   "uncommitted_changes": false
+    "outputs/scorecard_real_v4.csv": "0211a13aa8fe13a304b7af46dbb7cea863bc73121e0b2540827d7d67f302bed2"
+   }
   },
   "baselines": {
+   "commit": "af0bcbf16da7df0d74cfe0c5140838411a58b550",
+   "uncommitted_changes": false,
    "what": "Real terrain: the four baselines against minimum cut",
-   "command": "python scripts/scorecard.py --sites masinagudi ooty coonoor mukurthi --seeds 20 --jobs 12 --out outputs/scorecard_real_six.csv",
-   "seconds": 122.2,
-   "finished": "2026-12-20 06:20:17 +0530",
+   "command": "python scripts/scorecard.py --sites masinagudi ooty coonoor mukurthi --seeds 20 --jobs 10 --out outputs/scorecard_real_six.csv",
+   "seconds": 207.7,
+   "finished": "2026-12-22 00:05:34 +0530",
    "files": {
-    "outputs/scorecard_real_six.csv": "35e5b41488b1eb6d90d3e5ac2822f74a0f93caaab461046889e987ef6768cc0b"
+    "outputs/scorecard_real_six.csv": "2c6d59a6d0aba41740ae358e9f5bf893a02affca6e05a9d63b381e60d4f52aae"
    },
    "results": {
-    "outputs/scorecard_real_six.csv": "724b3c166bf1b0523537d2b1ecd7c9dff11c8175bfc34a3cd6a5118449f84310"
-   },
-   "commit": "f15ed7d3014be7feab344813389923a4c8202b02",
-   "uncommitted_changes": false
+    "outputs/scorecard_real_six.csv": "233c64123c468cbb574946bc4382eb9aea18b29f505888d3e80746db8bf17d4c"
+   }
   },
   "risk_ignition": {
    "what": "Real terrain: fires started where the risk model expects them",
@@ -43,32 +43,32 @@
    "uncommitted_changes": false
   },
   "double": {
+   "commit": "af0bcbf16da7df0d74cfe0c5140838411a58b550",
+   "uncommitted_changes": false,
    "what": "Real terrain: every spread rate doubled",
-   "command": "python scripts/scorecard.py --sites masinagudi ooty coonoor mukurthi --seeds 20 --jobs 12 --spread 2.0 --out outputs/scorecard_real_spread2.csv",
-   "seconds": 208.7,
-   "finished": "2026-12-20 06:24:55 +0530",
+   "command": "python scripts/scorecard.py --sites masinagudi ooty coonoor mukurthi --seeds 20 --jobs 10 --spread 2.0 --out outputs/scorecard_real_spread2.csv",
+   "seconds": 442.1,
+   "finished": "2026-12-22 00:12:56 +0530",
    "files": {
-    "outputs/scorecard_real_spread2.csv": "f12fcd303052f5b09deac11b21f3221596c2b481d1696d6fed2b6ce4f8858d9f"
+    "outputs/scorecard_real_spread2.csv": "524f395973ee4b606ca5a10e32cf2690a899abe1a8266222dcbce8e2126b6f50"
    },
    "results": {
-    "outputs/scorecard_real_spread2.csv": "4931229fdf4d5fd6a107077a7649527c64f610205d1aed1c43945339960c9949"
-   },
-   "commit": "f15ed7d3014be7feab344813389923a4c8202b02",
-   "uncommitted_changes": false
+    "outputs/scorecard_real_spread2.csv": "c7037b4e18b13542e99101559d3588d98d314dd34c68115bcecbbdc567adb1c7"
+   }
   },
   "half": {
+   "commit": "af0bcbf16da7df0d74cfe0c5140838411a58b550",
+   "uncommitted_changes": false,
    "what": "Real terrain: every spread rate halved",
-   "command": "python scripts/scorecard.py --sites masinagudi ooty coonoor mukurthi --seeds 20 --jobs 12 --spread 0.5 --out outputs/scorecard_real_spread05.csv",
-   "seconds": 92.9,
-   "finished": "2026-12-20 06:26:28 +0530",
+   "command": "python scripts/scorecard.py --sites masinagudi ooty coonoor mukurthi --seeds 20 --jobs 10 --spread 0.5 --out outputs/scorecard_real_spread05.csv",
+   "seconds": 199.1,
+   "finished": "2026-12-22 00:16:15 +0530",
    "files": {
-    "outputs/scorecard_real_spread05.csv": "95cb1c01e970837803a5e0b27626097f6cc16bffbdfde4ec4cc7abcf00c9318a"
+    "outputs/scorecard_real_spread05.csv": "fa584b94a336ad33a10eacffd2fb856138bfb1148de9b1ecb1cb7db453b8f0db"
    },
    "results": {
-    "outputs/scorecard_real_spread05.csv": "5835eabc7b4dd8f24ac5ad3136ec0f3425f4c2e233e6982620293519b10444f1"
-   },
-   "commit": "f15ed7d3014be7feab344813389923a4c8202b02",
-   "uncommitted_changes": false
+    "outputs/scorecard_real_spread05.csv": "2d13586f85e9f5893d5591ca23aa3a24c09859dd9cb1272b178b9cb17405632a"
+   }
   },
   "station": {
    "what": "Where the units wait: the built-up block, the risk-weighted cell, an even spread",
@@ -172,14 +172,17 @@
  "python": "3.11.9",
  "numpy": "2.4.6",
  "scipy": "1.17.1",
- "machine": "Windows AMD64",
- "processes": 12,
+ "machine": "Windows ",
+ "processes": 10,
  "last_run": {
   "steps": [
-   "evidence"
+   "real",
+   "baselines",
+   "double",
+   "half"
   ],
-  "seconds": 2.5,
-  "finished": "2026-12-20 06:39:42 +0530"
+  "seconds": 1120.0,
+  "finished": "2026-12-22 00:16:15 +0530"
  },
  "note": "Each step records the commit it ran on. 'results' is a SHA-256 of the table without its timing columns: the same code gives the same value on every run."
 }

@@ -5,6 +5,12 @@ Everything here was built during Ooty Hacks 2026 (19 to 22 December 2026) by tea
 [docs/FIRELINE_PLAN.md](docs/FIRELINE_PLAN.md); what is still to come is in
 [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## Evaluation update, Tuesday 22 December
+
+- Restored withdrawn units’ effort and burnovers, repeated 10,800 benchmark runs and corrected the presentation. The [engineering log](docs/ENGINEERING_LOG.md) records the comparisons.
+- Evaluated [11,700 complete transitions](docs/TRANSITIONS.md) without fitting and [four reference grid conventions](docs/ORGANISERS_TEST.md).
+- Tested two dispatch changes on [1,440 new simulated cases](docs/DISPATCH_STUDY.md). Both were rejected. Added an [optional private deadline audit](docs/BLACKOUT_DISPATCH.md#optional-timing-review) without changing the submitted outputs.
+
 ## Live trial update, Monday 21 December
 
 - Added the 30-minute fire-edge forecast, outage fallback and separate experimental terrain method.

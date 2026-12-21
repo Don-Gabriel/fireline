@@ -12,9 +12,13 @@ This is a research prototype for simulated exercises. Field use would require va
 
 **Try it locally.** With Python 3.11 installed, run `.\run.bat` on Windows or `./run.sh` on Linux or macOS. The browser opens the desk after setup. Start with **Daily bulletin**, check the date, then **Plan an incident**. The offline example uses historical weather. [Follow the exercise](docs/USER_GUIDE.md).
 
+**Ignition validation.** On 11,700 complete participant transitions, the frozen spread equations ranked next-step ignition with 0.456 average precision. Fuel density alone scored 0.323. [See assumptions, uncertainty and a moisture-cutoff sensitivity check](docs/TRANSITIONS.md).
+
 **Bonus mission · [The Blackout](docs/BLACKOUT.md)**. Open **Blackout → Run from ZIP**, choose the participant release and select **Download results**. The local desk computes four probability layers and six unit assignments per checkpoint. The two blind scenarios contain 40,960 cell forecasts. Their labels are unavailable. [Frozen reference comparison](docs/ORGANISERS_TEST.md) · [Dispatch method](docs/BLACKOUT_DISPATCH.md).
 
 For a quick comparison, choose **CAL01 → 9 h → New in 30 min**. After the wind reversed, 41 of Fireline’s 100 highest-ranked cells became newly affected. The previous model found 16 and the wind baseline found 20. Across four later checkpoints, 30-minute average precision rose from 0.234 to 0.357 on this development scenario. [Forecast and sensor outage checks](docs/BLACKOUT.md#development-results)
+
+**When can crews finish?** We compared two alternatives with the incumbent in [1,440 additional matched dispatch cases](docs/DISPATCH_STUDY.md). Both increased mean area reached during partial outages. The submission retains the original rule. A [private timing review](docs/BLACKOUT_DISPATCH.md#optional-timing-review) identifies work finishing at the forecast horizon.
 
 **Live trial · [1,800 matched simulations](docs/TRIALS.md)**. After loading the participant ZIP, open **Live trial → Run trial**. Compare two maps at the same instant, inspect the 30-minute forecast and watch which lines finish before the front arrives. You can also run a practice version without the ZIP.
 
@@ -45,9 +49,10 @@ Left alone, the same fires burn 157 ha. The saving is 6.4 ha per fire, 95 % inte
 **Against the strongest baseline we could build.** Nearest flame is a simple response, so we added
 three more and kept whichever did best. That is *greedy line*: each unit builds line ahead of the fire
 one cell at a time, with no joint plan. Over all 400 fires on real terrain it burns the same area as
-our planner: 5.1 ha each, difference 0.0, interval −0.2 to 0.2. It gets there with 21.3 actions a fire
-against our 6.2, with 22.9 km of travel against 9.6, and it contains the fire in 176 minutes against
-152. In these simulations, we held a similar area with under a third of the actions, 24 minutes sooner. The other three baselines burn about twice our area (tables below).
+our planner at one decimal place, 5.1 ha each. The paired difference was 0.02 ha (95% interval −0.20 to 0.24).
+Greedy line used 21.9 actions and 23.5 km of travel per fire. Fireline used 6.4 actions and 10.0 km.
+Mean containment took 152 minutes with Fireline and 176 with greedy line. These totals include the work of crews
+[before withdrawal](docs/ENGINEERING_LOG.md). The other three baselines burn about twice our area (tables below).
 
 **How well does that travel?** On 20 additional locations at the expected spread rate, greedy line burned less area. At twice that rate, minimum cut contained more fires. Each row represents 100 paired cases drawn from five conditions. See [all six strategies and 1,800 runs](data/results/district.json) and the separate [test of underestimated spread](docs/ROBUST.md).
 
@@ -123,7 +128,7 @@ brackets. The least of each is in bold.
 | One of the worst days on record | 12.2 (11.3) | 11.8 (11.0) | 12.1 (12.7) | 5.9 (20.5) | **5.8** (**7.5**) |
 | A dry afternoon, second fire after four hours | 6.5 (6.2) | 6.4 (6.1) | 6.6 (6.9) | 4.4 (30.6) | **4.3** (**5.4**) |
 | A worst day, wind turns 90° after two hours | 14.2 (12.6) | 14.7 (12.6) | 13.6 (13.8) | **6.1** (20.7) | 6.4 (**7.8**) |
-| A worst day, a crew is withdrawn after two hours | 12.4 (10.7) | 11.8 (10.1) | 12.4 (11.8) | **6.0** (17.4) | **6.0** (**6.5**) |
+| A worst day, a crew is withdrawn after two hours | 12.4 (11.6) | 11.8 (11.0) | 12.4 (12.9) | **6.0** (20.4) | **6.0** (**7.6**) |
 <!-- /table -->
 
 Minimum cut against greedy line, the strongest baseline. Greedy line first, ours second.
@@ -135,7 +140,7 @@ Minimum cut against greedy line, the strongest baseline. Greedy line first, ours
 | One of the worst days on record | 5.9, 5.8 | 0.1 (−0.5 to 0.6) | 20.5, **7.5** | 143, **125** | 20.3, **11.3** |
 | A dry afternoon, second fire after four hours | 4.4, 4.3 | 0.1 (−0.2 to 0.5) | 30.6, **5.4** | 318, **281** | 38.8, **10.1** |
 | A worst day, wind turns 90° after two hours | 6.1, 6.4 | −0.3 (−0.9 to 0.3) | 20.7, **7.8** | 144, **126** | 20.3, **11.3** |
-| A worst day, a crew is withdrawn after two hours | 6.0, 6.0 | 0.0 (−0.5 to 0.7) | 17.4, **6.5** | 147, **127** | 16.3, **8.8** |
+| A worst day, a crew is withdrawn after two hours | 6.0, 6.0 | 0.0 (−0.5 to 0.7) | 20.4, **7.6** | 147, **127** | 19.6, **11.2** |
 <!-- /table -->
 
 All 400 fires together.
@@ -144,11 +149,11 @@ All 400 fires together.
 | Response | Area burned, ha | Fires contained | Actions | Distance, km | Minutes to containment, where contained |
 |---|---|---|---|---|---|
 | Left alone | 136.3 | 0 % | 0.0 | 0.0 | none |
-| Nearest flame | 9.9 | 100 % | 9.0 | 16.7 | 203 |
-| Head attack | 9.8 | 100 % | 8.8 | 17.1 | 198 |
-| Protect values | 9.8 | 100 % | 10.0 | 17.2 | 203 |
-| Greedy line | 5.1 | 100 % | 21.3 | 22.9 | 176 |
-| Minimum cut (ours) | 5.1 | 100 % | 6.2 | 9.6 | 152 |
+| Nearest flame | 9.9 | 100 % | 9.2 | 17.1 | 203 |
+| Head attack | 9.8 | 100 % | 8.9 | 17.6 | 198 |
+| Protect values | 9.8 | 100 % | 10.3 | 17.7 | 203 |
+| Greedy line | 5.1 | 100 % | 21.9 | 23.5 | 176 |
+| Minimum cut (ours) | 5.1 | 100 % | 6.4 | 10.0 | 152 |
 <!-- /table -->
 
 On area, greedy line and our planner cannot be told apart on any kind of day. By site they can: on
@@ -211,11 +216,11 @@ neither acted nor moved. Area saved is against the fire left alone. 400 fires.
 <!-- table: coordination -->
 | Response | Doubled orders a fire | Idle unit-minutes a fire (share of unit time) | Actions | Hectares saved per action | Hectares saved per unit-hour |
 |---|---|---|---|---|---|
-| Nearest flame | 13.44 | 372 (53 %) | 9.0 | 14.0 | 10.9 |
-| Head attack | 15.99 | 351 (51 %) | 8.8 | 14.4 | 11.1 |
-| Protect values | 13.09 | 362 (52 %) | 10.0 | 12.6 | 10.9 |
-| Greedy line | 0 | 117 (20 %) | 21.3 | 6.2 | 13.7 |
-| Minimum cut (ours) | 0 | 302 (66 %) | 6.2 | 21.2 | 17.3 |
+| Nearest flame | 13.44 | 372 (53 %) | 9.2 | 13.7 | 10.9 |
+| Head attack | 15.99 | 351 (51 %) | 8.9 | 14.2 | 11.1 |
+| Protect values | 13.09 | 362 (52 %) | 10.3 | 12.3 | 10.9 |
+| Greedy line | 0 | 117 (20 %) | 21.9 | 6.0 | 13.7 |
+| Minimum cut (ours) | 0 | 302 (66 %) | 6.4 | 20.5 | 17.3 |
 <!-- /table -->
 
 The three reactive responses send units to the same cell about 13 to 16 times a fire; the two that
@@ -247,11 +252,11 @@ Every claim above is on simulated fires, so we looked for ways it could be wrong
 | Response | Area burned, ha | Fires contained | Actions | Distance, km | Minutes to containment, where contained |
 |---|---|---|---|---|---|
 | Left alone | 454.8 | 0 % | 0.0 | 0.0 | none |
-| Nearest flame | 172.9 | 89 % | 85.2 | 63.4 | 503 |
-| Head attack | 209.3 | 78 % | 91.8 | 102.8 | 498 |
-| Protect values | 165.8 | 90 % | 88.5 | 67.8 | 495 |
-| Greedy line | 40.6 | 92 % | 41.2 | 42.0 | 226 |
-| Minimum cut (ours) | 46.0 | 98 % | 26.6 | 26.1 | 214 |
+| Nearest flame | 172.9 | 89 % | 85.7 | 64.0 | 503 |
+| Head attack | 209.3 | 78 % | 92.2 | 103.4 | 498 |
+| Protect values | 165.8 | 90 % | 89.0 | 68.5 | 495 |
+| Greedy line | 40.6 | 92 % | 41.9 | 42.8 | 226 |
+| Minimum cut (ours) | 46.0 | 98 % | 27.2 | 26.7 | 214 |
 <!-- /table -->
 
   At double the rate our planner and greedy line again burn about the same area (the interval on the

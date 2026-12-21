@@ -26,11 +26,12 @@ The organisers will send portal details, credentials and a demonstration video s
 | Methods | [Technical guide](TECHNICAL.md), [operator exercise](USER_GUIDE.md), [model card](MODEL_CARD.md) and [replication](REPRODUCE.md) |
 | Provenance | [Data sheet](DATA.md), [Adaption usage](ADAPTION.md), [AI and library disclosure](DISCLOSURE.md) and [project notice](../LICENSE) |
 | Live comparison | [One-page brief](Live-Trial.pdf) · [Demo and 1,800 simulated cases](TRIALS.md) · [Protocol](TRIAL_PROTOCOL.md). Load the participant ZIP in Blackout before demonstrating the measured models. |
+| Engineering checks | [Dispatch outcomes](DISPATCH_STUDY.md) · [Effort correction and evidence log](ENGINEERING_LOG.md) · [Ignition validation on 120 scenarios](TRANSITIONS.md) |
 | Official test | [Frozen protocol](TEST_PROTOCOL.md). The [bonus reference comparison](ORGANISERS_TEST.md) and [Blackout forecasts](BLACKOUT.md) have been generated. Blind scoring remains open. |
 
 ## What the team can defend
 
-On the 400 reference simulations, the strongest baseline and minimum cut both averaged 5.1 hectares burned. Minimum cut used 6.2 actions per fire against 21.3, with 24 minutes less to containment. The 52% reduction applies to the comparison with nearest flame on 80 worst-day simulations. The additional district cases expose a trade-off between area and containment. None of these simulations measures real-world lives, money or land saved.
+On the 400 reference simulations, the strongest baseline and minimum cut both averaged 5.1 hectares burned. Minimum cut used 6.4 actions per fire against 21.9, with 24 minutes less to containment. The 52% reduction applies to the comparison with nearest flame on 80 worst-day simulations. The additional district cases expose a trade-off between area and containment. None of these simulations measures real-world lives, money or land saved.
 
 ## Before submitting
 

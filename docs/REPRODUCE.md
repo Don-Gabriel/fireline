@@ -8,6 +8,23 @@ From the repository root, use Python 3.11 and install [the runtime and experimen
 
 The [closed-loop trials](TRIALS.md#reproduce-or-audit) are separate from the core reproduction command. All published synthetic trial summaries can be checked without the participant release. A full rerun needs the original ZIP for the CAL01 fit and fleet.
 
+## Additional release checks, 22 December
+
+The [dispatch study](DISPATCH_STUDY.md) reports treatment timing alongside paired area and full-stop outcomes. The [historical ignition ranking](TRANSITIONS.md) scores a frozen model. The [reference grid audit](ORGANISERS_TEST.md) preserves the original interpretation and measures three changes. The [engineering log](ENGINEERING_LOG.md) records the corrections to crew accounting. These exercises have different labels and horizons.
+
+Use the participant ZIP locally. The first reference run saves a control for the second run to verify.
+
+```sh
+python scripts/freeze_models.py
+python scripts/validate_transitions.py --zip PATH --check
+python scripts/dispatch_study.py --report-only
+python scripts/dispatch_study.py PATH --workers 4 --check
+python scripts/dispatch_study.py --candidate front --report-only
+python scripts/dispatch_study.py PATH --candidate front --workers 2 --check
+python scripts/blackout_reference.py --zip PATH
+python scripts/blackout_reference.py --zip PATH --check
+```
+
 ## Check all offline experiments
 
 ```sh

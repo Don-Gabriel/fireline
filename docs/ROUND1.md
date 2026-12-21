@@ -11,7 +11,7 @@ Fireline simulates Nilgiris wildfires and finds a line crews can reach before th
 
 Fireline helps a duty officer practise responding to a wildfire. It combines real Nilgiris terrain, eight dry seasons of weather and a model trained on satellite detections. A daily bulletin ranks areas for attention. Once an officer marks a fire, the desk forecasts its spread and finds a containment line that crews can reach in time. A wind change or crew delay triggers a revised order. Each unit can read its assignment in English or Tamil.
 
-Across 400 simulations on four sites, the planner and the strongest baseline both averaged 5.1 hectares burned. Our planner averaged 6.2 actions against 21.3 and contained fires 24 minutes sooner. The trade-off changed at 20 further locations, where the baseline burned less area at normal spread. We checked the simulator against 393 observed fires. These are exercise results. Field validation remains essential.
+Across 400 simulations on four sites, the planner and the strongest baseline both averaged 5.1 hectares burned. Our planner averaged 6.4 actions against 21.9 and contained fires 24 minutes sooner. The trade-off changed at 20 further locations, where the baseline burned less area at normal spread. We checked the simulator against 393 observed fires. These are exercise results. Field validation remains essential.
 
 ## Live comparison
 
@@ -75,7 +75,7 @@ Show [the trial](TRIALS.md) after opening the wind-shift ZIP in Blackout. Two ma
   ours is at the floor. On 199 small cases a search proved the best plan: ours as shipped is 0.66 of a
   cell above it, greedy line 0.07.
 - We measured coordination instead of asserting it: the reactive baselines send units to the same
-  cell 13 to 16 times a fire, ours never; ours saves 21 ha per action against 6 for greedy line; and
+  cell 13 to 16 times a fire, ours never; ours saves 20.5 ha per action against 6.0 for greedy line; and
   ours leaves units idle more than greedy line does, which we report.
 - Where: [FIRELINE_PLAN.md](FIRELINE_PLAN.md) (each statement is marked fact, inference or
   assumption), sections 15b, 15g, 15i, 15v and 15w.
@@ -100,7 +100,7 @@ Show [the trial](TRIALS.md) after opening the wind-shift ZIP in Blackout. Two ma
   every fire is still contained.
 - Against the strongest of four baselines (greedy line: line built ahead of the fire one cell at a
   time, no joint plan), over all 400 fires: the same area, 5.1 ha each (difference 0.0, interval −0.2
-  to 0.2), with 6.2 against 21.3 actions and containment in 152 against 176 minutes.
+  to 0.2), with 6.4 against 21.9 actions and containment in 152 against 176 minutes.
 
 <!-- table: against_greedy -->
 | Condition | Area: greedy line, ours | Difference, 95 % interval | Actions | Minutes to containment | Distance, km |
@@ -109,7 +109,7 @@ Show [the trial](TRIALS.md) after opening the wind-shift ZIP in Blackout. Two ma
 | One of the worst days on record | 5.9, 5.8 | 0.1 (−0.5 to 0.6) | 20.5, **7.5** | 143, **125** | 20.3, **11.3** |
 | A dry afternoon, second fire after four hours | 4.4, 4.3 | 0.1 (−0.2 to 0.5) | 30.6, **5.4** | 318, **281** | 38.8, **10.1** |
 | A worst day, wind turns 90° after two hours | 6.1, 6.4 | −0.3 (−0.9 to 0.3) | 20.7, **7.8** | 144, **126** | 20.3, **11.3** |
-| A worst day, a crew is withdrawn after two hours | 6.0, 6.0 | 0.0 (−0.5 to 0.7) | 17.4, **6.5** | 147, **127** | 16.3, **8.8** |
+| A worst day, a crew is withdrawn after two hours | 6.0, 6.0 | 0.0 (−0.5 to 0.7) | 20.4, **7.6** | 147, **127** | 19.6, **11.2** |
 <!-- /table -->
 
 - Ground crews drive along the mapped roads and walk elsewhere; every response gets the same roads.

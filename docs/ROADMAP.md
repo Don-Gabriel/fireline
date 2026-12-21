@@ -1,5 +1,8 @@
 # FIRELINE — plan to the deadline
 
+> **Historical record.** The [22 December engineering log](ENGINEERING_LOG.md) supersedes earlier resource totals. The [submission checklist](SUBMISSION.md) gives the revised deadlines. Preserve the original figures below for provenance.
+
+
 Team **Volente Dynamics**, team ID **OTY167**. Ooty Hacks 2026, Mission 01: The Fireline.
 
 Originally written Sunday 20 December 2026, 01:40 IST. Updated on 21 December to reflect the organisers’ final announcement.

@@ -41,3 +41,20 @@ This phase leaves the user interface and the experimental live walkthrough uncha
 ## 22 December · first policy decision and amendment
 
 The [720-pair comparison](DISPATCH_STUDY.md) rejected the new rule. The fixed CAL01 replay went from eight currently burning targets to four, yet the simulated partial-outage cases worsened by 1.60 ha on average. These are separate measurements. The first rule encourages reachable work but can prioritise low-impact cells. The follow-up amendment records the second design before the next seeds are opened. It keeps the baseline, changes the joint dispatch rule, adds a stricter interval and uses a new independent batch.
+
+## 22 December · accounting replay across spread rates
+
+The rerun was launched from clean code at `af0bcbf`. The historical tables were verified with their pre-change digests in `a07e8fa`. The corrected digests and commands are in the [reproduction record](../data/results/reproduce.json). All final areas, containment states and times agreed exactly. Only withdrawal rows changed among the non-timing fields. The first two batches reuse fires and strategies, so these counts describe rows rather than independent incidents.
+
+| Batch | Runs | Withdrawal rows | Changed rows | Recovered actions | Recovered km | Recovered simulated burnovers |
+|---|---:|---:|---:|---:|---:|---:|
+| Standard with ablations | 3,600 | 720 | 485 | 749 | 1,510.33 | 0 |
+| Standard six responses | 2,400 | 480 | 342 | 557 | 1,049.31 | 0 |
+| Twice the spread | 2,400 | 480 | 399 | 1,098 | 1,360.51 | 3 |
+| Half the spread | 2,400 | 480 | 286 | 353 | 832.90 | 0 |
+
+The second complete evaluation of the 720 first-candidate pairs matched every row, the statistical summary and the CAL01 audit byte for byte. It used the expanded four-layer equality check. The coordination audit independently reproduced all 2,400 final areas with zero maximum difference.
+
+## 22 December · second dispatch design
+
+Plan amendment `c635887` set aside seeds 4200–4211. Commit `feaa3f4` fixed the new candidate after 23 focused tests passed. It uses the local mean of the 60-minute spread map in a 3 × 3 neighbourhood and scales the remaining exposure by the time available. A unit with load remaining can stop along the original return path where the maximum 60-minute cumulative exposure in a 5 × 5 neighbourhood is below 0.20. This threshold repurposes a conservative exclusion level from the original dispatcher. The buffer is an exercise assumption and has no field validation. All travel is charged. Units with empty loads follow the original rest and return rule.

@@ -150,9 +150,11 @@ These figures cover 80 paired simulated fires. The table comes from the
 Across all 400 cases the strongest area baseline was greedy line, which builds ahead of the
 fire one cell at a time. It averaged 5.14 ha against 5.12 ha for minimum cut. The mean paired
 saving of 0.02 ha has a 95% bootstrap interval of −0.20 to +0.24 ha. Greedy line had lower
-weighted loss, 5.50 against 5.85. Minimum cut used 6.2 actions against 21.3.
+weighted loss, 5.50 against 5.85. Minimum cut used 6.4 actions against 21.9.
 
 ### Coordination and optimality
+
+The cumulative effort includes each withdrawn crew through its final active step. The live fleet contains only available units. [Accounting checks](ENGINEERING_LOG.md) compare the original and corrected runs.
 
 The [coordination audit](../data/results/coordination.json) reproduced all 2,400 final areas.
 It classifies each available unit's steps from dispatch to containment or timeout by action,
@@ -184,7 +186,7 @@ Each response knows the simulated rate. Each row below summarises 100 cases from
 <!-- /table -->
 
 At expected spread, greedy line burned less ground while minimum cut required fewer actions
-(8.08 versus 22.76). In a separate [first-order experiment](ROBUST.md) on the four reference
+(8.20 versus 23.06). In a separate [first-order experiment](ROBUST.md) on the four reference
 sheets, both checked and unchecked orders contained 391 of 400 fires at double rate.
 
 ## Validation against observations

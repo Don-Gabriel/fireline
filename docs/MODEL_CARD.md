@@ -82,7 +82,8 @@ which settings and model files stay fixed for external evaluation.
 | Check | Result | Interpretation |
 |---|---|---|
 | [VIIRS movement](../data/results/evidence.json), 393 usable pairs | Median simulated displacement 550 m, observed 896 m. At the 90th percentile, 1,024 m and 2,489 m. | The simulator can substantially understate faster movement. Two detections do not reveal the whole perimeter. |
-| [Reference scorecard](../data/results/evidence.json), 400 cases | Minimum cut 5.12 ha and 6.2 actions, greedy line 5.14 ha and 21.3 actions. | The paired area interval includes zero. The clearer advantage is fewer actions. |
+| [Next-step ignition](TRANSITIONS.md), 11,700 transitions | Spread AP 0.456, fuel-only AP 0.323. Tying rates at moisture extinction gives 0.440. | This measures ranking on complete synthetic transitions. Missing moisture excluded 300 distinct cases. |
+| [Reference scorecard](../data/results/evidence.json), 400 cases | Minimum cut 5.12 ha and 6.4 actions, greedy line 5.14 ha and 21.9 actions. | The paired area interval includes zero. The clearer advantage is fewer actions. |
 | [District test](../data/results/district.json), 20 sites | At expected spread, minimum cut averaged 7.21 ha and greedy line 6.60 ha. Both contained all 100 cases. At double spread they contained 97 and 79 respectively. | Performance changes with terrain and spread assumptions. Each response knew the simulated rate. |
 | [Checked opening orders](ROBUST.md), 400 doubled-rate cases | 391 contained with either approach. Mean saving 1.39 ha, 95% interval −1.43 to +5.87 ha. | Testing a stronger first line can help individual cases. The comparison does not establish a general area benefit. |
 | [Station placement](RISK_LINK.md), 340 paired scenarios | Risk-weighted siting averaged 3.4 ha burned, against 3.2 ha with uniform fuel weighting. | The regional ranking has not shown an advantage over the simpler siting rule. |

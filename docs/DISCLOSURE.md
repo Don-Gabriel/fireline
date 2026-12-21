@@ -14,7 +14,7 @@ All code in `fireline/`, `scripts/` and `tests/` was written during the event.
 - **OpenAI Codex.** Used for the submission work after the initial prototype, including
   tests, additional evaluations, software changes, documentation, the revised deck and
   a scripted demo. The demo uses simulated incidents and local rendering with Playwright
-  and FFmpeg. The team remains responsible for interpreting the results.
+  and FFmpeg. The additional ignition check, grid comparison, resource correction and paired dispatch studies also used Codex. The team remains responsible for interpreting the results.
 
 - **Claude Code (Anthropic).** Used for research, design, writing the code, the tests and the
   documentation, working with the team. Commits made with it carry a co-author line. The

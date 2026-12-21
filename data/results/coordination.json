@@ -11,9 +11,9 @@
    "doubled_orders": 13.44,
    "fires_with_a_doubled_order": 345,
    "failed_attacks": 0.0,
-   "actions": 9.0,
+   "actions": 9.2,
    "saved_ha": 126.3,
-   "saved_ha_per_action": 14.02,
+   "saved_ha_per_action": 13.74,
    "saved_ha_per_unit_hour": 10.86,
    "contained_min": 203.0
   },
@@ -27,9 +27,9 @@
    "doubled_orders": 0.0,
    "fires_with_a_doubled_order": 0,
    "failed_attacks": 0.0,
-   "actions": 6.2,
+   "actions": 6.4,
    "saved_ha": 131.1,
-   "saved_ha_per_action": 21.23,
+   "saved_ha_per_action": 20.52,
    "saved_ha_per_unit_hour": 17.26,
    "contained_min": 152.0
   },
@@ -43,9 +43,9 @@
    "doubled_orders": 15.99,
    "fires_with_a_doubled_order": 344,
    "failed_attacks": 0.0,
-   "actions": 8.8,
+   "actions": 8.9,
    "saved_ha": 126.5,
-   "saved_ha_per_action": 14.45,
+   "saved_ha_per_action": 14.15,
    "saved_ha_per_unit_hour": 11.09,
    "contained_min": 200.0
   },
@@ -59,9 +59,9 @@
    "doubled_orders": 13.09,
    "fires_with_a_doubled_order": 348,
    "failed_attacks": 0.0,
-   "actions": 10.0,
+   "actions": 10.3,
    "saved_ha": 126.5,
-   "saved_ha_per_action": 12.61,
+   "saved_ha_per_action": 12.33,
    "saved_ha_per_unit_hour": 10.91,
    "contained_min": 203.0
   },
@@ -75,9 +75,9 @@
    "doubled_orders": 0.0,
    "fires_with_a_doubled_order": 0,
    "failed_attacks": 0.0,
-   "actions": 21.3,
+   "actions": 21.9,
    "saved_ha": 131.1,
-   "saved_ha_per_action": 6.16,
+   "saved_ha_per_action": 5.99,
    "saved_ha_per_unit_hour": 13.69,
    "contained_min": 176.0
   }
@@ -112,10 +112,10 @@
     "fires_more": 0
    },
    "actions": {
-    "fewer": 15.1,
+    "fewer": 15.5,
     "ci": [
-     14.5,
-     15.8
+     14.9,
+     16.1
     ],
     "fires_fewer": 400,
     "fires_more": 0
@@ -152,15 +152,15 @@
    "actions": {
     "fewer": 2.8,
     "ci": [
-     2.0,
+     1.9,
      3.7
     ],
-    "fires_fewer": 124,
-    "fires_more": 67
+    "fires_fewer": 122,
+    "fires_more": 70
    }
   }
  },
  "largest_difference_from_scorecard_ha": 0.0,
  "runs_compared_with_scorecard": 2400,
- "commit": "42a497d"
+ "commit": "feaa3f4"
 }

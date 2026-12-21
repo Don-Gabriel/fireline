@@ -1,5 +1,8 @@
 # FIRELINE — research and build plan
 
+> **Historical record.** The [22 December engineering log](ENGINEERING_LOG.md) supersedes earlier resource totals. The [submission checklist](SUBMISSION.md) gives the revised deadlines. Preserve the original figures below for provenance.
+
+
 Ooty Hacks 2026, Mission 01: Autonomous Wildfire Simulation & Containment Intelligence.
 Written 19 Dec 2026, 17:30 IST. Hackathon clock: 16:00 on 19 Dec to 16:00 on 20 Dec.
 
