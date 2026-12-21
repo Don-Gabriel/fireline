@@ -4,13 +4,13 @@
 
 ## One-minute live comparison
 
-Load the original wind-shift ZIP from **Blackout** before the demonstration. Open **Live trial → Run trial** and verify **CAL01 model**.
+Load the wind-shift ZIP in **Blackout**. In **Live trial** select **Blackout edge** for the submitted method. Use **Masinagudi · 3107 · 1× · 90° · Partial**, press **Run trial** and check **CAL01 model**. A practice label means the fitted model is missing.
 
-> Both maps start the same fire. At hour two the wind turns, one drone fails and the satellite feed slows down. At hour three these gold cells show where each forecast expects fire next. Six units act on each forecast. Jump to hour eight. The experimental terrain forecast reduced the area from 100 to 93 hectares in this run.
+> At hour two the wind turns, a drone stops reporting and satellite reports slow down. At hour three the gold cells show where each forecast expects new fire in the next 30 minutes. Both sides get the same six units. Jump to hour eight. The previous forecast reaches 245 hectares. Blackout edge reaches 243.
 >
-> Change seed 3200 to 3201. The terrain forecast ranks new burns better again, yet two extra hectares burn. Across 360 such simulated wind changes and partial outages, terrain reduced area by 3.07 hectares on average against the previous model. None fully stopped by hour eight.
+> Change only the seed to 3108 and run again. Blackout ranks new fire better here too, yet the fire reaches 238 hectares against 218. A better ranking can still put crews in the wrong place. Across 360 wind turns with partial sensor loss, the average reduction was 0.96 hectares. Neither method fully stopped those fires within eight hours.
 
-If asked about the actual Blackout entry, select **Blackout edge**. Its separate 360-case comparison shows 0.96 ha less on average. [Review all comparisons](TRIALS.md).
+The two examples illustrate a win and a loss. [All cases and uncertainty intervals](TRIALS.md) provide the estimate. **Terrain + edge** is a separate experiment. Its 100 versus 93 ha result on seed 3200 belongs to that experiment alone.
 
 ## A four-minute practice pitch
 
@@ -307,7 +307,7 @@ Open [README.md](../README.md) and [finetune_briefing_model.py](../scripts/finet
 
 #### 40. What would you do with another month?
 
-First run the frozen evaluation on the organisers’ files when they arrive and publish the limitations alongside the results. Then compare predicted arrival times with surveyed perimeters, measured fuels and actual travel records. Ask duty officers and Tamil-speaking crew leaders to review exercise orders, warnings and handoffs before any field trial.
+Test whether a crew can finish before the fire arrives using independent fire perimeters, measured fuels and actual travel records. Both dispatch changes we tried on simulated fires worsened the average area reached. I would test any replacement on fresh cases with the same fleet and a decision rule set in advance. Ask duty officers and Tamil-speaking crew leaders to review exercise orders, warnings and handoffs before any field trial.
 
 Open [TEST_PROTOCOL.md](TEST_PROTOCOL.md) and [USER_GUIDE.md](USER_GUIDE.md).
 

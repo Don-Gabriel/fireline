@@ -33,6 +33,8 @@ The organisers will send portal details, credentials and a demonstration video s
 
 On the 400 reference simulations, the strongest baseline and minimum cut both averaged 5.1 hectares burned. Minimum cut used 6.4 actions per fire against 21.9, with 24 minutes less to containment. The 52% reduction applies to the comparison with nearest flame on 80 worst-day simulations. The additional district cases expose a trade-off between area and containment. None of these simulations measures real-world lives, money or land saved.
 
+In the separate [Blackout edge comparison](TRIALS.md), the submitted forecast reduced mean area reached at eight hours by 0.96 ha, or 0.15%, across 360 simulated wind turns with partial sensor loss. The 95% interval was 0.23 to 1.76 ha. Neither forecast achieved a full stop in those cases. [Two dispatch alternatives](DISPATCH_STUDY.md) increased average area, so the submission keeps the original dispatch rule. The larger terrain result belongs to an experiment. Blind accuracy is unknown.
+
 ## Before submitting
 
 1. Watch the organisers’ portal walkthrough. Check the required fields, upload limits, allowed file types and any speaking limit. Confirm the team ID is OTY167.

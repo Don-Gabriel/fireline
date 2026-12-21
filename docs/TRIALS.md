@@ -16,9 +16,13 @@ The first reduction is **0.15%** of the previous forecast’s mean burned area. 
 
 1. Start the [local desk](../README.md). For the measured models, open **Blackout → Run from ZIP** and select the original participant wind-shift ZIP. Wait for **Download results**. The model stays in server memory until shutdown or the next successful run. A saved replay alone does not load the model.
 2. Choose **Live trial → Run trial**. Check the **CAL01 model** label. Without the ZIP, **Practice model** uses a sample fleet and compares wind alone with wind plus heat, with an optional terrain estimate. Practice outcomes are excluded from every table.
-3. Start with the first terrain experiment case, **Masinagudi · 3200 · 1× · 90° · Partial · Terrain + edge**. At **2 h** a drone goes silent and satellite reports take 30 minutes longer. At **3 h** inspect the same cell on both maps. The gold cells are the next 30-minute estimates. Numbered markers show the units and dashed lines point to their next targets.
-4. Press **Play** or jump to **8 h**. Previous and unopposed each reach 100 ha. Terrain + edge reaches 93 ha. Switch to **Blackout edge** for the actual ZIP forecast method, which also reaches 100 ha here.
-5. Return to **Terrain + edge**, change the seed to **3201** and run again. Its AP rises from 0.187 to 0.421 against the previous forecast, yet area increases from 348 to 350 ha. Choose **Thermal + weather** to see both responses converge. Change wind, site or speed to rerun at the same clock time.
+3. Select **Blackout edge** with **Masinagudi · 3107 · 1× · 90° · Partial**. Run and jump to **8 h**. The previous forecast reaches 245 ha and the submission reaches 243 ha. Change only the seed to **3108** and run again. The previous forecast reaches 218 ha and the submission reaches 238 ha. These examples show how the same method can help and hurt. See the [speaker notes](QUESTIONS.md#one-minute-live-comparison).
+
+### Optional follow-up with the experimental terrain forecast
+
+1. Start with the first terrain experiment case, **Masinagudi · 3200 · 1× · 90° · Partial · Terrain + edge**. At **2 h** a drone goes silent and satellite reports take 30 minutes longer. At **3 h** inspect the same cell on both maps. The gold cells are the next 30-minute estimates. Numbered markers show the units and dashed lines point to their next targets.
+2. Press **Play** or jump to **8 h**. Previous and unopposed each reach 100 ha. Terrain + edge reaches 93 ha. Switch to **Blackout edge** for the actual ZIP forecast method, which also reaches 100 ha here.
+3. Return to **Terrain + edge**, change the seed to **3201** and run again. Its AP rises from 0.187 to 0.421 against the previous forecast, yet area increases from 348 to 350 ha. Choose **Thermal + weather** to see both responses converge. Change wind, site or speed to rerun at the same clock time.
 
 ![Live trial at three hours, showing the paired maps, forecast ranking and eight-hour result](img/trial.png)
 
