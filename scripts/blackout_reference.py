@@ -24,7 +24,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts import evaluate_on_organisers as protocol, freeze_models  # noqa: E402
-from fireline import coordination, ingest  # noqa: E402
+from fireline import blackout, coordination, ingest  # noqa: E402
 
 OUT = ROOT / "outputs" / "blackout-reference"
 REPORT = ROOT / "docs" / "ORGANISERS_TEST.md"
@@ -100,7 +100,36 @@ def prepare(path: Path, folder: Path):
                  weather_duplicates=len(weather)-len(w), removed_speed=int(w.wind_speed.isna().sum()),
                  kmh=int((w.speed_unit == "km/h").sum()), rounded_rest=int((units.cooldown_min % 10 != 0).sum()),
                  burnable=int(loaded.land.burnable.sum()), checks=[r.to_dict() for r in loaded.reports])
+    loaded.tables["terrain"] = t
     return loaded, audit
+
+
+def grid_variants(control):
+    """Change one input convention per step. The original loaded grid remains intact."""
+    t = control.tables["terrain"]
+    if not t.land_cover.isin(["grass", "forest", "shrub", "rock"]).all():
+        raise ValueError("Unknown reference cover")
+    elevation, density, moisture, burnable = map(np.flipud, blackout.terrain_features(t))
+    if not all(np.isfinite(a).all() for a in (density, moisture)):
+        raise ValueError("Incomplete Blackout terrain after cover imputation")
+
+    # In Blackout, +y points north. The simulator places north at row zero.
+    # Rebuild the Landscape so its cached north-facing slope changes sign.
+    source = control.land
+    north = replace(source, **{name: np.flipud(getattr(source, name))
+                               for name in (*LAYERS, "burnable", "passable", "value")})
+    if not np.allclose(north.elevation, elevation, rtol=0, atol=1e-9):
+        raise ValueError("Elevation conversion differs between terrain loaders")
+    start, = control.scenarios["S1"][0]
+    ignition = (63 - start[0], start[1])
+    if not burnable[ignition]:
+        raise ValueError("Reference ignition would be on rock")
+    units = [(unit, (63 - row, col)) for unit, (row, col) in control.units]
+    aligned = replace(control, land=north, units=units, scenarios={"S1": ([ignition], [])})
+    masked = replace(north, burnable=burnable)
+    shared = replace(masked, density=density, moisture=moisture)
+    return {"control": control, "north": aligned, "masked": replace(aligned, land=masked),
+            "blackout": replace(aligned, land=shared)}
 
 
 def simulate(data):
@@ -131,44 +160,10 @@ def simulate(data):
     return results, times
 
 
-def markdown(result):
-    a = result["audit"]
-    lines = ["# PS1 frozen simulation on Blackout reference inputs", "",
-             "**Scope.** The bonus archive supplies a reference landscape, fleet and weather. "
-             "The main challenge labels are unavailable. This is a synthetic scenario comparison. "
-             "It cannot establish blind accuracy or field effectiveness.", "",
-             "The [test protocol](TEST_PROTOCOL.md) fixes the models, planner and comparison cases. "
-             f"The freeze dated {result['frozen_at']} passed before this run. No model was fitted or tuned. "
-             "Only three reference files were read. Historical transitions, calibration labels and blind "
-             "packets play no part. Full reference weather is isolated from checkpoint inference.", "",
-             "## Input checks", "",
-             "| Reference member | SHA-256 |", "|---|---|"]
-    lines.extend(f"| {name}.csv | `{digest}` |" for name, digest in a["sha256"].items())
-    lines += ["", f"- Terrain had {a['terrain_rows']:,} rows. Removing {a['terrain_duplicates']} exact repeats "
-              "left 4,096 unique cells. Coordinates agreed with row-major IDs and 100 m spacing. "
-              f"{a['feet']} elevations in feet were multiplied by 0.3048. The frozen density threshold above 0.05 "
-              f"marks {a['burnable']:,} burnable cells. Cover labels do not override measured fuel.",
-              f"- Weather had {a['weather_rows']:,} station hours including {a['weather_duplicates']} exact repeats. "
-              f"After deduplication {a['kmh']} entries used km/h. Speeds were converted to m/s, omitting "
-              f"{a['removed_speed']} missing measurements from the hourly vector means. The loader interpolates "
-              "speed to ten minutes and holds direction until the next hour. The calendar date is a placeholder.",
-              "- Six units retain the supplied start cells, speeds and capacities. A speed in m/min divided by "
-              "ten gives cells per step. Cooldowns are rounded up to the next full ten-minute interval "
-              f"for {a['rounded_rest']} units. All use the frozen crew action and attack rules. No roads are supplied.",
-              "- There is one reference start at C2015. Each response gets the same wind, spotting settings, "
-              "seed zero and 96 ten-minute steps. Units start after 60 minutes unless specified otherwise.", "",
-              "### Loader findings", ""]
-    for check in a["checks"]:
-        for fault in check["findings"]:
-            lines.append(f"- {fault['column']} · {fault['failed']} {fault['check']} · {fault['action']}.")
-    lines += ["", "## Paired responses", "",
-              "Final area includes ground sealed inside a contained line that will still burn. A dash means "
-              "containment was not reached or the response took no actions. Idle minutes and duplicate orders "
-              "count from dispatch through containment or the end of the run. In the withdrawal case the frozen "
-              "engine's action and travel totals exclude the withdrawn unit. No asset layer was supplied, so "
-              "every value-loss total is zero.", ""]
-    for label, runs in result["runs"].items():
-        lines += [f"### {label}", "",
+def response_tables(title, groups):
+    lines = [f"### {title}", ""]
+    for label, runs in groups.items():
+        lines += [f"#### {label}", "",
                   "| Response | Final ha | Contained | Time, min | Actions | Travel, km | Saved ha/action | Idle unit-min | Duplicate orders |",
                   "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
         for key, m in runs.items():
@@ -185,7 +180,79 @@ def markdown(result):
                       f"Baseline minus minimum cut was {delta:+.0f} ha.")
         lines += ["", f"The lowest baseline area was {runs[best]['final_ha']:.0f} ha "
                   f"({', '.join(tied)}). {comparison}", ""]
+    return lines
+
+
+def markdown(result):
+    a, variants = result["audit"], result["variants"]
+    lines = ["# PS1 frozen simulation on Blackout reference inputs", "",
+             "**Scope.** The bonus archive supplies a reference landscape, fleet and weather. "
+             "The main challenge labels are unavailable. This is a synthetic scenario comparison. "
+             "It cannot establish blind accuracy or field effectiveness.", "",
+             "The [test protocol](TEST_PROTOCOL.md) fixes the models, planner and comparison cases. "
+             f"The freeze dated {result['frozen_at']} passed before this run. No model was fitted or tuned. "
+             "Only three reference files were read. Historical transitions, calibration labels and blind "
+             "packets play no part. Full reference weather is isolated from checkpoint inference.", "",
+             "## Input checks", "",
+             "| Reference member | SHA-256 |", "|---|---|"]
+    lines.extend(f"| {name}.csv | `{digest}` |" for name, digest in a["sha256"].items())
+    lines += ["", f"- Terrain had {a['terrain_rows']:,} rows. Removing {a['terrain_duplicates']} exact repeats "
+              "left 4,096 unique cells. Coordinates agreed with row-major IDs and 100 m spacing. "
+              f"{a['feet']} elevations in feet were multiplied by 0.3048. The frozen density threshold above 0.05 "
+              f"marks {a['burnable']:,} cells burnable on the original control.",
+              f"- Weather had {a['weather_rows']:,} station hours including {a['weather_duplicates']} exact repeats. "
+              f"After deduplication {a['kmh']} entries used km/h. Speeds were converted to m/s, omitting "
+              f"{a['removed_speed']} missing measurements from the hourly vector means. The loader interpolates "
+              "speed to ten minutes and holds direction until the next hour. The calendar date is a placeholder.",
+              "- Six units retain the supplied start cells, speeds and capacities. A speed in m/min divided by "
+              "ten gives cells per step. Cooldowns are rounded up to the next full ten-minute interval "
+              f"for {a['rounded_rest']} units. All use the frozen crew action and attack rules. No roads are supplied.",
+              "- There is one reference start at C2015. Each response gets the same wind, spotting settings, "
+              "seed zero and 96 ten-minute steps. Units start after 60 minutes unless specified otherwise.", "",
+              "### Loader findings", ""]
+    for check in a["checks"]:
+        for fault in check["findings"]:
+            lines.append(f"- {fault['column']} · {fault['failed']} {fault['check']} · {fault['action']}.")
+    lines += ["", "## Grid sensitivity", "",
+              "The original control places ascending cell IDs in successive simulator rows. "
+              "Blackout assumes positive y "
+              "points north. The simulator counts rows south, so the aligned grid maps each cell to "
+              "`(63 − y_m / 100, x_m / 100)`. C2015 moves from row 31 to row 32 and stays at column 31. "
+              "The mapping applies to terrain, ignition and all six crew starts. Slopes are recomputed. "
+              "Meteorological wind bearings stay unchanged. This is a coordinate convention, with no "
+              "external georeferencing available to settle the north axis.", "",
+              "Each step below changes one assumption. The final step uses [Blackout terrain preparation]"
+              "(../fireline/blackout.py) directly. The core simulator keeps its original passability rule, "
+              "so nonburnable rock can still be walked across. The density and rock masks were calculated "
+              "without using CAL01 truth.", "",
+              "| Mapping | Burnable cells | What changed from the previous row |",
+              "|---|---:|---|",
+              f"| Original control | {a['burnable']:,} | Original rows and density threshold |",
+              f"| North | {variants['north']['burnable']:,} | Reflect rows, including all start cells |",
+              f"| Rock | {variants['masked']['burnable']:,} | Use the non-rock mask |",
+              f"| Blackout grid | {variants['blackout']['burnable']:,} | Use land-cover medians for invalid fuel "
+              "and moisture, with a map median fallback |", "",
+              "Each response was run on all four mappings. Each entry below shows the final hectares "
+              "without a response, followed by the final hectares with minimum cut.", "",
+              "| Condition | Original control | North | Rock | Blackout grid |",
+              "|---|---:|---:|---:|---:|"]
+    all_runs = [result["runs"], *(variants[key]["runs"] for key in ("north", "masked", "blackout"))]
+    for label in result["runs"]:
+        pairs = [f"{response[label][protocol.NONE]['final_ha']:.0f} / "
+                 f"{response[label][protocol.MC]['final_ha']:.0f}" for response in all_runs]
+        lines.append(f"| {label} | " + " | ".join(pairs) + " |")
+    lines += ["", "## Paired responses", "",
+              "Final area includes ground sealed inside a contained line that will still burn. A dash means "
+              "containment was not reached or the response took no actions. Idle minutes and duplicate orders "
+              "count from dispatch through containment or the end of the run. All mappings include actions "
+              "and distance accumulated before a unit was withdrawn. Earlier reports dropped that work. "
+              "No asset layer was supplied, so every value-loss total is zero.", ""]
+    lines += response_tables("Original control", result["runs"])
+    lines += response_tables("Blackout grid", variants["blackout"]["runs"])
     lines += ["## Interpretation and reproduction", "",
+              "The wind turn and withdrawal occur at minute 120. If a response contains the fire before "
+              "then, its containment time cannot demonstrate adaptation to the change. The "
+              "[paired wind and outage trials](TRIALS.md) measure a separate dispatch experiment.", "",
               "One start provides no independent sample for uncertainty intervals. The four cases are "
               "stress tests on that same start. Risk AUC, average precision, top-area shares, observed "
               "burn overlap and arrival-time error require matching main challenge labels. None are "
@@ -209,15 +276,23 @@ def main():
     if drift:
         raise SystemExit(f"Freeze mismatch: {drift}")
     data, audit = prepare(args.zip, OUT / "input")
-    runs, times = simulate(data)
-    result = freeze_models.plain(dict(frozen_at=frozen["frozen_at"], audit=audit, runs=runs))
+    grids = grid_variants(data)
+    runs, times = simulate(grids["control"])
+    variants = {}
+    for key in ("north", "masked", "blackout"):
+        print(f"Mapping: {key}", flush=True)
+        extra, timings = simulate(grids[key])
+        variants[key] = dict(burnable=int(grids[key].land.burnable.sum()), runs=extra)
+        times.extend(timings)
+    result = freeze_models.plain(dict(frozen_at=frozen["frozen_at"], audit=audit, runs=runs,
+                                      variants=variants))
     files = {OUT / "results.json": json.dumps(result, indent=2, allow_nan=False) + "\n", REPORT: markdown(result)}
     for path, content in files.items():
         if args.check:
             if not path.is_file() or path.read_text(encoding="utf-8") != content:
                 raise SystemExit(f"Reference replay mismatch: {path.name}")
         else:
-            path.write_text(content, encoding="utf-8")
+            path.write_text(content, encoding="utf-8", newline="\n")
     info = dict(code_commit=protocol.git("rev-parse", "HEAD"), seconds_total=time.perf_counter() - start,
                 mean_plan_ms=float(np.mean(times)), plans=len(times))
     (OUT / "run_info.json").write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
