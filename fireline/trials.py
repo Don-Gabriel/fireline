@@ -140,7 +140,7 @@ def _indices(mask):
     return np.flatnonzero(mask).tolist()
 
 
-def _arm(sim, ignition, seed, outage, calibration, method, frames, *, policy="legacy"):
+def _arm(sim, ignition, seed, outage, calibration, method, frames, *, policy="legacy", full_initial=False):
     terrain = sim.land
     land = tuple(np.flipud(a) for a in (terrain.elevation, terrain.density, terrain.moisture, terrain.burnable))
     fleet = Dispatcher(_fleet(calibration, land[-1]), policy=policy)
@@ -176,7 +176,8 @@ def _arm(sim, ignition, seed, outage, calibration, method, frames, *, policy="le
             issue = t
             risk = np.flipud(prob[2]).ravel()
             if t == FIRST:
-                initial = risk
+                # Dispatch comparisons require every layer. Forecast AP uses only the 30-minute grid.
+                initial = prob.copy() if full_initial else risk
         if t == SHIFT:
             # Weather is constant hereafter and only unburned destinations can be treated.
             edge_times = sim.edge_times()

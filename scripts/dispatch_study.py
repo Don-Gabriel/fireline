@@ -49,7 +49,7 @@ def evaluate(case):
     control = None
     for arm in POLICIES:
         _, initial, outcome = trials._arm(fire.copy(), ignition, seed, outage, MODEL,
-                                          "edge", False, policy=arm)
+                                          "edge", False, policy=arm, full_initial=True)
         if control is not None and not np.array_equal(initial, control):
             raise ValueError("Different initial forecast")
         control = initial

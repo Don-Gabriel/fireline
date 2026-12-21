@@ -1,7 +1,4 @@
 """Independent controls for the prospective dispatch experiment."""
-import json
-from pathlib import Path
-
 import numpy as np
 import pytest
 
@@ -60,3 +57,24 @@ def test_paired_dispatch_uses_old_edge_for_control_and_repeats():
     old = trials.run_trial(site, seed, turn, outage, factor, frames=False)
     for metric in ("ha", "stop", "attempts", "lines"):
         assert record[f"legacy_{metric}"] == old[f"updated_{metric}"]
+
+
+def test_first_decision_checks_all_four_maps(monkeypatch):
+    # The old experimental interface returned only the 30-minute ranking.
+    # A change to the 60-minute map also changes what dispatch sees.
+    original = trials.Forecaster.forecast
+    initial_calls = 0
+
+    def altered(self, step, models):
+        nonlocal initial_calls
+        x, maps, base, diagnostics = original(self, step, models)
+        if step == trials.FIRST:
+            initial_calls += 1
+            if initial_calls == 2:
+                maps = maps.copy()
+                maps[3] = maps[2]
+        return x, maps, base, diagnostics
+
+    monkeypatch.setattr(trials.Forecaster, "forecast", altered)
+    with pytest.raises(ValueError, match="Different initial forecast"):
+        study.evaluate(("hills", 3830, 1, 90, "partial"))
