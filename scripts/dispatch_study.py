@@ -1,0 +1,195 @@
+"""Paired dispatch comparison. Synthetic interventions and a separate fixed CAL01 replay."""
+from __future__ import annotations
+
+import argparse
+from collections import Counter, defaultdict
+from concurrent.futures import ProcessPoolExecutor
+from itertools import product
+import json
+import os
+from pathlib import Path
+from statistics import fmean
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+if __name__ in ("__main__", "__mp_main__"):
+    for key in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
+        os.environ[key] = "1"
+
+import numpy as np
+
+from fireline import blackout as b, trials
+from fireline.blackout_dispatch import Dispatcher
+from fireline.blackout_run import Forecaster
+from scripts import trial_report
+
+POLICIES = ("legacy", "arrival")
+SEEDS = range(4100, 4112)
+CONDITIONS = ((90, "partial"), (180, "partial"), (90, "none"), (90, "total"))
+RECORDS = ROOT / "data/results"
+MODEL = None
+
+
+def cases():
+    return [(site, seed, factor, turn, outage)
+            for site, seed, factor, (turn, outage) in product(
+                trials.SITES, SEEDS, trial_report.FACTORS, CONDITIONS)]
+
+
+def init(calibration):
+    global MODEL
+    MODEL = calibration
+
+
+def evaluate(case):
+    site, seed, factor, turn, outage = case
+    fire, ignition = trials._scenario(site, seed, turn, factor)
+    result = dict(site=site, seed=seed, factor=factor, turn=turn, outage=outage)
+    control = None
+    for arm in POLICIES:
+        _, initial, outcome = trials._arm(fire.copy(), ignition, seed, outage, MODEL,
+                                          "edge", False, policy=arm)
+        if control is not None and not np.array_equal(initial, control):
+            raise ValueError("Different initial forecast")
+        control = initial
+        result.update({arm + "_" + k: v for k, v in outcome.items()})
+    return result
+
+
+def _stats(rows):
+    changes = defaultdict(int)
+    wins = losses = 0
+    for row in rows:
+        d = row["legacy_ha"] - row["arrival_ha"]
+        changes[row["site"], row["seed"]] += d
+        wins += d > 0
+        losses += d < 0
+    rng = np.random.default_rng(trial_report.BOOTSTRAP_SEED)
+    draws = rng.choice([changes[k] for k in sorted(changes)],
+                       size=(trial_report.RESAMPLES, len(changes)))
+    n = len(rows)
+    out = dict(n=n, clusters=len(changes), wins=wins, losses=losses, ties=n-wins-losses,
+               delta_ha=sum(changes.values())/n,
+               ci95_ha=np.percentile(draws.sum(axis=1)/n, [2.5, 97.5]).tolist(),
+               seed_ci95_ha=trial_report.seed_interval(rows, *POLICIES))
+    for arm in POLICIES:
+        for key in ("attempts", "lines", "ha"):
+            out[arm + "_" + key] = fmean(r[arm + "_" + key] for r in rows)
+        out[arm + "_stops"] = sum(r[arm + "_stop"] is not None for r in rows)
+    return out
+
+
+def summary(rows):
+    expected = set(cases())
+    for row in rows:
+        key = tuple(row[k] for k in ("site", "seed", "factor", "turn", "outage"))
+        if key not in expected:
+            raise ValueError(f"Unexpected or duplicate trial {key}")
+        expected.remove(key)
+        for arm in POLICIES:
+            area, attempts, lines, stop = (row[arm + "_" + k] for k in ("ha", "attempts", "lines", "stop"))
+            if (any(type(n) is not int for n in (area, attempts, lines))
+                    or not 1 <= area <= 4096 or not 0 <= lines <= attempts <= 6*6*len(trials.DECISIONS)
+                    or (stop is not None and (type(stop) is not int or stop % 10 or not 120 <= stop <= 480))):
+                raise ValueError(f"Invalid results in {key}")
+    if expected:
+        raise ValueError(f"Missing {len(expected)} cases")
+    result = {loss: _stats([r for r in rows if r["outage"] == loss])
+              for loss in ("partial", "none", "total")}
+    partial = [r for r in rows if r["outage"] == "partial"]
+    for name in ("factor", "turn", "site"):
+        result[name] = {str(v): _stats([r for r in partial if r[name] == v])
+                        for v in sorted({r[name] for r in partial})}
+    main = result["partial"]
+    result["eligible"] = (main["ci95_ha"][0] > 0
+                          and main["arrival_stops"] >= main["legacy_stops"]
+                          and all(result[loss]["ci95_ha"][1] >= 0 for loss in ("none", "total")))
+    return result
+
+
+def classify(labels, work):
+    """Which deadlines can we resolve from a fixed, two-horizon truth record?"""
+    counts = dict(targets=0, burning=0, already_affected=0, new30=0, new30_by_finish=0,
+                  new60_only=0, new60_only_by_finish=0, outside=0)
+    for cell, finish in work:
+        active, affected, soon, later = labels[cell]
+        counts["targets"] += 1
+        if active:
+            counts["burning"] += 1
+        elif affected:
+            counts["already_affected"] += 1
+        elif soon:
+            counts["new30"] += 1
+            counts["new30_by_finish"] += int(finish >= 3)
+        elif later:
+            counts["new60_only"] += 1
+            counts["new60_only_by_finish"] += int(finish >= 6)
+        else:
+            counts["outside"] += 1
+    return counts
+
+
+def audit(archive):
+    data, _ = b.load_archive(archive)
+    land = b.terrain_features(data["terrain"])
+    predictor = Forecaster(data, land, "CAL01")
+    dispatch = {p: Dispatcher(data["resources"], policy=p) for p in POLICIES}
+    sums = {p: Counter() for p in POLICIES}
+    xs, ys = [], []
+    for step in b.STEPS:
+        models = b.fit(np.vstack(xs), np.vstack(ys), np.tile(land[-1].ravel(), len(xs))) if xs else None
+        x, probabilities, _, _ = predictor.forecast(step, models)
+        jobs = {}
+        for policy, d in dispatch.items():
+            d.plan(step, probabilities, land[-1])
+            jobs[policy] = [(c, t-step) for u in d.units for t, c, work in u.schedule if work]
+        y = b.labels(data, step, land[-1])
+        for policy in POLICIES:
+            sums[policy].update(classify(y, jobs[policy]))
+        xs.append(x)
+        ys.append(y)
+    return sums
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("archive", type=Path, nargs="?")
+    parser.add_argument("--workers", type=int, choices=range(1, 13), default=4)
+    parser.add_argument("--out", type=Path, default=ROOT / "outputs/dispatch-study")
+    parser.add_argument("--report-only", action="store_true", help="verify published rows without the archive")
+    parser.add_argument("--check", action="store_true", help="compare the fresh results with the public evidence")
+    args = parser.parse_args()
+    if args.report_only:
+        rows = [json.loads(s) for s in (RECORDS / "dispatch_pairs.jsonl").read_text().splitlines()]
+        result = summary(rows)
+        if result != json.loads((RECORDS / "dispatch_summary.json").read_text()):
+            raise SystemExit("Summary differs from the public record")
+        print("The 720 synthetic case records match the published summary.")
+    else:
+        if not args.archive or args.out.resolve() == RECORDS.resolve():
+            parser.error("Use the local archive and a separate output directory")
+        args.out.mkdir(parents=True, exist_ok=True)
+        path = args.out / "dispatch_pairs.jsonl"
+        temporary = path.with_suffix(".part")
+        calibration = trials.calibrate(args.archive)
+        with ProcessPoolExecutor(args.workers, initializer=init, initargs=(calibration,)) as pool:
+            with temporary.open("w", encoding="utf-8", newline="\n") as stream:
+                for n, row in enumerate(pool.map(evaluate, cases()), 1):
+                    stream.write(json.dumps(row, sort_keys=True, allow_nan=False) + "\n")
+                    if n % 24 == 0:
+                        stream.flush()
+                        print(f"{n}/720", flush=True)
+        result = summary([json.loads(s) for s in temporary.read_text().splitlines()])
+        temporary.replace(path)
+        for name, data in [("dispatch_summary", result), ("dispatch_calibration", audit(args.archive))]:
+            (args.out / (name + ".json")).write_text(json.dumps(data, sort_keys=True, indent=2,
+                  allow_nan=False) + "\n", encoding="utf-8", newline="\n")
+        if args.check:
+            for name in (path.name, "dispatch_summary.json", "dispatch_calibration.json"):
+                if (args.out / name).read_text() != (RECORDS / name).read_text():
+                    raise SystemExit("Different from public record: " + name)
+    print(json.dumps(result["partial"], indent=2), "Eligible:", result["eligible"])
+
+
+if __name__ == "__main__":
+    main()

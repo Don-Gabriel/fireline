@@ -140,10 +140,10 @@ def _indices(mask):
     return np.flatnonzero(mask).tolist()
 
 
-def _arm(sim, ignition, seed, outage, calibration, method, frames):
+def _arm(sim, ignition, seed, outage, calibration, method, frames, *, policy="legacy"):
     terrain = sim.land
     land = tuple(np.flipud(a) for a in (terrain.elevation, terrain.density, terrain.moisture, terrain.burnable))
-    fleet = Dispatcher(_fleet(calibration, land[-1]))
+    fleet = Dispatcher(_fleet(calibration, land[-1]), policy=policy)
     sensors = Sensors(seed, outage, calibration.sources if calibration else SOURCES, ignition, sim.weather)
     predictor = Forecaster(sensors.inputs, land, "TRIAL")
     positions = [_flip(u.pos) for u in fleet.units]

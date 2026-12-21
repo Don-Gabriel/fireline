@@ -141,3 +141,45 @@ def test_no_invalid_or_duplicate_resources(row):
     ok = ("A", "C0001", 45, 1, 5)
     with pytest.raises(ValueError):
         Dispatcher(fleet(ok, ok))
+
+
+def test_after_finish_credit_respects_fire_first_at_both_deadlines():
+    from fireline.blackout_dispatch import after_finish
+    finish = np.array([1, 2, 3, 4, 5, 6, 7, np.inf])
+    expected = [.7, .6, .5, 1/3, 1/6, 0., 0., 0.]
+    np.testing.assert_allclose(after_finish(.3, .8, finish), expected, atol=1e-12)
+    assert after_finish(.8, .8, 3) == 0
+
+
+def test_arrival_policy_rejects_late_work_and_prioritises_intercept():
+    p, land = grid()
+    p[2, 0, 20] = p[3, 0, 20] = .96  # finish 30, first half only
+    p[3, 0, 50] = 1                  # finish 60
+    p[3, 0, 21] = .5                 # finish 40, second half
+    units = fleet(("A", "C0000", 100, 2, 0))
+    assert Dispatcher(units).plan(18, p, land)[0]["target_cell"] == "C0020"
+    row, = Dispatcher(units, policy="arrival").plan(18, p, land)
+    assert row["route"] == "C0021"
+    assert row["finish_min"] == 40
+    p[3, 0, 21] = 0
+    assert Dispatcher(units, policy="arrival").plan(18, p, land)[0]["action"] == "hold"
+    with pytest.raises(ValueError):
+        Dispatcher(units, policy="unknown")
+
+
+def test_arrival_policy_preserves_fleet_limits_and_adjacency():
+    p, land = grid()
+    p[3, 0, :15] = .6
+    p[0, 0, 0] = .9
+    land[0, 2] = False
+    d = Dispatcher(fleet(("A", "C0001", 100, 1, 25), ("B", "C0004", 100, 5, 10)), policy="arrival")
+    a, b = d.plan(18, p, land)
+    assert a["route"] == "C0001"
+    assert 1 < b["line_cells"] <= 3
+    cells = [int(c[1:]) for c in b["route"].split()]
+    assert all(x > 2 for x in cells) and len(set(cells)) == len(cells)
+    assert all(abs(i-j) == 1 for i, j in zip(cells, cells[1:]))
+    assert b["finish_min"] < 60
+    assert d.plan(19, p, land)[0]["cooldown_left_min"] == 30
+    with pytest.raises(ValueError):
+        d.plan(19, p, land)

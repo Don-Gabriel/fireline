@@ -66,10 +66,24 @@ def _graph(safe):
     return graph + graph.T
 
 
+def after_finish(soon, later, finish):
+    """Probability of first spread *after* work and by step six.
+
+    Interpolate cumulative probability linearly within each 30-minute bin.
+    The simulator advances the fire before recording work at the same tick.
+    """
+    early = soon * np.clip((3 - finish) / 3, 0, 1)
+    late = np.maximum(0, later - soon) * np.clip((6 - finish) / 3, 0, 1)
+    return early + late
+
+
 class Dispatcher:
     """Maximise spread priority jointly, then extend each assigned line one cell per round."""
 
-    def __init__(self, resources: pd.DataFrame):
+    def __init__(self, resources: pd.DataFrame, *, policy="legacy"):
+        if policy not in ("legacy", "arrival"):
+            raise ValueError("Unknown dispatch policy")
+        self.policy = policy
         self.units = []
         if resources.empty or resources["unit_id"].duplicated().any() or resources["unit_id"].isna().any():
             raise ValueError("Expected a nonempty fleet with distinct unit IDs")
@@ -124,8 +138,10 @@ class Dispatcher:
                 home_paths = {i: (dist[k], pred[k]) for k, i in enumerate(active)}
             arrival = elapsed + np.ceil(dist / (speed * DT))
             finish = arrival + 1
-            # Late work gets no credit for cells forecast to burn in the first half hour.
-            risk = np.where(finish <= 3, later + .5 * soon, np.maximum(0, later - soon))
+            if self.policy == "arrival":
+                risk = after_finish(soon, later, finish)
+            else:  # Preserve the published forecast-only comparison.
+                risk = np.where(finish <= 3, later + .5 * soon, np.maximum(0, later - soon))
             scores = np.where(available & (finish <= 6), weight * risk / (1 + .05 * arrival), 0.)
             extend = []
             for k, cell in zip(*linear_sum_assignment(scores, maximize=True)):
