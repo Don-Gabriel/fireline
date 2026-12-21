@@ -1,43 +1,43 @@
 {
-  "reference_sha256_excluding_timings": "4931229fdf4d5fd6a107077a7649527c64f610205d1aed1c43945339960c9949",
+  "reference_sha256_excluding_timings": "c7037b4e18b13542e99101559d3588d98d314dd34c68115bcecbbdc567adb1c7",
   "all": {
     "fires": 400,
     "strategies": {
       "checked first order": {
         "area_ha": 50.6,
         "contained": 391,
-        "actions": 30.6,
+        "actions": 31.19,
         "burnovers": 7
       },
       "expected first order": {
         "area_ha": 52.0,
         "contained": 391,
-        "actions": 29.62,
-        "burnovers": 16
+        "actions": 30.15,
+        "burnovers": 17
       },
       "greedy line": {
         "area_ha": 40.63,
         "contained": 370,
-        "actions": 41.22,
+        "actions": 41.94,
         "burnovers": 21
       },
       "head attack": {
         "area_ha": 209.31,
         "contained": 311,
-        "actions": 91.76,
-        "burnovers": 41
+        "actions": 92.2,
+        "burnovers": 42
       },
       "min-cut containment": {
         "area_ha": 46.02,
         "contained": 394,
-        "actions": 26.64,
+        "actions": 27.21,
         "burnovers": 9
       },
       "nearest flame": {
         "area_ha": 172.9,
         "contained": 356,
-        "actions": 85.22,
-        "burnovers": 14
+        "actions": 85.67,
+        "burnovers": 15
       },
       "no intervention": {
         "area_ha": 454.83,
@@ -48,8 +48,8 @@
       "protect values": {
         "area_ha": 165.78,
         "contained": 358,
-        "actions": 88.47,
-        "burnovers": 24
+        "actions": 89.03,
+        "burnovers": 25
       }
     },
     "changed": 205,
@@ -316,38 +316,38 @@
       "checked first order": {
         "area_ha": 87.89,
         "contained": 75,
-        "actions": 38.89,
+        "actions": 41.83,
         "burnovers": 4
       },
       "expected first order": {
         "area_ha": 87.24,
         "contained": 75,
-        "actions": 37.6,
-        "burnovers": 3
+        "actions": 40.26,
+        "burnovers": 4
       },
       "greedy line": {
         "area_ha": 61.86,
         "contained": 70,
-        "actions": 43.79,
+        "actions": 47.4,
         "burnovers": 4
       },
       "head attack": {
         "area_ha": 261.24,
         "contained": 54,
-        "actions": 109.46,
-        "burnovers": 6
+        "actions": 111.7,
+        "burnovers": 7
       },
       "min-cut containment": {
         "area_ha": 72.54,
         "contained": 76,
-        "actions": 31.7,
+        "actions": 34.52,
         "burnovers": 2
       },
       "nearest flame": {
         "area_ha": 209.31,
         "contained": 69,
-        "actions": 97.79,
-        "burnovers": 1
+        "actions": 100.03,
+        "burnovers": 2
       },
       "no intervention": {
         "area_ha": 502.16,
@@ -358,8 +358,8 @@
       "protect values": {
         "area_ha": 205.61,
         "contained": 69,
-        "actions": 103.51,
-        "burnovers": 6
+        "actions": 106.33,
+        "burnovers": 7
       }
     },
     "changed": 31,

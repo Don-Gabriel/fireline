@@ -44,13 +44,13 @@ the [reproduction record](../data/results/reproduce.json). The new experiment ch
 <!-- table: robust_work -->
 | Response | Mean final area (ha) | Contained out of 400 | Mean actions | Total simulated burnovers |
 |---|---:|---:|---:|---:|
-| Expected first order | 52.00 | 391 | 29.62 | 16 |
-| Checked first order | 50.60 | 391 | 30.60 | 7 |
-| Minimum cut with the actual rate | 46.02 | 394 | 26.64 | 9 |
-| Greedy line | 40.63 | 370 | 41.22 | 21 |
-| Protect values | 165.78 | 358 | 88.47 | 24 |
-| Head attack | 209.31 | 311 | 91.76 | 41 |
-| Nearest flame | 172.90 | 356 | 85.22 | 14 |
+| Expected first order | 52.00 | 391 | 30.15 | 17 |
+| Checked first order | 50.60 | 391 | 31.19 | 7 |
+| Minimum cut with the actual rate | 46.02 | 394 | 27.21 | 9 |
+| Greedy line | 40.63 | 370 | 41.94 | 21 |
+| Protect values | 165.78 | 358 | 89.03 | 25 |
+| Head attack | 209.31 | 311 | 92.20 | 42 |
+| Nearest flame | 172.90 | 356 | 85.67 | 15 |
 | Left alone | 454.83 | 0 | 0.00 | 0 |
 <!-- /table -->
 
