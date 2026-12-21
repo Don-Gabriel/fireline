@@ -11,6 +11,7 @@ import re
 
 import numpy as np
 import pandas as pd
+from scipy.ndimage import maximum_filter, uniform_filter
 from scipy.optimize import linear_sum_assignment
 from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import dijkstra
@@ -81,7 +82,7 @@ class Dispatcher:
     """Maximise spread priority jointly, then extend each assigned line one cell per round."""
 
     def __init__(self, resources: pd.DataFrame, *, policy="legacy"):
-        if policy not in ("legacy", "arrival"):
+        if policy not in ("legacy", "arrival", "front"):
             raise ValueError("Unknown dispatch policy")
         self.policy = policy
         self.units = []
@@ -117,6 +118,15 @@ class Dispatcher:
         available = safe & ~self.treated & (later > 0)
         uncertainty = 4 * later * (1 - later)
         weight = (1 - affected) * (1 - burning) * (1 + .25 * uncertainty)
+        if self.policy == "front":
+            # Prefer a band of threatened cells to an isolated high value. No
+            # location, observed fire or packet outside the current maps enters.
+            support = uniform_filter(later.reshape(land.shape), size=3, mode="constant")
+            weight *= 1 + support.ravel()
+            # A loaded crew may stop along its checked path back if the whole
+            # two-cell neighbourhood has low cumulative exposure by minute 60.
+            exposure = (affected + later).reshape(land.shape)
+            staging = maximum_filter(exposure, size=5, mode="nearest").ravel() < .2
         rows, routes = [], [[] for _ in self.units]
         for u in self.units:
             rows.append(dict(unit_id=u.name, start_cell=_cell(u.pos), target_cell=None, eta_min=None,
@@ -138,8 +148,12 @@ class Dispatcher:
                 home_paths = {i: (dist[k], pred[k]) for k, i in enumerate(active)}
             arrival = elapsed + np.ceil(dist / (speed * DT))
             finish = arrival + 1
-            if self.policy == "arrival":
+            if self.policy in ("arrival", "front"):
                 risk = after_finish(soon, later, finish)
+                if self.policy == "front":
+                    # Compare expected exposure per remaining ten-minute interval.
+                    # At or beyond minute 60, after_finish is already zero.
+                    risk /= np.maximum(1, 6 - finish)
             else:  # Preserve the published forecast-only comparison.
                 risk = np.where(finish <= 3, later + .5 * soon, np.maximum(0, later - soon))
             scores = np.where(available & (finish <= 6), weight * risk / (1 + .05 * arrival), 0.)
@@ -183,4 +197,6 @@ class Dispatcher:
                 node = int(previous[node])
                 steps = math.ceil((length - distances[node]) / (u.speed * DT) - 1e-10)
                 u.schedule.append((depart + steps, node, False))
+                if self.policy == "front" and len(route) < u.load and staging[node]:
+                    break
         return rows

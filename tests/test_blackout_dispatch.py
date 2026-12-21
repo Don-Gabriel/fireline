@@ -183,3 +183,36 @@ def test_arrival_policy_preserves_fleet_limits_and_adjacency():
     assert d.plan(19, p, land)[0]["cooldown_left_min"] == 30
     with pytest.raises(ValueError):
         d.plan(19, p, land)
+
+
+def test_front_preserves_boundaries_and_returns_to_buffered_staging():
+    p, land = grid()
+    p[3, 0, 30] = .7
+    p[3, 0, 50] = 1.
+    p[2, 0, 20] = p[3, 0, 20] = .95
+    d = Dispatcher(fleet(("A", "C0000", 100, 2, 25)), policy="front")
+    row, = d.plan(18, p, land)
+    assert row["route"] == "C0030" and row["finish_min"] == 40
+    # Still on the original route at minute 20, then work and withdraw.
+    assert (20, 20, False) in d.units[0].schedule
+    assert d.units[0].schedule[-1] == (23, 27, False)
+    p.fill(0)
+    row, = d.plan(30, p, land)
+    assert row["start_cell"] == "C0027" and row["load_cells"] == 1
+    assert row["action"] == "hold"
+
+
+def test_front_requires_a_buffer_and_returns_after_emptying_load():
+    for cap in (1, 2):
+        p, land = grid()
+        p[3, 0, 30] = .7
+        if cap == 2:
+            # Exposure next to the return path forbids waiting there.
+            p[1, 1, :31] = .4
+        d = Dispatcher(fleet(("A", "C0000", 100, cap, 25)), policy="front")
+        d.plan(18, p, land)
+        assert d.units[0].schedule[-1][1] == 0
+        if cap == 1:
+            assert d.units[0].schedule[-1][0] == 28
+            row, = d.plan(23, p, land)
+            assert row["action"] == "hold" and row["cooldown_left_min"] == 20

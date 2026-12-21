@@ -91,3 +91,14 @@ def test_study_table_includes_negative_results_and_costs():
     assert "360 / 0 / 0" in output
     assert "5.00 / 4.00" in output
     assert "4.00 / 3.00" in output
+
+
+def test_second_experiment_uses_disjoint_cases_and_a_stricter_interval():
+    assert set(study.cases("front")).isdisjoint(study.cases())
+    rows = [{k.replace("arrival_", "front_"): v + 100 if k == "seed" else v
+             for k, v in r.items()} for r in sample()]
+    report = study.summary(rows, "front")
+    assert report["candidate"] == "front" and report["eligible"]
+    assert report["partial"]["ci975_ha"] == [2., 2.]
+    with pytest.raises(ValueError):
+        study.summary(rows)
