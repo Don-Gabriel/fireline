@@ -97,6 +97,15 @@ def write_json(path, obj):
     path.write_text(json.dumps(obj, sort_keys=True, allow_nan=False, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
+def package_submission(out):
+    """Use fixed archive metadata so the same files replay across Windows and Linux."""
+    with zipfile.ZipFile(out / "Fireline-Blackout.zip", "w") as bundle:
+        for name in ("predictions.csv", "dispatch.csv", "audit.json", "development.json"):
+            entry = zipfile.ZipInfo(name, (2026, 12, 21, 0, 0, 0))
+            entry.create_system = 0  # Match the original Windows export on every host.
+            bundle.writestr(entry, (out/name).read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
+
+
 def run(archive, out, *, on_fit=None, review_timing=False):
     data, hashes = b.load_archive(archive)
     land = b.terrain_features(data["terrain"])
@@ -166,10 +175,7 @@ def run(archive, out, *, on_fit=None, review_timing=False):
                terrain_rows=len(data["terrain"]), thermal_rows=len(data["thermal_packets"]),
                weather_rows=len(data["weather_packets"]), checkpoints=audit))
     write_json(out / "index.json", dict(ready=True, scenarios=b.SCENARIOS, cutoffs=b.STEPS))
-    with zipfile.ZipFile(out / "Fireline-Blackout.zip", "w") as bundle:
-        for name in ("predictions.csv", "dispatch.csv", "audit.json", "development.json"):
-            bundle.writestr(zipfile.ZipInfo(name, (2026, 12, 21, 0, 0, 0)), (out/name).read_bytes(),
-                            compress_type=zipfile.ZIP_DEFLATED)
+    package_submission(out)
     if review_timing:
         columns = ["scenario_id", "cutoff_step", "unit_id", "cell_id", "finish_min", "at_horizon",
                    "affected_by_finish", "spread_after_finish"]

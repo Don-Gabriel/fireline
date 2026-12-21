@@ -50,7 +50,7 @@ python scripts/blackout.py PATH_TO_ZIP --timing-review
 python scripts/blackout.py PATH_TO_ZIP --timing-review --verify
 ```
 
-The additional `outputs/blackout/dispatch_timing.csv` stays outside the submission archive. Each row corresponds to one scheduled treatment cell in CAL01 or a blind scenario. Holds and travel steps are excluded. For each cell the report uses the actual scheduled completion time and the four forecast layers at issue. It reads no future labels.
+The additional `outputs/blackout/dispatch_timing.csv` stays outside the submission archive. Regenerating without `--timing-review` leaves any previous report in place and prints a warning. Verification checks the file whenever present. Use `--timing-review --verify` to require the file even in a new directory. Each row corresponds to one scheduled treatment cell in CAL01 or a blind scenario. Holds and travel steps are excluded. For each cell the report uses the actual scheduled completion time and the four forecast layers at issue. It reads no future labels.
 
 - `affected_by_finish` includes estimated existing damage plus new spread through completion.
 - `spread_after_finish` covers the remaining probability of new spread by minute 60.
