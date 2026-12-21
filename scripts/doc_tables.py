@@ -146,16 +146,39 @@ def timing(ev: dict) -> str:
 
 def blackout(_ev: dict) -> str:
     record = json.loads((ROOT / "data/results/blackout.json").read_text(encoding="utf-8"))
-    rows = ["| Target | ROC AUC | AP | Brier | Radial AP | Radial Brier |", "|---|---:|---:|---:|---:|---:|"]
+    rows = ["| Target | ROC AUC | AP | Previous AP | Wind AP | Brier | Previous Brier | Wind Brier |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|"]
     for key, name in (("burning_now", "Burning now"), ("affected_now", "Affected so far"),
                       ("new_affected_3", "New by 30 min"), ("new_affected_6", "New by 60 min")):
-        a, b = record["model"][key], record["radial"][key]
-        rows.append(f"| {name} | {a['auc']:.3f} | {a['ap']:.3f} | {a['brier']:.4f} | "
-                    f"{b['ap']:.3f} | {b['brier']:.4f} |")
+        a, b, c = (record[method][key] for method in ("model", "previous", "radial"))
+        rows.append(f"| {name} | {a['auc']:.3f} | {a['ap']:.3f} | {b['ap']:.3f} | {c['ap']:.3f} | "
+                    f"{a['brier']:.4f} | {b['brier']:.4f} | {c['brier']:.4f} |")
     return "\n".join(rows)
 
 
-TABLES = {"blackout": blackout, "district": district, "timing": timing, "worst_days": worst_days,
+def blackout_hits(_ev: dict) -> str:
+    record = json.loads((ROOT / "data/results/blackout.json").read_text(encoding="utf-8"))
+    rows = ["| Step | Elapsed | All new cells | Fireline | Previous | Wind only |",
+            "|---|---:|---:|---:|---:|---:|"]
+    for step in record["steps"]:
+        h = record["top100"][str(step)]["new_affected_3"]
+        rows.append(f"| {step} | {step // 6} h | {h['total']} | {h['model']} | {h['previous']} | {h['radial']} |")
+    return "\n".join(rows)
+
+
+def blackout_stress(_ev: dict) -> str:
+    record = json.loads((ROOT / "data/results/blackout.json").read_text(encoding="utf-8"))
+    rows = ["| Packet stream | AP | Previous AP | Brier | Previous Brier |", "|---|---:|---:|---:|---:|"]
+    for key, pair in record["stress"].items():
+        label = {"as_received": "As received", "delay_30min": "All arrivals 30 min late",
+                 "without_both": "No thermal or weather reports"}.get(key, key.replace("without_", "No "))
+        a, b = pair["model"], pair["previous"]
+        rows.append(f"| {label} | {a['ap']:.3f} | {b['ap']:.3f} | {a['brier']:.4f} | {b['brier']:.4f} |")
+    return "\n".join(rows)
+
+
+TABLES = {"blackout": blackout, "blackout_hits": blackout_hits, "blackout_stress": blackout_stress,
+          "district": district, "timing": timing, "worst_days": worst_days,
           "real": real, "baselines": baselines, "against_greedy": against_greedy,
           "pooled": pooled, "doubled": doubled}
 

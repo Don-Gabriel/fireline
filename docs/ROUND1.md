@@ -131,7 +131,7 @@ Across 400 simulations on four sites, the planner and the strongest baseline bot
 
 ## Bonus mission · The Blackout
 
-[The offline replay](BLACKOUT.md) reconstructs active and cumulative fire probability, predicts new spread over 30 and 60 minutes and coordinates six units under resource constraints. It filters by packet arrival before handling missing, late and contradictory observations. The development scenario gave a pooled active-fire ROC AUC of 0.914 on the four later checkpoints. We exported 40,960 predictions and 60 unit decisions for BLIND01 and BLIND02. Their accuracy remains unknown.
+[The offline replay](BLACKOUT.md) reconstructs active and cumulative fire probability, predicts new spread over 30 and 60 minutes and coordinates six units under resource constraints. It filters by packet arrival before handling missing, late and contradictory observations. Across four later CAL01 checkpoints, tracking the fire edge raised 30-minute average precision from 0.234 to 0.357. The wind-only baseline scored 0.237. With all reports delayed another 30 minutes, Fireline scored 0.351. These are development results. We exported 40,960 predictions and 60 unit decisions for BLIND01 and BLIND02. Their accuracy remains unknown.
 
 ## Use of Adaption
 

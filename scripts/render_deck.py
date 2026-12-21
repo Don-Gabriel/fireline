@@ -86,7 +86,10 @@ def facts() -> dict[str, str]:
         result["obs" + suffix] = f"{built['observed_m']['q50']:.0f}"
         result["sim" + suffix] = f"{built['simulated_m']['q50']:.0f}"
     bonus = json.loads((ROOT / "data/results/blackout.json").read_text(encoding="utf-8"))
-    result["calActive"] = f"{bonus['model']['burning_now']['auc']:.3f}"
+    hits = bonus["top100"]["54"]["new_affected_3"]
+    result.update(calHits=str(hits["model"]), oldHits=str(hits["previous"]), windHits=str(hits["radial"]))
+    result["calBefore"] = f"{bonus['previous']['new_affected_3']['ap']:.3f}"
+    result["calAfter"] = f"{bonus['model']['new_affected_3']['ap']:.3f}"
     result["blindRows"] = f"{bonus['blind_rows']:,}"
     return result
 

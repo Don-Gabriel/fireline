@@ -14,6 +14,8 @@ This is a research prototype for simulated exercises. Field use would require va
 
 **Bonus mission · [The Blackout](docs/BLACKOUT.md)**. Open **Blackout → Run from ZIP**, choose the participant release and select **Download results**. The local desk computes four probability layers and six unit assignments per checkpoint. The two blind scenarios contain 40,960 cell forecasts. Their labels are unavailable. [Frozen reference comparison](docs/ORGANISERS_TEST.md) · [Dispatch method](docs/BLACKOUT_DISPATCH.md).
 
+For a quick comparison, choose **CAL01 → 9 h → New in 30 min**. After the wind reversed, 41 of Fireline’s 100 highest-ranked cells became newly affected. The previous model found 16 and the wind baseline found 20. Across four later checkpoints, 30-minute average precision rose from 0.234 to 0.357 on this development scenario. [Forecast and sensor outage checks](docs/BLACKOUT.md#development-results)
+
 ![The same fire under three responses: left alone, nearest flame, and our minimum-cut planner](docs/img/compare.png)
 
 **The idea.** What is the cheapest line that
