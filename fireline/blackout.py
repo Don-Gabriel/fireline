@@ -37,6 +37,10 @@ def load_archive(path: Path):
         raise ValueError("Unexpected checkpoint or horizon")
     if set(data["calibration_truth"].scenario_id) != {"CAL01"}:
         raise ValueError("Only CAL01 labels are permitted")
+    if len(data["resources"]) != 6 or len(data["sensor_sources"]) != 4:
+        raise ValueError("Expected six units and four sensor sources")
+    if len(data["calibration_truth"]) != 5*N*N or len(data["scenario_catalog"]) != 3:
+        raise ValueError("Incomplete participant data")
     return data, hashes
 
 
@@ -64,10 +68,17 @@ def available(df, scenario, step):
                   & (df.event_step >= 0) & (df.event_step <= df.available_step)].copy()
 
 
+def converted(values, units, factors):
+    """Force numeric arrays even when pandas preserves string dtype on an empty map."""
+    scale = units.map(factors).to_numpy(dtype=float, na_value=np.nan)
+    raw = pd.to_numeric(values, errors="coerce").to_numpy(dtype=float, na_value=np.nan)
+    return pd.Series(raw * scale, index=values.index, dtype=float)
+
+
 def wind_history(frame, step):
     """Robust station consensus by event time. Directions describe where the wind comes from."""
     w = frame.sort_values(["available_step", "packet_id"], kind="stable").drop_duplicates("packet_id").copy()
-    speed = w.wind_speed * w.speed_unit.map({"km/h": 1/3.6, "m/s": 1.})
+    speed = converted(w.wind_speed, w.speed_unit, {"km/h": 1/3.6, "m/s": 1.})
     ok = speed.between(0, 45) & w.wind_from_deg.between(0, 360)
     w = w.loc[ok].copy()
     direction = np.radians(w.wind_from_deg)
@@ -84,7 +95,7 @@ def wind_history(frame, step):
 
 def thermal(frame, sources):
     t = frame.sort_values(["available_step", "packet_id"], kind="stable").drop_duplicates("packet_id").copy()
-    t["heat"] = t.thermal_value * t.thermal_unit.map({"fraction": 1., "pct": .01})
+    t["heat"] = converted(t.thermal_value, t.thermal_unit, {"fraction": 1., "pct": .01})
     t["idx"] = pd.Index(CELLS).get_indexer(t.cell_id)
     t = t.loc[t.heat.between(0, 1) & t.source_id.isin(sources) & (t.idx >= 0)].copy()
     t["q"] = t.quality_hint.fillna(.5).clip(.05, 1)

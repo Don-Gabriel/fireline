@@ -12,7 +12,7 @@ This is a research prototype for simulated exercises. Field use would require va
 
 **Try it locally.** With Python 3.11 installed, run `.\run.bat` on Windows or `./run.sh` on Linux or macOS. The browser opens the desk after setup. Start with **Daily bulletin**, check the date, then **Plan an incident**. The offline example uses historical weather. [Follow the exercise](docs/USER_GUIDE.md).
 
-**Bonus mission · [The Blackout](docs/BLACKOUT.md)**. With the participant ZIP on your own machine, run `python scripts/blackout.py PATH_TO_ZIP` in the desk environment. Open **Blackout** to replay four probability layers and six unit assignments at each checkpoint. The two blind scenarios contain 40,960 cell forecasts. Their labels are unavailable. [Frozen reference comparison](docs/ORGANISERS_TEST.md) · [Dispatch method](docs/BLACKOUT_DISPATCH.md).
+**Bonus mission · [The Blackout](docs/BLACKOUT.md)**. Open **Blackout → Run from ZIP**, choose the participant release and select **Download results**. The local desk computes four probability layers and six unit assignments per checkpoint. The two blind scenarios contain 40,960 cell forecasts. Their labels are unavailable. [Frozen reference comparison](docs/ORGANISERS_TEST.md) · [Dispatch method](docs/BLACKOUT_DISPATCH.md).
 
 ![The same fire under three responses: left alone, nearest flame, and our minimum-cut planner](docs/img/compare.png)
 

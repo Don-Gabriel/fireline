@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from fireline import blackout as b, server
-from scripts.blackout import combine, prior
+from fireline.blackout_run import combine, prior
 
 
 def packets():
@@ -49,15 +49,27 @@ def test_conflicts_late_duplicates_and_inconsistent_event_times():
     assert diag == stats
 
 
-def test_entire_observation_outage_is_finite():
+@pytest.mark.parametrize("missing", [("thermal_packets",), ("weather_packets",),
+                                     ("thermal_packets", "weather_packets")])
+def test_observation_outage_is_finite(missing):
     data = packets()
-    for k in ("thermal_packets", "weather_packets"):
+    for k in missing:
         data[k] = data[k].iloc[:0]
     x, diag = b.features(data, ground(), "CAL01", 18)
-    assert np.isfinite(x).all() and diag["thermal"] == diag["weather"] == 0
-    assert not diag["sources"]
+    assert np.isfinite(x).all()
+    assert diag["thermal"] == (0 if "thermal_packets" in missing else 3)
+    assert diag["weather"] == (0 if "weather_packets" in missing else 2)
+    assert bool(diag["sources"]) == ("thermal_packets" not in missing)
     with pytest.raises(ValueError):
         b.features(data, ground(), "BLIND01", 17)
+
+
+def test_unit_conversion_handles_empty_arrow_strings_and_bad_values():
+    text = pd.Series(["5", "missing", "0.8"], dtype="string[pyarrow]")
+    codes = pd.Series(["pct", "pct", "unknown"], dtype="string[pyarrow]")
+    assert b.converted(text.iloc[:0], codes.iloc[:0], {"pct": .01}).dtype == np.float64
+    actual = b.converted(text, codes, {"pct": .01})
+    assert actual.iloc[0] == .05 and actual.iloc[1:].isna().all()
 
 
 def test_conditional_probability_identities_and_memory():
@@ -88,3 +100,34 @@ def test_desk_only_serves_enumerated_checkpoint_files(tmp_path, monkeypatch):
     assert client.get("/api/blackout/BLIND01/18").json() == {"step": 18}
     for invalid in ("BLIND01/12", "truth/18", "BLIND03/18"):
         assert client.get("/api/blackout/" + invalid).status_code == 404
+
+
+def test_run_from_desk_keeps_last_complete_replay_on_failure(monkeypatch, tmp_path):
+    from fireline import blackout_run
+    monkeypatch.setenv("FIRELINE_BLACKOUT_DIR", str(tmp_path))
+    monkeypatch.setattr(server, "_blackout_result", {})
+    client = TestClient(server.app)
+    headers = {"Content-Type": "application/zip"}
+    assert client.get("/api/blackout/export").status_code == 404
+    assert client.post("/api/blackout/run", content=b"bad").status_code == 415
+    assert client.post("/api/blackout/run", headers=headers, content=b"bad").status_code == 422
+    visited = []
+
+    def run(archive, out):
+        visited.append(archive)
+        if archive.read_bytes() != b"fixture":
+            raise ValueError("private input")
+        out.mkdir()
+        (out / "index.json").write_text('{"ready": true}')
+        (out / "CAL01-18.json").write_text('{"step": 18}')
+        (out / "Fireline-Blackout.zip").write_bytes(b"forecast")
+
+    monkeypatch.setattr(blackout_run, "run", run)
+    response = client.post("/api/blackout/run", headers=headers, content=b"fixture")
+    assert response.json() == {"ready": True, "exportable": True}
+    result = client.post("/api/blackout/run", headers=headers, content=b"invalid")
+    assert result.status_code == 422 and "private input" not in result.text
+    assert client.get("/api/blackout/CAL01/18").json()["step"] == 18
+    assert client.get("/api/blackout/export").content == b"forecast"
+    assert all(not f.parent.exists() for f in visited)
+    assert not list(tmp_path.iterdir())

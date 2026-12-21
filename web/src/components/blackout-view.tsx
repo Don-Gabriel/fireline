@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { clock, compass, fileUrl } from "@/lib/api";
 
-type Catalogue = { ready: boolean; scenarios: string[]; cutoffs: number[] };
+type Catalogue = { ready: boolean; scenarios: string[]; cutoffs: number[]; exportable?: boolean };
 type Order = {
   unit_id: string;
   start_cell: string;
@@ -73,7 +73,7 @@ function Unavailable({ retry, failed }: { retry: () => void; failed?: boolean })
       </h3>
       <p className="mt-2 max-w-2xl text-ink-soft">
         {failed && "Check that the local Fireline server is running. "}
-        Run this command from the project folder with the path to the Blackout release ZIP, then refresh.
+        Choose the participant ZIP above. For the command line, run the following from the project folder, then refresh.
       </p>
       <code className="my-4 block w-fit rounded bg-sheet px-3 py-2 text-sm wrap-anywhere">python scripts/blackout.py PATH_TO_ZIP</code>
       <Button size="lg" className="min-h-11" onClick={retry}>Refresh replay</Button>
@@ -83,6 +83,36 @@ function Unavailable({ retry, failed }: { retry: () => void; failed?: boolean })
 
 export function BlackoutView() {
   const { data, pending, retry } = useReplay<Catalogue>("/api/blackout");
+  const input = useRef<HTMLInputElement>(null);
+  const [running, setRunning] = useState(false);
+  const [message, setMessage] = useState("");
+  const [failure, setFailure] = useState("");
+
+  async function evaluate(file: File) {
+    setFailure("");
+    setMessage("");
+    if (file.size > 8_000_000 || !file.name.toLowerCase().endsWith(".zip")) {
+      setFailure("Choose the original participant ZIP, under 8 MB.");
+      return;
+    }
+    setRunning(true);
+    try {
+      const response = await fetch(fileUrl("/api/blackout/run"), {
+        method: "POST", headers: { "Content-Type": "application/zip" }, body: file,
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ready) {
+        setFailure(result.detail || "Could not read the participant release.");
+        return;
+      }
+      setMessage("Run complete. 40,960 blind cell forecasts and 60 unit decisions are ready. Download before closing the desk.");
+      retry();
+    } catch {
+      setFailure("The local desk did not return a result. Check the server and try again.");
+    } finally {
+      setRunning(false);
+    }
+  }
   return (
     <section aria-labelledby="blackout-heading">
       <h2 id="blackout-heading" className="t-title text-[clamp(1.35rem,2.2vw,1.9rem)]">The Blackout · Synthetic replay</h2>
@@ -90,7 +120,26 @@ export function BlackoutView() {
         Estimate where fire is spreading when sensors go quiet. Each checkpoint uses only packets that arrived by then.
         All six assignments are simulated.
       </p>
-      {pending ? <p role="status" className="py-10">Checking for a local replay…</p>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <input type="file" accept=".zip,application/zip" ref={input} hidden aria-label="Participant ZIP"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (file) void evaluate(file);
+          }} />
+        <Button className="min-h-11" disabled={running} onClick={() => input.current?.click()}>
+          {running ? "Computing forecasts…" : "Run from ZIP"}
+        </Button>
+        {!running && data?.exportable && (
+          <a className="inline-flex min-h-11 items-center px-2 font-semibold underline underline-offset-4"
+            href={fileUrl("/api/blackout/export")} download>Download results</a>
+        )}
+        <span className="text-sm text-ink-soft">Runs on the desk computer. The input archive is discarded after processing.</span>
+      </div>
+      {failure && <p role="alert" className="mt-3 text-destructive">{failure}</p>}
+      {message && <p role="status" className="mt-3">{message}</p>}
+      {running ? <p role="status" className="py-10">Checking packet times, estimating fire spread and assigning six units across 15 checkpoints…</p>
+        : pending ? <p role="status" className="py-10">Checking for a local replay…</p>
         : data?.ready && data.scenarios?.length && data.cutoffs?.length ? <Replay catalogue={data} />
         : <Unavailable retry={retry} failed={data?.ready !== false} />}
     </section>

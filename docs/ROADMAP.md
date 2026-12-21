@@ -660,7 +660,7 @@ Never cut: A (the test on their data), H1 (stronger baselines), K1–K4 (anyone 
 - [ ] Verify this release on GitHub Actions after the push.
 - [x] Supply the one-command launcher and retry an interrupted installation.
 - [x] Run the container and verify the plan, incident, exports and phone page.
-- [ ] Time the final clean install from GitHub.
+- [x] Time a clean GitHub clone and launcher with cached dependencies. The first candidate took 106 seconds including the exercise checks.
 - [x] Provide one offline experiment command and document which inputs are archived.
 - [x] Supply the user and technical guides, model card, data sheet and disclosure.
 - [x] Check generated tables and slide figures against the measurement files.

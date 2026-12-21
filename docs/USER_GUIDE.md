@@ -173,7 +173,7 @@ you know better, enter the difference as **A unit is delayed**.
 
 ## The Blackout exercise
 
-Run [the bonus preparation command](BLACKOUT.md) once with the local ZIP. Open **Blackout**, choose a scenario and elapsed time, and switch between burning, affected and new spread within 30 or 60 minutes. Click the map or use the arrow keys to inspect a cell. Select a unit to highlight its proposed target. A hold means the planner requests review. These synthetic replay assignments are separate from the desk roster and incident record.
+Open **Blackout**, choose **Run from ZIP**, and select the participant archive. After the calculation, save the ZIP with **Download results**. See [the bonus guide](BLACKOUT.md) to repeat or verify it. Choose a scenario and elapsed time, and switch between burning, affected and new spread within 30 or 60 minutes. Click the map or use the arrow keys to inspect a cell. Select a unit to highlight its proposed target. A hold means the planner requests review. These synthetic replay assignments are separate from the desk roster and incident record.
 
 ## The other screens
 

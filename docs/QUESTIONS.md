@@ -23,7 +23,7 @@ The organisers’ speaking limit is unconfirmed. This practice version targets a
 | 3:02–3:16 | 13 | The cut is exact for its cost. The whole response is approximate. On small cases greedy line came closer to the minimum burn but did more work. |
 | 3:16–3:33 | 14 | What about real fires? Across 393 fires, the simulator underestimated median spread between satellite passes. In the held-out years it overestimated it. We need better field measurements. |
 | 3:33–3:43 | 15 | Greedy line burned less on additional sites. On the bonus reference start all active responses tied. |
-| 3:43–3:53 | 16 | Blackout estimates current fire and new spread from reports already received. We have 40,960 blind forecasts awaiting scoring. |
+| 3:43–3:53 | 16 | Load the ZIP in Fireline. We use only reports already received, assign six units and export 40,960 forecasts for blind scoring. |
 | 3:53–4:00 | 17 | Similar area, fewer actions. Turn the wind and see which crew gets a new task. |
 
 ### How to practise

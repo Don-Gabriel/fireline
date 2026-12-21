@@ -10,7 +10,10 @@ import json
 import os
 import re
 import socket
+from tempfile import TemporaryDirectory
+from threading import Lock
 import time
+import zipfile
 from dataclasses import replace
 from datetime import datetime
 from functools import lru_cache
@@ -21,6 +24,7 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field, StrictInt
 
 from . import copilot, exports, fieldpage, incidents, risklink
@@ -636,11 +640,68 @@ def _blackout_dir() -> Path:
     return Path(os.getenv("FIRELINE_BLACKOUT_DIR") or ROOT / "outputs" / "blackout")
 
 
+_blackout_lock = Lock()
+_blackout_result: dict[str, bytes] = {}
+
+
+def _blackout_file(name: str) -> bytes:
+    # Never expose an incomplete run or mix checkpoint files from two experiments.
+    snapshot = _blackout_result
+    return snapshot[name] if snapshot else (_blackout_dir() / name).read_bytes()
+
+
+def _process_blackout(body: bytes):
+    from .blackout_run import run
+    with TemporaryDirectory(prefix="fireline-bonus-") as folder:
+        path = Path(folder)
+        archive = path / "release.zip"
+        archive.write_bytes(body)
+        output = path / "results"
+        try:
+            run(archive, output)
+        except (zipfile.BadZipFile, ValueError, KeyError, TypeError, IndexError,
+                RuntimeError, AttributeError, OverflowError, EOFError) as exc:
+            raise HTTPException(422, "Use the original Blackout wind-shift ZIP with all participant tables.") from exc
+        return {f.name: f.read_bytes() for f in output.iterdir() if f.is_file()}
+
+
+@app.post("/api/blackout/run")
+async def run_blackout(request: Request):
+    """Run locally. A completed replay is held in memory until replaced or the desk exits."""
+    global _blackout_result
+    if request.headers.get("content-type") != "application/zip":
+        raise HTTPException(415, "Choose the Blackout ZIP.")
+    if not _blackout_lock.acquire(blocking=False):
+        raise HTTPException(409, "Another replay is running. Refresh when it finishes.")
+    try:
+        data = bytearray()
+        async for chunk in request.stream():
+            if len(data) + len(chunk) > 8_000_000:
+                raise HTTPException(413, "The participant ZIP must be under 8 MB.")
+            data.extend(chunk)
+        _blackout_result = await run_in_threadpool(_process_blackout, bytes(data))
+        return blackout_index()
+    finally:
+        _blackout_lock.release()
+
+
+@app.get("/api/blackout/export")
+def download_blackout() -> Response:
+    try:
+        body = _blackout_file("Fireline-Blackout.zip")
+    except (KeyError, OSError) as exc:
+        raise HTTPException(404, "Run the challenge to generate an export.") from exc
+    return Response(body, media_type="application/zip", headers={"Cache-Control": "no-store",
+                    "Content-Disposition": 'attachment; filename="Fireline-Blackout.zip"'})
+
+
 @app.get("/api/blackout")
 def blackout_index() -> dict:
     """Expose only the local derived replay. The input ZIP and truth are never served."""
     try:
-        return json.loads((_blackout_dir() / "index.json").read_text(encoding="utf-8"))
+        result = json.loads(_blackout_file("index.json"))
+        result["exportable"] = bool(_blackout_result) or (_blackout_dir() / "Fireline-Blackout.zip").is_file()
+        return result
     except (OSError, ValueError):
         return {"ready": False, "scenarios": [], "cutoffs": []}
 
@@ -650,7 +711,7 @@ def blackout_checkpoint(scenario: str, step: int) -> Response:
     if scenario not in ("CAL01", "BLIND01", "BLIND02") or step not in (18, 30, 42, 54, 66):
         raise HTTPException(404, "Unknown checkpoint.")
     try:
-        body = (_blackout_dir() / f"{scenario}-{step}.json").read_bytes()
+        body = _blackout_file(f"{scenario}-{step}.json")
     except OSError as exc:
         raise HTTPException(404, "Replay unavailable. Run the Blackout script locally.") from exc
     return Response(body, media_type="application/json", headers={"Cache-Control": "no-store"})
