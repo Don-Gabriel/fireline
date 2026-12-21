@@ -158,11 +158,13 @@ def blackout(_ev: dict) -> str:
 
 def blackout_hits(_ev: dict) -> str:
     record = json.loads((ROOT / "data/results/blackout.json").read_text(encoding="utf-8"))
-    rows = ["| Step | Elapsed | All new cells | Fireline | Previous | Wind only |",
-            "|---|---:|---:|---:|---:|---:|"]
+    rows = ["| Step | Elapsed | All new cells | Fireline hits | Previous hits | Wind hits | AP | Previous AP |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|"]
     for step in record["steps"]:
         h = record["top100"][str(step)]["new_affected_3"]
-        rows.append(f"| {step} | {step // 6} h | {h['total']} | {h['model']} | {h['previous']} | {h['radial']} |")
+        ap = record["checkpoint_ap_30"][str(step)]
+        rows.append(f"| {step} | {step // 6} h | {h['total']} | {h['model']} | {h['previous']} | {h['radial']} | "
+                    f"{ap['model']:.3f} | {ap['previous']:.3f} |")
     return "\n".join(rows)
 
 

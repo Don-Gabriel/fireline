@@ -19,13 +19,13 @@ Use Python 3.11 with [the desk dependencies](../requirements-run.txt) installed.
 ```sh
 python scripts/blackout.py PATH_TO_ZIP
 python scripts/blackout.py PATH_TO_ZIP --verify
-python scripts/blackout_stress.py PATH_TO_ZIP
+python scripts/blackout_stress.py PATH_TO_ZIP --check
 python -m fireline
 ```
 
 Open **Blackout**. Select the scenario, elapsed time and a layer. Click a cell or use arrow keys to compare all four estimates. Select a unit to see its target. The dashed connector joins endpoints and does not represent a travel route. The count between 25% and 75% describes ambiguous predictions. It is not a statistical interval.
 
-The stress test writes paired 30-minute metrics to `outputs/blackout-stress.json`. Compare those with the `stress` section of the [public record](../data/results/blackout.json). The command-line run writes `outputs/blackout/Fireline-Blackout.zip`. The replay uses the adjacent JSON files. A server may point to that folder with `FIRELINE_BLACKOUT_DIR`. For the standalone Windows build place the replay folder named `blackout` alongside the executable. The input archive, learned weights, forecasts and dispatch records stay out of the public repository.
+The stress test writes paired 30-minute metrics to `outputs/blackout-stress.json`. The check compares the nine stress cases and four checkpoint AP pairs with the [public record](../data/results/blackout.json). The command-line run writes `outputs/blackout/Fireline-Blackout.zip`. The replay uses the adjacent JSON files. A server may point to that folder with `FIRELINE_BLACKOUT_DIR`. For the standalone Windows build place the replay folder named `blackout` alongside the executable. The input archive, learned weights, forecasts and dispatch records stay out of the public repository.
 
 | File in the generated archive | Contents |
 |---|---|
@@ -75,15 +75,17 @@ For each later CAL01 checkpoint, train LightGBM only on earlier checkpoints whos
 
 Average precision (AP) measures how well the ranking finds positives. Higher is better. Brier score measures mean squared probability error. Lower is better. The new forecast improves both measures on all four tasks in this development replay.
 
-### How many of the top 100 were newly affected in 30 minutes?
+### How well did each checkpoint predict new spread within 30 minutes?
+
+Each method picks its own 100 highest-ranked cells. The hit counts show how many of those cells became newly affected. AP uses all 4,096 cells at that checkpoint.
 
 <!-- table: blackout_hits -->
-| Step | Elapsed | All new cells | Fireline | Previous | Wind only |
-|---|---:|---:|---:|---:|---:|
-| 30 | 5 h | 127 | 46 | 43 | 31 |
-| 42 | 7 h | 229 | 50 | 34 | 41 |
-| 54 | 9 h | 226 | 41 | 16 | 20 |
-| 66 | 11 h | 242 | 52 | 48 | 26 |
+| Step | Elapsed | All new cells | Fireline hits | Previous hits | Wind hits | AP | Previous AP |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 30 | 5 h | 127 | 46 | 43 | 31 | 0.398 | 0.385 |
+| 42 | 7 h | 229 | 50 | 34 | 41 | 0.396 | 0.282 |
+| 54 | 9 h | 226 | 41 | 16 | 20 | 0.288 | 0.172 |
+| 66 | 11 h | 242 | 52 | 48 | 26 | 0.391 | 0.317 |
 <!-- /table -->
 
 The desk computes these counts only after committing each forecast and dispatch. Ties use cell ID. Across 400 selections, the new method identified 189 new cells, compared with 141 for the previous method and 118 for wind alone. This fixed-size comparison is separate from pooled AP, which considers the full ranking.

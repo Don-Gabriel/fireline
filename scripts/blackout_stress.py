@@ -7,6 +7,7 @@ from pathlib import Path
 import sys
 
 import numpy as np
+from sklearn.metrics import average_precision_score
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -52,18 +53,30 @@ def stress(archive):
     for name, pair in forecasts.items():
         results[name] = {key: score(truth, np.vstack(predictions))["new_affected_3"]
                          for key, predictions in pair.items()}
-    return results
+    steps = {}
+    for index, step in enumerate(b.STEPS[1:]):
+        steps[str(step)] = {
+            name: round(float(average_precision_score(ys[index+1][:, 2], preds[index][:, 2])), 6)
+            for name, preds in forecasts["as_received"].items()
+        }
+    return {"stress": results, "checkpoint_ap_30": steps}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     parser.add_argument("--out", type=Path, default=ROOT / "outputs/blackout-stress.json")
+    parser.add_argument("--check", action="store_true", help="compare with the published CAL01 results")
     args = parser.parse_args()
     results = stress(args.archive)
     print(json.dumps(results, indent=2))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     write_json(args.out, results)
+    if args.check:
+        record = json.loads((ROOT / "data/results/blackout.json").read_text(encoding="utf-8"))
+        if any(record.get(key) != values for key, values in results.items()):
+            raise SystemExit("CAL01 results differ from the published record")
+        print("All nine stress cases and four paired checkpoint scores match.")
 
 
 if __name__ == "__main__":

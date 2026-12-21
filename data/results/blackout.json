@@ -1,6 +1,24 @@
 {
   "archive_sha256": "ecc1ed79b0552878ba48b84152e3237c7b8b811c6aa6060655dc225bc7123e08",
   "blind_rows": 40960,
+  "checkpoint_ap_30": {
+    "30": {
+      "model": 0.397947,
+      "previous": 0.384916
+    },
+    "42": {
+      "model": 0.395937,
+      "previous": 0.282322
+    },
+    "54": {
+      "model": 0.288193,
+      "previous": 0.171708
+    },
+    "66": {
+      "model": 0.390637,
+      "previous": 0.317242
+    }
+  },
   "learned": {
     "affected_now": {
       "ap": 0.976274,
