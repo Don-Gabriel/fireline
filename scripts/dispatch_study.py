@@ -151,6 +151,40 @@ def audit(archive):
         ys.append(y)
     return sums
 
+def table(report):
+    """Build the paired outcome tables from validated one-row-per-case records."""
+    groups = [("Partial outage", report["partial"]), ("Normal reports", report["none"]),
+              ("Total outage", report["total"])]
+    groups += [(f"Partial · {factor}×", report["factor"][str(factor)]) for factor in trial_report.FACTORS]
+    groups += [(f"Partial · {turn}°", report["turn"][str(turn)]) for turn in (90, 180)]
+    rows = ["| Condition | Pairs | Area at 8 h (ha) | Decrease (ha), 95% interval | Wins / ties / losses |",
+            "|---|---:|---:|---:|---:|"]
+    for label, r in groups:
+        lo, hi = r["ci95_ha"]
+        rows.append(f"| {label} | {r['n']} | {r['legacy_ha']:.2f} / {r['arrival_ha']:.2f} | "
+                    f"{r['delta_ha']:+.3f} ({lo:+.3f} to {hi:+.3f}) | "
+                    f"{r['wins']} / {r['ties']} / {r['losses']} |")
+    rows += ["", "| Condition | Attempts per case | Completed cells per case | Full stops |",
+             "|---|---:|---:|---:|"]
+    for label, r in groups:
+        rows.append(f"| {label} | {r['legacy_attempts']:.2f} / {r['arrival_attempts']:.2f} | "
+                    f"{r['legacy_lines']:.2f} / {r['arrival_lines']:.2f} | "
+                    f"{r['legacy_stops']} / {r['arrival_stops']} |")
+    return "\n".join(rows)
+
+
+def audit_table(audit_data):
+    rows = ["| Dispatch rule | Targets | Burning now | Affected earlier | New by 30 | New in 30–60 | Outside 60 | "
+            "New by completion, lower bound |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|"]
+    for policy in POLICIES:
+        r = audit_data[policy]
+        rows.append(f"| {policy.capitalize()} | {r['targets']} | {r['burning']} | {r['already_affected']} | "
+                    f"{r['new30']} | {r['new60_only']} | {r['outside']} | "
+                    f"{r['new30_by_finish'] + r['new60_only_by_finish']} |")
+    return "\n".join(rows)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path, nargs="?")
@@ -164,6 +198,10 @@ def main():
         result = summary(rows)
         if result != json.loads((RECORDS / "dispatch_summary.json").read_text()):
             raise SystemExit("Summary differs from the public record")
+        report = (ROOT / "docs/DISPATCH_STUDY.md").read_text(encoding="utf-8")
+        audit_data = json.loads((RECORDS / "dispatch_calibration.json").read_text())
+        if table(result) not in report or audit_table(audit_data) not in report:
+            raise SystemExit("Dispatch tables differ from the published report")
         print("The 720 synthetic case records match the published summary.")
     else:
         if not args.archive or args.out.resolve() == RECORDS.resolve():

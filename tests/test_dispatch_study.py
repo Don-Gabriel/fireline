@@ -78,3 +78,16 @@ def test_first_decision_checks_all_four_maps(monkeypatch):
     monkeypatch.setattr(trials.Forecaster, "forecast", altered)
     with pytest.raises(ValueError, match="Different initial forecast"):
         study.evaluate(("hills", 3830, 1, 90, "partial"))
+
+
+def test_study_table_includes_negative_results_and_costs():
+    rows = sample()
+    for row in rows:
+        if row["outage"] == "total":
+            row["arrival_ha"] = 10
+    output = study.table(study.summary(rows))
+    assert "0 / 0 / 180" in output
+    assert "-2.000" in output
+    assert "360 / 0 / 0" in output
+    assert "5.00 / 4.00" in output
+    assert "4.00 / 3.00" in output
