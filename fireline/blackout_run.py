@@ -97,7 +97,7 @@ def write_json(path, obj):
     path.write_text(json.dumps(obj, sort_keys=True, allow_nan=False, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
-def run(archive, out):
+def run(archive, out, *, on_fit=None):
     data, hashes = b.load_archive(archive)
     land = b.terrain_features(data["terrain"])
     burn = land[-1]
@@ -143,6 +143,8 @@ def run(archive, out):
         if scenario == "CAL01":
             # Freeze this separate estimator before either blind scenario. No blind input to fit().
             blind_models = b.fit(np.vstack(xs), np.vstack(ys), np.tile(burn.ravel(), len(xs)))
+            if on_fit is not None:
+                on_fit(blind_models, data["resources"].copy(), tuple(data["sensor_sources"].source_id))
             actual = np.vstack(measured)
             report = dict(steps=list(b.STEPS[1:]), rows=len(actual), model=score(actual, np.vstack(predictions)),
                           top100=checkpoints,

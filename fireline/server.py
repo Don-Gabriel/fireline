@@ -18,6 +18,7 @@ from dataclasses import replace
 from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 import numpy as np
 from fastapi import FastAPI, HTTPException, Request, Response
@@ -642,6 +643,29 @@ def _blackout_dir() -> Path:
 
 _blackout_lock = Lock()
 _blackout_result: dict[str, bytes] = {}
+_trial_calibration = None
+_trial_lock = Lock()
+
+
+class TrialRequest(BaseModel):
+    model_config = {"extra": "forbid"}
+    site: Literal["masinagudi", "ooty", "coonoor", "mukurthi", "hills"] = "masinagudi"
+    seed: StrictInt = Field(167, ge=0, le=9999)
+    turn: Literal[0, 90, 180] = 90
+    outage: Literal["none", "partial", "thermal", "total"] = "partial"
+    factor: Literal[1, 2, 4] = 2
+    method: Literal["edge", "terrain"] = "edge"
+
+
+@app.post("/api/trial")
+def live_trial(req: TrialRequest):
+    from .trials import run_trial
+    if not _trial_lock.acquire(blocking=False):
+        raise HTTPException(409, "A trial is running. Wait for it to finish before starting another.")
+    try:
+        return run_trial(**req.model_dump(), calibration=_trial_calibration)
+    finally:
+        _trial_lock.release()
 
 
 def _blackout_file(name: str) -> bytes:
@@ -652,23 +676,30 @@ def _blackout_file(name: str) -> bytes:
 
 def _process_blackout(body: bytes):
     from .blackout_run import run
+    from .trials import Calibration
+    calibration = None
+
+    def keep_fit(models, resources, sources):
+        nonlocal calibration
+        calibration = Calibration(models, resources, sources)
+
     with TemporaryDirectory(prefix="fireline-bonus-") as folder:
         path = Path(folder)
         archive = path / "release.zip"
         archive.write_bytes(body)
         output = path / "results"
         try:
-            run(archive, output)
+            run(archive, output, on_fit=keep_fit)
         except (zipfile.BadZipFile, ValueError, KeyError, TypeError, IndexError,
                 RuntimeError, AttributeError, OverflowError, EOFError) as exc:
             raise HTTPException(422, "Use the original Blackout wind-shift ZIP with all participant tables.") from exc
-        return {f.name: f.read_bytes() for f in output.iterdir() if f.is_file()}
+        return {f.name: f.read_bytes() for f in output.iterdir() if f.is_file()}, calibration
 
 
 @app.post("/api/blackout/run")
 async def run_blackout(request: Request):
     """Run locally. A completed replay is held in memory until replaced or the desk exits."""
-    global _blackout_result
+    global _blackout_result, _trial_calibration
     if request.headers.get("content-type") != "application/zip":
         raise HTTPException(415, "Choose the Blackout ZIP.")
     if not _blackout_lock.acquire(blocking=False):
@@ -679,7 +710,7 @@ async def run_blackout(request: Request):
             if len(data) + len(chunk) > 8_000_000:
                 raise HTTPException(413, "The participant ZIP must be under 8 MB.")
             data.extend(chunk)
-        _blackout_result = await run_in_threadpool(_process_blackout, bytes(data))
+        _blackout_result, _trial_calibration = await run_in_threadpool(_process_blackout, bytes(data))
         return blackout_index()
     finally:
         _blackout_lock.release()

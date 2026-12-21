@@ -116,7 +116,7 @@ def features(data, terrain, scenario, step):
 
 def snapshot(data, terrain, scenario, step):
     """Build both estimators from exactly the same time-gated packet set."""
-    if (scenario not in SCENARIOS or step not in STEPS):
+    if (scenario not in (*SCENARIOS, "TRIAL") or step not in STEPS):
         raise ValueError("Unknown checkpoint")
     raw_t = available(data["thermal_packets"], scenario, step)
     raw_w = available(data["weather_packets"], scenario, step)

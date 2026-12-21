@@ -220,7 +220,7 @@ def test_run_from_desk_keeps_last_complete_replay_on_failure(monkeypatch, tmp_pa
     assert client.post("/api/blackout/run", headers=headers, content=b"bad").status_code == 422
     visited = []
 
-    def run(archive, out):
+    def run(archive, out, *, on_fit=None):
         visited.append(archive)
         if archive.read_bytes() != b"fixture":
             raise ValueError("private input")
