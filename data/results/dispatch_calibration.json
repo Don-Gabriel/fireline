@@ -1,0 +1,22 @@
+{
+  "arrival": {
+    "already_affected": 0,
+    "burning": 4,
+    "new30": 14,
+    "new30_by_finish": 13,
+    "new60_only": 9,
+    "new60_only_by_finish": 0,
+    "outside": 12,
+    "targets": 39
+  },
+  "legacy": {
+    "already_affected": 0,
+    "burning": 8,
+    "new30": 12,
+    "new30_by_finish": 12,
+    "new60_only": 10,
+    "new60_only_by_finish": 4,
+    "outside": 11,
+    "targets": 41
+  }
+}

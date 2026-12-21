@@ -1,0 +1,321 @@
+{
+  "eligible": false,
+  "factor": {
+    "1": {
+      "arrival_attempts": 27.891666666666666,
+      "arrival_ha": 139.60833333333332,
+      "arrival_lines": 27.841666666666665,
+      "arrival_stops": 0,
+      "ci95_ha": [
+        -3.75,
+        -1.2583333333333333
+      ],
+      "clusters": 60,
+      "delta_ha": -2.408333333333333,
+      "legacy_attempts": 25.983333333333334,
+      "legacy_ha": 137.2,
+      "legacy_lines": 25.8,
+      "legacy_stops": 0,
+      "losses": 56,
+      "n": 120,
+      "seed_ci95_ha": [
+        -3.158333333333333,
+        -1.7416666666666667
+      ],
+      "ties": 56,
+      "wins": 8
+    },
+    "2": {
+      "arrival_attempts": 27.95,
+      "arrival_ha": 507.5083333333333,
+      "arrival_lines": 26.058333333333334,
+      "arrival_stops": 0,
+      "ci95_ha": [
+        -3.783333333333333,
+        -1.1666666666666667
+      ],
+      "clusters": 60,
+      "delta_ha": -2.45,
+      "legacy_attempts": 25.9,
+      "legacy_ha": 505.05833333333334,
+      "legacy_lines": 22.858333333333334,
+      "legacy_stops": 0,
+      "losses": 72,
+      "n": 120,
+      "seed_ci95_ha": [
+        -3.7,
+        -1.308125000000003
+      ],
+      "ties": 23,
+      "wins": 25
+    },
+    "4": {
+      "arrival_attempts": 27.916666666666668,
+      "arrival_ha": 1297.0583333333334,
+      "arrival_lines": 21.491666666666667,
+      "arrival_stops": 0,
+      "ci95_ha": [
+        -0.9168749999999998,
+        1.0833333333333333
+      ],
+      "clusters": 60,
+      "delta_ha": 0.058333333333333334,
+      "legacy_attempts": 25.933333333333334,
+      "legacy_ha": 1297.1166666666666,
+      "legacy_lines": 16.933333333333334,
+      "legacy_stops": 0,
+      "losses": 52,
+      "n": 120,
+      "seed_ci95_ha": [
+        -1.0166666666666666,
+        1.0833333333333333
+      ],
+      "ties": 24,
+      "wins": 44
+    }
+  },
+  "none": {
+    "arrival_attempts": 27.772222222222222,
+    "arrival_ha": 675.9555555555555,
+    "arrival_lines": 24.333333333333332,
+    "arrival_stops": 0,
+    "ci95_ha": [
+      -2.361111111111111,
+      -0.39444444444444443
+    ],
+    "clusters": 60,
+    "delta_ha": -1.3111111111111111,
+    "legacy_attempts": 25.616666666666667,
+    "legacy_ha": 674.6444444444444,
+    "legacy_lines": 20.555555555555557,
+    "legacy_stops": 0,
+    "losses": 86,
+    "n": 180,
+    "seed_ci95_ha": [
+      -2.4834722222222223,
+      -0.36666666666666664
+    ],
+    "ties": 48,
+    "wins": 46
+  },
+  "partial": {
+    "arrival_attempts": 27.919444444444444,
+    "arrival_ha": 648.0583333333333,
+    "arrival_lines": 25.130555555555556,
+    "arrival_stops": 0,
+    "ci95_ha": [
+      -2.286180555555555,
+      -0.9554861111111121
+    ],
+    "clusters": 60,
+    "delta_ha": -1.6,
+    "legacy_attempts": 25.93888888888889,
+    "legacy_ha": 646.4583333333334,
+    "legacy_lines": 21.863888888888887,
+    "legacy_stops": 0,
+    "losses": 180,
+    "n": 360,
+    "seed_ci95_ha": [
+      -2.213888888888889,
+      -1.0333333333333334
+    ],
+    "ties": 103,
+    "wins": 77
+  },
+  "site": {
+    "coonoor": {
+      "arrival_attempts": 27.791666666666668,
+      "arrival_ha": 754.7361111111111,
+      "arrival_lines": 24.375,
+      "arrival_stops": 0,
+      "ci95_ha": [
+        -2.138888888888889,
+        -0.24965277777778283
+      ],
+      "clusters": 12,
+      "delta_ha": -1.2083333333333333,
+      "legacy_attempts": 25.541666666666668,
+      "legacy_ha": 753.5277777777778,
+      "legacy_lines": 21.083333333333332,
+      "legacy_stops": 0,
+      "losses": 40,
+      "n": 72,
+      "seed_ci95_ha": [
+        -2.138888888888889,
+        -0.24965277777778283
+      ],
+      "ties": 13,
+      "wins": 19
+    },
+    "hills": {
+      "arrival_attempts": 29.930555555555557,
+      "arrival_ha": 349.34722222222223,
+      "arrival_lines": 28.194444444444443,
+      "arrival_stops": 0,
+      "ci95_ha": [
+        -4.430555555555555,
+        -0.4722222222222222
+      ],
+      "clusters": 12,
+      "delta_ha": -2.25,
+      "legacy_attempts": 28.75,
+      "legacy_ha": 347.09722222222223,
+      "legacy_lines": 26.194444444444443,
+      "legacy_stops": 0,
+      "losses": 26,
+      "n": 72,
+      "seed_ci95_ha": [
+        -4.430555555555555,
+        -0.4722222222222222
+      ],
+      "ties": 35,
+      "wins": 11
+    },
+    "masinagudi": {
+      "arrival_attempts": 27.791666666666668,
+      "arrival_ha": 780.7916666666666,
+      "arrival_lines": 24.319444444444443,
+      "arrival_stops": 0,
+      "ci95_ha": [
+        -3.7916666666666665,
+        -0.8333333333333334
+      ],
+      "clusters": 12,
+      "delta_ha": -2.236111111111111,
+      "legacy_attempts": 25.430555555555557,
+      "legacy_ha": 778.5555555555555,
+      "legacy_lines": 20.208333333333332,
+      "legacy_stops": 0,
+      "losses": 41,
+      "n": 72,
+      "seed_ci95_ha": [
+        -3.7916666666666665,
+        -0.8333333333333334
+      ],
+      "ties": 17,
+      "wins": 14
+    },
+    "mukurthi": {
+      "arrival_attempts": 27.98611111111111,
+      "arrival_ha": 630.0555555555555,
+      "arrival_lines": 25.26388888888889,
+      "arrival_stops": 0,
+      "ci95_ha": [
+        -2.9166666666666665,
+        -0.3611111111111111
+      ],
+      "clusters": 12,
+      "delta_ha": -1.6388888888888888,
+      "legacy_attempts": 25.833333333333332,
+      "legacy_ha": 628.4166666666666,
+      "legacy_lines": 21.791666666666668,
+      "legacy_stops": 0,
+      "losses": 40,
+      "n": 72,
+      "seed_ci95_ha": [
+        -2.9166666666666665,
+        -0.3611111111111111
+      ],
+      "ties": 17,
+      "wins": 15
+    },
+    "ooty": {
+      "arrival_attempts": 26.09722222222222,
+      "arrival_ha": 725.3611111111111,
+      "arrival_lines": 23.5,
+      "arrival_stops": 0,
+      "ci95_ha": [
+        -2.1666666666666665,
+        0.875
+      ],
+      "clusters": 12,
+      "delta_ha": -0.6666666666666666,
+      "legacy_attempts": 24.13888888888889,
+      "legacy_ha": 724.6944444444445,
+      "legacy_lines": 20.041666666666668,
+      "legacy_stops": 0,
+      "losses": 33,
+      "n": 72,
+      "seed_ci95_ha": [
+        -2.1666666666666665,
+        0.875
+      ],
+      "ties": 21,
+      "wins": 18
+    }
+  },
+  "total": {
+    "arrival_attempts": 27.933333333333334,
+    "arrival_ha": 677.7,
+    "arrival_lines": 24.82777777777778,
+    "arrival_stops": 0,
+    "ci95_ha": [
+      -0.9777777777777777,
+      0.4888888888888889
+    ],
+    "clusters": 60,
+    "delta_ha": -0.17777777777777778,
+    "legacy_attempts": 25.944444444444443,
+    "legacy_ha": 677.5222222222222,
+    "legacy_lines": 22.033333333333335,
+    "legacy_stops": 0,
+    "losses": 56,
+    "n": 180,
+    "seed_ci95_ha": [
+      -0.9944444444444445,
+      0.5166666666666667
+    ],
+    "ties": 61,
+    "wins": 63
+  },
+  "turn": {
+    "180": {
+      "arrival_attempts": 27.93888888888889,
+      "arrival_ha": 620.0111111111111,
+      "arrival_lines": 25.794444444444444,
+      "arrival_stops": 0,
+      "ci95_ha": [
+        -2.3222222222222224,
+        -0.6888888888888889
+      ],
+      "clusters": 60,
+      "delta_ha": -1.4944444444444445,
+      "legacy_attempts": 26.0,
+      "legacy_ha": 618.5166666666667,
+      "legacy_lines": 22.77777777777778,
+      "legacy_stops": 0,
+      "losses": 88,
+      "n": 180,
+      "seed_ci95_ha": [
+        -2.3055555555555554,
+        -0.7833333333333333
+      ],
+      "ties": 56,
+      "wins": 36
+    },
+    "90": {
+      "arrival_attempts": 27.9,
+      "arrival_ha": 676.1055555555556,
+      "arrival_lines": 24.466666666666665,
+      "arrival_stops": 0,
+      "ci95_ha": [
+        -2.683333333333333,
+        -0.7831944444444464
+      ],
+      "clusters": 60,
+      "delta_ha": -1.7055555555555555,
+      "legacy_attempts": 25.877777777777776,
+      "legacy_ha": 674.4,
+      "legacy_lines": 20.95,
+      "legacy_stops": 0,
+      "losses": 92,
+      "n": 180,
+      "seed_ci95_ha": [
+        -2.611111111111111,
+        -0.8165277777777797
+      ],
+      "ties": 47,
+      "wins": 41
+    }
+  }
+}
