@@ -16,6 +16,10 @@ This is a research prototype for simulated exercises. Field use would require va
 
 For a quick comparison, choose **CAL01 → 9 h → New in 30 min**. After the wind reversed, 41 of Fireline’s 100 highest-ranked cells became newly affected. The previous model found 16 and the wind baseline found 20. Across four later checkpoints, 30-minute average precision rose from 0.234 to 0.357 on this development scenario. [Forecast and sensor outage checks](docs/BLACKOUT.md#development-results)
 
+**Live trial · [1,800 matched simulations](docs/TRIALS.md)**. After loading the participant ZIP, open **Live trial → Run trial**. Compare two maps at the same instant, inspect the 30-minute forecast and watch which lines finish before the front arrives. You can also run a practice version without the ZIP.
+
+Under wind shifts and partial sensor failure, the Blackout update reduced mean burned area by 0.96 ha over 360 simulations. On 360 new cases, the trial-only terrain forecast reduced it by another 1.81 ha compared with Blackout edge on the same fires. No response fully stopped these fires by hour eight. [See the paired results and limitations](docs/TRIALS.md) · [One-page trial brief](docs/Live-Trial.pdf)
+
 ![The same fire under three responses: left alone, nearest flame, and our minimum-cut planner](docs/img/compare.png)
 
 **The idea.** What is the cheapest line that

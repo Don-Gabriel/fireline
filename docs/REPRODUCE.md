@@ -6,6 +6,8 @@ The synthetic bonus mission has a separate [development and evaluation procedure
 
 From the repository root, use Python 3.11 and install [the runtime and experiment dependencies](../requirements-run.txt) once with `python -m pip install -r requirements-run.txt`. The public terrain, weather, satellite records, model files and test forecast are included in the checkout.
 
+The [closed-loop trials](TRIALS.md#reproduce-or-audit) are separate from the core reproduction command. All published synthetic trial summaries can be checked without the participant release. A full rerun needs the original ZIP for the CAL01 fit and fleet.
+
 ## Check all offline experiments
 
 ```sh

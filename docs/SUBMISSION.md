@@ -11,6 +11,7 @@ Volente Dynamics · OTY167 · Ooty Hacks 2026 · Mission 01, The Fireline
 | Presentation | [17-slide PDF](deck/Fireline.pdf), [captioned 4K film](demo/Fireline-4K.mp4) and [timed pitch with forty questions](QUESTIONS.md) |
 | Methods | [Technical guide](TECHNICAL.md), [operator exercise](USER_GUIDE.md), [model card](MODEL_CARD.md) and [replication](REPRODUCE.md) |
 | Provenance | [Data sheet](DATA.md), [Adaption usage](ADAPTION.md), [AI and library disclosure](DISCLOSURE.md) and [project notice](../LICENSE) |
+| Live comparison | [One-page brief](Live-Trial.pdf) · [Demo and 1,800 simulated cases](TRIALS.md) · [Protocol](TRIAL_PROTOCOL.md). Load the participant ZIP in Blackout before demonstrating the measured models. |
 | Official test | [Frozen protocol](TEST_PROTOCOL.md). The [bonus reference comparison](ORGANISERS_TEST.md) and [Blackout forecasts](BLACKOUT.md) have been generated. Blind scoring remains open. |
 
 ## What the team can defend

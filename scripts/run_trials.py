@@ -39,6 +39,9 @@ def main():
     parser.add_argument("--check", action="store_true", help="compare to the public results")
     parser.add_argument("--out", type=Path, default=OUT)
     args = parser.parse_args()
+    results = ROOT / "data/results"
+    if args.out.resolve() == results.resolve():
+        parser.error("Choose an output directory separate from the public results.")
     args.out.mkdir(parents=True, exist_ok=True)
     record = "terrain_trials" if args.terrain else "trials"
     path = args.out / ("terrain.jsonl" if args.terrain else "paired.jsonl")
@@ -65,9 +68,12 @@ def main():
     (args.out / f"{record}.json").write_text(json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + "\n",
                                           encoding="utf-8", newline="\n")
     (args.out / f"{record}.md").write_text(markdown(report), encoding="utf-8", newline="\n")
-    published = ROOT / "data/results" / f"{record}.json"
-    if args.check and report != json.loads(published.read_text(encoding="utf-8")):
-        raise SystemExit("Results differ from the public record")
+    if args.check:
+        expected = json.loads((results / f"{record}.json").read_text(encoding="utf-8"))
+        expected_rows = [json.loads(line) for line in (results / path.name).read_text().splitlines()]
+        if rows != expected_rows or report != expected:
+            raise SystemExit("Results differ from the public record")
+        print(f"All {len(rows)} rows and the summary match.")
     print(json.dumps(report["primary"], indent=2))
 
 

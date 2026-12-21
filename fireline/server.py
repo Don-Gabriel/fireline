@@ -650,11 +650,19 @@ _trial_lock = Lock()
 class TrialRequest(BaseModel):
     model_config = {"extra": "forbid"}
     site: Literal["masinagudi", "ooty", "coonoor", "mukurthi", "hills"] = "masinagudi"
-    seed: StrictInt = Field(167, ge=0, le=9999)
+    seed: StrictInt = Field(3200, ge=0, le=9999)
     turn: Literal[0, 90, 180] = 90
     outage: Literal["none", "partial", "thermal", "total"] = "partial"
-    factor: Literal[1, 2, 4] = 2
-    method: Literal["edge", "terrain"] = "edge"
+    factor: Literal[1, 2, 4] = 1
+    method: Literal["edge", "terrain"] = "terrain"
+
+
+@app.get("/api/trial/evidence")
+def trial_evidence() -> dict:
+    """Fixed CAL01 comparisons. The active practice run never changes these figures."""
+    base = ROOT / "data" / "results"
+    return {key: json.loads((base / f"{name}.json").read_text(encoding="utf-8"))["primary"]
+            for key, name in (("edge", "trials"), ("terrain", "terrain_trials"))}
 
 
 @app.post("/api/trial")

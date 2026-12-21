@@ -84,7 +84,7 @@ function Unavailable({ retry, failed }: { retry: () => void; failed?: boolean })
   );
 }
 
-export function BlackoutView() {
+export function BlackoutView({ onLoaded }: { onLoaded?: () => void }) {
   const { data, pending, retry } = useReplay<Catalogue>("/api/blackout");
   const input = useRef<HTMLInputElement>(null);
   const [running, setRunning] = useState(false);
@@ -108,6 +108,7 @@ export function BlackoutView() {
         setFailure(result.detail || "Could not read the participant release.");
         return;
       }
+      onLoaded?.();
       setMessage("Run complete. 40,960 blind cell forecasts and 60 unit decisions are ready. Download before closing the desk.");
       retry();
     } catch {

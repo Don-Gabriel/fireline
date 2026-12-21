@@ -13,6 +13,10 @@ Fireline helps a duty officer practise responding to a wildfire. It combines rea
 
 Across 400 simulations on four sites, the planner and the strongest baseline both averaged 5.1 hectares burned. Our planner averaged 6.2 actions against 21.3 and contained fires 24 minutes sooner. The trade-off changed at 20 further locations, where the baseline burned less area at normal spread. We checked the simulator against 393 observed fires. These are exercise results. Field validation remains essential.
 
+## Live comparison
+
+Show [the trial](TRIALS.md) after opening the wind-shift ZIP in Blackout. Two maps compare identical ignitions, crew constraints and weather. Across 360 wind shifts with partial sensor loss, Blackout edge reduced mean area by 0.96 ha. In a separate experiment, adding terrain reduced mean area by 1.81 ha versus Blackout edge on the same 360 new cases. Full containment remained unresolved by eight hours. [One-page brief](Live-Trial.pdf)
+
 ## By criterion
 
 ### The AI/ML model

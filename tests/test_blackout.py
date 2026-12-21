@@ -213,6 +213,7 @@ def test_run_from_desk_keeps_last_complete_replay_on_failure(monkeypatch, tmp_pa
     from fireline import blackout_run
     monkeypatch.setenv("FIRELINE_BLACKOUT_DIR", str(tmp_path))
     monkeypatch.setattr(server, "_blackout_result", {})
+    monkeypatch.setattr(server, "_trial_calibration", None)
     client = TestClient(server.app)
     headers = {"Content-Type": "application/zip"}
     assert client.get("/api/blackout/export").status_code == 404
@@ -222,6 +223,7 @@ def test_run_from_desk_keeps_last_complete_replay_on_failure(monkeypatch, tmp_pa
 
     def run(archive, out, *, on_fit=None):
         visited.append(archive)
+        on_fit([len(visited)], None, ("DRONE_A", "DRONE_B", "SAT_A", "GROUND_A"))
         if archive.read_bytes() != b"fixture":
             raise ValueError("private input")
         out.mkdir()
@@ -234,6 +236,7 @@ def test_run_from_desk_keeps_last_complete_replay_on_failure(monkeypatch, tmp_pa
     assert response.json() == {"ready": True, "exportable": True}
     result = client.post("/api/blackout/run", headers=headers, content=b"invalid")
     assert result.status_code == 422 and "private input" not in result.text
+    assert server._trial_calibration.models == [1]
     assert client.get("/api/blackout/CAL01/18").json()["step"] == 18
     assert client.get("/api/blackout/export").content == b"forecast"
     assert all(not f.parent.exists() for f in visited)

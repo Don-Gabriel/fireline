@@ -4,6 +4,10 @@ This guide is for the person at the fire desk. It follows one fire from the firs
 report written afterwards, and then lists what to do when something goes wrong. It names the buttons
 as they are written on the screen.
 
+## Compare forecasts in a live trial
+
+Choose **Live trial → Run trial** to practise immediately. To use the measured CAL01 model, first load the original participant ZIP in **Blackout**. The bundled replay alone opens in practice mode for trials. Play, pause or jump to a checkpoint. Select a cell on either map or use the arrow keys to inspect it on both. The area panel always shows the outcome at eight hours. [Follow the two example fires](TRIALS.md).
+
 ## What Fireline is, and what it is not
 
 Fireline shows where a reported fire is likely to go and proposes an order: which unit builds which

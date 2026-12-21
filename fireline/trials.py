@@ -27,6 +27,10 @@ class Calibration:
     resources: pd.DataFrame
     sources: tuple
 
+    def __post_init__(self):
+        if len(self.sources) != len(SOURCES) or set(self.sources) != set(SOURCES):
+            raise ValueError("Unexpected sensor identifiers for this experiment")
+
 
 def calibrate(archive):
     """Fit the unchanged CAL01 component for command-line trials, without blind inference."""
@@ -207,11 +211,12 @@ def run_trial(site, seed, turn, outage, factor, calibration=None, *, frames=True
             future = (sim.burned & ~before).ravel()
     result = dict(site=site, seed=seed, turn=turn, outage=outage, factor=factor,
                   baseline_ha=int(sim.burned.sum()))
-    if not frames:
-        result["positives"] = int(future.sum())
-        for name, arm, p in arms:
-            arm["ap"] = float(average_precision_score(future, p)) if future.any() else None
+    result["positives"] = int(future.sum())
+    for name, arm, p in arms:
+        result[f"{name}_ap"] = float(average_precision_score(future, p)) if result["positives"] else None
+        if not frames:
             result.update({f"{name}_{k}": value for k, value in arm.items()})
+    if not frames:
         return result
     steps = [dict(step=t, wind_from=float(sim.weather.wind_from[t]), wind_ms=8.,
                   previous=control[t], updated=changed[t]) for t in range(END+1)]

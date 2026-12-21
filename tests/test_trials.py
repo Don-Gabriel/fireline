@@ -43,7 +43,7 @@ def test_loss_of_all_observations_eliminates_edge_advantage():
 def test_same_fire_and_observations_until_the_intervention():
     from fireline import trials
     client = TestClient(server.app)
-    default = dict(site="masinagudi", seed=167, turn=90, outage="partial", factor=2)
+    default = dict(site="masinagudi", seed=167, turn=90, outage="partial", factor=2, method="edge")
     response = client.post("/api/trial", json=default)
     assert response.status_code == 200
     live = response.json()
@@ -95,6 +95,24 @@ def test_terrain_control_and_live_match_the_three_way_experiment():
     for key, side in (("previous", "previous"), ("terrain", "updated")):
         frame = live["steps"][-1][side]
         assert frame["area"] == result[key+"_ha"]
+        assert live[side+"_ap"] == result[key+"_ap"]
         assert frame["attempts"] == result[key+"_attempts"]
     silent = trials.run_trial(**{**fields, "outage": "total"}, method="terrain")
     assert all(r["previous"] == r["updated"] for r in silent["steps"])
+
+
+def test_desk_evidence_includes_only_saved_comparisons():
+    import json
+    client = TestClient(server.app)
+    response = client.get("/api/trial/evidence")
+    assert response.status_code == 200
+    for method, name in (("edge", "trials"), ("terrain", "terrain_trials")):
+        stored = json.loads((server.ROOT / f"data/results/{name}.json").read_text())
+        assert response.json()[method] == stored["primary"]
+
+
+def test_unknown_sensor_ids_cannot_silently_disable_an_outage():
+    from fireline import trials
+    import pytest
+    with pytest.raises(ValueError, match="sensor"):
+        trials.Calibration([], None, ("A", "B", "C", "D"))

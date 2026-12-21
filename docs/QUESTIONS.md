@@ -2,6 +2,16 @@
 
 [Present the 17-slide PDF](deck/Fireline.pdf) · [Open the desk guide](USER_GUIDE.md) · [Read the test protocol](TEST_PROTOCOL.md)
 
+## One-minute live comparison
+
+Load the original wind-shift ZIP from **Blackout** before the demonstration. Open **Live trial → Run trial** and verify **CAL01 model**.
+
+> Both maps start the same fire. At hour two the wind turns, one drone fails and the satellite feed slows down. At hour three these gold cells show where each forecast expects fire next. Six units act on each forecast. Jump to hour eight. The experimental terrain forecast reduced the area from 100 to 93 hectares in this run.
+>
+> Change seed 3200 to 3201. The terrain forecast ranks new burns better again, yet two extra hectares burn. Across 360 such simulated wind changes and partial outages, terrain reduced area by 3.07 hectares on average against the previous model. None fully stopped by hour eight.
+
+If asked about the actual Blackout entry, select **Blackout edge**. Its separate 360-case comparison shows 0.96 ha less on average. [Review all comparisons](TRIALS.md).
+
 ## A four-minute practice pitch
 
 The organisers’ speaking limit is unconfirmed. This practice version targets a five-minute slot with one minute spare. The clock is a pacing guide. No live rehearsal has been timed.

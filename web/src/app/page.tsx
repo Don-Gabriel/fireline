@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { RefreshCw } from "lucide-react";
 import { BulletinView } from "@/components/bulletin-view";
 import { BlackoutView } from "@/components/blackout-view";
@@ -11,6 +12,10 @@ import { RegionView } from "@/components/region-view";
 import { ResponseView } from "@/components/response-view";
 import { Button } from "@/components/ui/button";
 import { getLive, getMeta, refreshLive, todayText, whenText, type Live, type Meta, type RunRequest } from "@/lib/api";
+
+const TrialView = dynamic(() => import("@/components/trial-view").then((m) => m.TrialView), {
+  loading: () => <p role="status">Opening the live trial…</p>,
+});
 
 const age = (min: number) => (min < 1 ? "just now" : min < 60 ? `${min} min ago` : min < 48 * 60 ? `${Math.round(min / 60)} h ago` : `${Math.round(min / 1440)} days ago`);
 
@@ -45,6 +50,7 @@ function LiveStatus({ live, busy, onRefresh }: { live: Live | null; busy: boolea
 const VIEWS = [
   { id: "bulletin", name: "Daily bulletin" },
   { id: "blackout", name: "Blackout" },
+  { id: "trial", name: "Live trial" },
   { id: "incident", name: "Plan an incident" },
   { id: "record", name: "Incidents" },
   { id: "response", name: "Compare three responses" },
@@ -58,11 +64,14 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<ViewId>("incident");
   const [seenResponse, setSeenResponse] = useState(false);     // the comparison runs its first fire only once opened
+  const [modelVersion, setModelVersion] = useState(0);
+  const [seenTrial, setSeenTrial] = useState(false);
   const [request, setRequest] = useState<RunRequest | null>(null);
   const [live, setLive] = useState<Live | null>(null);
   const [incidentId, setIncidentId] = useState<number | null>(null);
   const [fetching, setFetching] = useState(false);
   const tried = useRef(false);
+  const synthetic = view === "blackout" || view === "trial";
 
   const refresh = useCallback(async () => {
     setFetching(true);
@@ -110,13 +119,21 @@ export default function Home() {
       <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 border-b border-ink pb-3">
         <div>
           <h1 className="t-title text-[1.7rem]">Fireline</h1>
-            <p className="t-label text-sm text-ink-soft">{view === "blackout" ? "Mission 01 · Synthetic benchmark · 100 m cells" : "Nilgiris fire desk. Real terrain, real weather, simulated fire."}</p>
+          <p className="t-label text-sm text-ink-soft">
+            {view === "trial" ? "Mission 01 · Synthetic exercise · 100 m cells"
+              : view === "blackout" ? "Mission 01 · Synthetic benchmark · 100 m cells"
+                : "Nilgiris fire desk. Real terrain, real weather, simulated fire."}
+          </p>
         </div>
         <nav aria-label="Views" className="flex flex-wrap gap-x-6 gap-y-1 print:hidden">
           {VIEWS.map((v) => (
             <button
               key={v.id}
-              onClick={() => { setView(v.id); if (v.id === "response") setSeenResponse(true); }}
+              onClick={() => {
+                setView(v.id);
+                if (v.id === "response") setSeenResponse(true);
+                if (v.id === "trial") setSeenTrial(true);
+              }}
               aria-current={view === v.id ? "page" : undefined}
               className={`t-label min-h-10 border-b-[3px] px-0.5 pb-1 pt-2 text-[15px] ${view === v.id ? "border-ink text-ink" : "border-transparent text-ink-soft hover:text-ink"}`}
             >
@@ -125,7 +142,7 @@ export default function Home() {
           ))}
         </nav>
       </header>
-      {view !== "blackout" && <LiveStatus live={live} busy={fetching} onRefresh={refresh} />}
+      {!synthetic && <LiveStatus live={live} busy={fetching} onRefresh={refresh} />}
 
       <main className="pt-7">
         {error && (
@@ -133,7 +150,12 @@ export default function Home() {
         )}
         {meta && request && (
           <>
-            {view === "blackout" && <BlackoutView />}
+            {view === "blackout" && <BlackoutView onLoaded={() => setModelVersion((v) => v + 1)} />}
+            {seenTrial && (
+              <div hidden={view !== "trial"}>
+                <TrialView key={modelVersion} active={view === "trial"} />
+              </div>
+            )}
             {view === "bulletin" && (
               <BulletinView key={[live?.fetched_at, live?.at?.hour.slice(0, 10), live?.usable, live?.stale].join("/")} />
             )}
@@ -163,7 +185,8 @@ export default function Home() {
       <footer className="t-narrow mt-10 border-t border-rule pt-3 text-[13px] text-ink-soft">
         Simulation exercise only. Maps use Copernicus DEM, ESA WorldCover 2021 and{" "}
         <a className="underline" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>.
-        {" "}Weather by <a className="underline" href="https://open-meteo.com/">Open-Meteo</a>. Detections from NASA FIRMS.
+        {view === "trial" ? " Trial weather and sensor reports are simulated."
+          : <> Weather by <a className="underline" href="https://open-meteo.com/">Open-Meteo</a>. Detections from NASA FIRMS.</>}
       </footer>
     </div>
   );

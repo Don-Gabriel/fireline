@@ -12,6 +12,10 @@ This option keeps the uploaded archive in a temporary folder only during the cal
 
 ![Fireline at step 54 showing the 30-minute forecast, a comparison of three rankings, six unit decisions and packet counts](img/blackout.png)
 
+## What happens after dispatch?
+
+The participant replay has fixed outcomes. In [Live trial](TRIALS.md) the same dispatcher changes an independent simulation when a line finishes in time. After **Run from ZIP**, the desk retains the CAL01 estimators and fleet in memory for that exercise. Select **Blackout edge** to test the submitted method. **Terrain + edge** is a separate experiment. Neither live mode writes to the submission.
+
 ## Reproduce from the command line
 
 Use Python 3.11 with [the desk dependencies](../requirements-run.txt) installed. Keep the original ZIP outside the repository. Substitute its local path for PATH_TO_ZIP.
