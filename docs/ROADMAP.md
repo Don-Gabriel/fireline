@@ -2,9 +2,9 @@
 
 Team **Volente Dynamics**, team ID **OTY167**. Ooty Hacks 2026, Mission 01: The Fireline.
 
-Written Sunday 20 December 2026, 01:40 IST. **Deadline: Tuesday 22 December 2026, 23:59 IST**
-(70 hours from the time of writing). This file is the plan for everything between now and then. The
-research and the measured results so far stay in [FIRELINE_PLAN.md](FIRELINE_PLAN.md).
+Originally written Sunday 20 December 2026, 01:40 IST. Updated on 21 December to reflect the organisers’ final announcement.
+
+**Development ends Tuesday 22 December 2026 at 23:59 IST. The portal closes Thursday 24 December at 23:59 IST.** The intervening window is for uploading completed work only. See the [final schedule and checklist](SUBMISSION.md#final-schedule) and the [research record](FIRELINE_PLAN.md).
 
 Words used below: **FACT** = read from the problem statement, your notes or a measurement.
 **INFERENCE** = my reading of what follows. **TO FIND OUT** = nobody on the team knows yet.
@@ -13,7 +13,7 @@ Words used below: **FACT** = read from the problem statement, your notes or a me
 
 ## Release candidate update, 21 December
 
-The [submission checklist](SUBMISSION.md) and section 9 track the current build. Sections 0–8 and 10 preserve the original plan and dated observations.
+The [submission checklist](SUBMISSION.md) and section 9 track the current build. Earlier sections include the original work estimates and dated observations. The final schedule takes precedence.
 
 | Work | Result |
 |---|---|
@@ -23,9 +23,10 @@ The [submission checklist](SUBMISSION.md) and section 9 track the current build.
 | I | [Reproduction](REPRODUCE.md) covers the four reference sites and 20 more points. [Timing and district tables](../README.md) come from the records. |
 | J | [Sponsor record](ADAPTION.md) and [local model check](STUDENT_EVAL.md). A second training order needs a confirmed zero checkout. |
 | K–L | Native launchers, container build and source documentation are included. The [project notice](../LICENSE) records the current rights position. |
+| Bonus exercise | [Live trial](TRIALS.md) compares forecasts on 1,800 paired scenarios. The [brief](Live-Trial.pdf) separates area reduction from full containment. |
 | M–N | [Deck](deck/Fireline.pdf), [demo](demo/Fireline-4K.mp4) and [practice script](QUESTIONS.md) are ready for review. Team rehearsal, portal receipt and a USB copy remain open. |
 
-## 0. The short version
+## 0. Original plan from 20 December
 
 **Where we are.** A working prototype: fire simulator, risk model, containment planner, an offline
 interface, a check against 393 real fires, 67 tests, a 16-slide deck. It answers the problem statement.
@@ -44,9 +45,7 @@ crew leader's phone in English or Tamil, situation updated from the field, plan 
 closed with a report. Tested on the organisers' data without ever having been trained on it, with a
 written record that proves it.
 
-**How it ends.** Section 9 is a checklist of 24 items. When they are ticked, the work is finished and
-nothing new gets started. Feature freeze is Tuesday 12:00, code freeze Tuesday 16:00, submission by
-Tuesday 20:00. The last four hours are a buffer for the venue's internet, not for building.
+**How it ends.** Section 9 tracks the remaining work. Tuesday’s 12:00 feature freeze, 16:00 code freeze and 20:00 package target are internal milestones. Complete all work by the development cutoff. Submit the finished version as soon as the portal is available.
 
 **Your part** is in section 10: seven things only you can do, and six decisions I need from you.
 
@@ -56,14 +55,14 @@ Tuesday 20:00. The last four hours are a buffer for the venue's internet, not fo
 
 | Fact | Source |
 |---|---|
-| Deadline moved to Tuesday 22 Dec, 23:59, because of internet problems at the venue | you, 20 Dec 01:30 |
-| The organisers' dataset has not been released | you, 20 Dec 01:30 |
-| **The organisers' dataset is for testing only. It must not be used for training.** | you, 20 Dec 01:30 |
+| Development closes 22 Dec at 23:59 IST. Submission closes 24 Dec at 23:59 IST. | Organisers’ final announcement |
+| The Blackout release arrived on 21 December. Its separate bonus estimator uses CAL01 for development. | [Participant release notes](BLACKOUT.md) |
+| The original frozen Fireline evaluation uses the organisers’ data for testing only. | [Freeze protocol](TEST_PROTOCOL.md) |
 | Grid 64 × 64, 100 m cells, 10-minute step; limited units with movement, capacity, cooldown | problem statement |
 | "Mandatory utilisation of core simulation datasets" | problem statement |
 | "Core simulation must function without continuous internet connectivity" | problem statement |
 | Software only | problem statement |
-| Round 1 is judged through a portal from the git repository and research data; top 40 advance | your kickoff notes |
+| AI-based evaluation and panel review start 25 December. The top 60 teams advance to re-evaluation. Results follow on 26 December. | Organisers’ final announcement |
 | Round 1 looks at: the AI/ML model, innovation, technical complexity, research, relevance to the problem, dataset collected, impact | your kickoff notes |
 | The 12th-hour task is a side quest "our ideation should be able to solve" | your kickoff notes |
 | Adaption credits must be used, and there is a prize for the best use | your kickoff notes |
@@ -71,11 +70,8 @@ Tuesday 20:00. The last four hours are a buffer for the venue's internet, not fo
 
 **TO FIND OUT** (section 10 asks you to ask the organisers):
 
-- When Round 1 closes now, and whether it is still judged from the repository alone.
-- When and how the dataset arrives, and in what format.
-- What "not for training" covers. My working rule is the strict one: no parameter of any model, of the
-  simulator or of the planner is fitted, tuned or selected using it (section 4, package A).
-- Whether the side quest still happens, and when.
+- Which fields, file formats and upload limits apply once the organisers share portal access and the walkthrough.
+- Whether the evaluation needs any main dataset in addition to the bonus release.
 - How the final is judged: live demo, slides, video, questions? In person or online? How long?
 - Whether a hosted link or a video may be submitted with the repository.
 
@@ -576,9 +572,13 @@ If not, Should packages still open are cut, in the order of section 7.
 | 12:00 | 21 | M3, M4 | Question bank; rehearsal |
 | 14:00 | 22 | K4 again | Final clean-clone test; fix only what breaks |
 | **16:00** | | | **Code freeze. Only documents after this** |
-| 16:00 | 23 | N | Portal filled; tag; offline copies |
-| **20:00** | | | **Submitted** |
-| 20:00–23:59 | | | Buffer for the venue's internet. Not for building |
+| 16:00 | 23 | N | Prepare the package and offline copies. Check the portal instructions if available. |
+| **20:00** | | | **Internal target for a tested package** |
+| **23:59** | | | **Development ends. Record the final revision and file checksums.** |
+
+### Submission and evaluation
+
+The portal closes Thursday 24 December at 23:59 IST. Use the extra time only to submit the completed project and retain the receipt. [Evaluation and results](SUBMISSION.md#final-schedule) follow on 25 and 26 December.
 
 ### Whenever the organisers' data arrives
 
@@ -654,6 +654,7 @@ Never cut: A (the test on their data), H1 (stronger baselines), K1–K4 (anyone 
 - [x] Verify frozen models and settings against the pre-release tag.
 - [x] Clean and document the supplied Blackout reference files.
 - [x] Record the frozen reference evaluation and verify the repeat. Blind scores remain unknown.
+- [x] Run the [paired response trials](TRIALS.md) and test the live demo with partial and complete outages.
 - [x] Compare four baselines and measure the gap to optimal plans on small cases.
 - [x] Test the first order at faster spread and repeat the double-rate comparison.
 - [x] Check risk calibration, daily ranking and the persistence baseline.

@@ -52,7 +52,8 @@ From the problem statement, eight evaluation parameters:
 
 From the kickoff briefing (team notes): round 1 is judged through the official evaluation
 portal and leans on the AI/ML model, innovation, technical complexity, research, relevance to
-the problem statement, dataset work and impact. Top 40 teams go to round 2 and present. Git
+the problem statement, dataset work and impact. The [final announcement](SUBMISSION.md#final-schedule)
+subsequently confirmed 60 teams for re-evaluation. Git
 and research data are submitted through the portal with the team ID. The hour-12 mission is a
 side quest that a well-aligned design should already be able to solve. 1,250 Adaption credits
 are provided, must be used, and carry a special track prize.
@@ -1503,9 +1504,10 @@ slides 7, 14, 15 and 16 corrected to match. The deck now has 16 slides. 67 tests
 
 ## 15j. Deadline moved; plan to Tuesday; models frozen (20 Dec, 01:40)
 
-FACT (from the team, 20 Dec 01:30): the deadline is now Tuesday 22 December, 23:59, because of internet
-problems at the venue. The organisers' dataset has not been released, and it is for testing only, not
-for training. Team name Volente Dynamics, team ID OTY167 (now on slides 1 and 16).
+At the time of this entry the team was planning for 22 December and awaiting the evaluation dataset.
+The [final announcement](SUBMISSION.md#final-schedule) distinguishes the development cutoff on 22 December
+from the submission cutoff on 24 December, both at 23:59 IST. The original models remain frozen.
+Team name Volente Dynamics, team ID OTY167.
 
 - The plan for the remaining time is [ROADMAP.md](ROADMAP.md): what the judges will expect, the system a
   real duty officer would use, fourteen work packages with how each is checked, a schedule, a cut order

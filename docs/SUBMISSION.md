@@ -2,6 +2,20 @@
 
 Volente Dynamics · OTY167 · Ooty Hacks 2026 · Mission 01, The Fireline
 
+## Final schedule
+
+The organisers’ final announcement sets two different deadlines. All dates are in December 2026 and all times are IST.
+
+| When | Milestone | Team action |
+|---|---|---|
+| Mon 21, 08:15 | 12th-Hour Bonus Mission release | See [Blackout](BLACKOUT.md) and the [frozen reference evaluation](ORGANISERS_TEST.md). |
+| **Tue 22, 23:59** | **Development ends** | Finish development, testing and refinements. Record the final commit and checksums for the completed files. |
+| **Thu 24, 23:59** | **Submission portal closes** | Submit the completed build and save the receipt. The extra window is for submission only. |
+| Fri 25 | Evaluation begins | AI-based evaluation and panel review determine the top 60 teams for re-evaluation. |
+| Sat 26 | Final results | Results follow completion of re-evaluation. |
+
+The organisers will send portal details, credentials and a demonstration video separately. Keep credentials private. The team’s internal target is a tested package by **20:00 on Tuesday 22 December**. Submit as soon as portal access and the required fields are confirmed. The organisers have ruled out further extensions.
+
 ## Review package
 
 | Item | Material |
@@ -20,12 +34,12 @@ On the 400 reference simulations, the strongest baseline and minimum cut both av
 
 ## Before submitting
 
-1. Check the portal's actual fields, upload limits, speaking time and deadline. The team plan records 22 December 2026 at 23:59 IST, with a 20:00 internal target.
+1. Watch the organisers’ portal walkthrough. Check the required fields, upload limits, allowed file types and any speaking limit. Confirm the team ID is OTY167.
 2. Check whether the portal requests a separate Blackout upload or a specific CSV schema. The local ZIP contains predictions, orders, diagnostics and development metrics. Use the [test protocol](TEST_PROTOCOL.md) for any separate main dataset. Keep raw test files private.
 3. Confirm that the linked revision passes [GitHub Actions](https://github.com/Don-Gabriel/fireline/actions/workflows/tests.yml). Keep the demo available as a download. There is no public incident server.
 4. Check the order on a real phone with a fluent Tamil reader. Rehearse twice against the confirmed speaking limit. Review the warning labels before demonstrating.
 5. Keep an offline copy of the repository, slides and film on both laptop and USB. Open the copies with the network disconnected.
-6. Confirm the upload and retain a screenshot of the receipt. Tag the exact submitted revision `v1.0-submission`.
+6. Match the upload to the recorded commit and checksums. Retain the portal receipt and record the exact submitted revision under `v1.0-submission`.
 
 ## Local packaging
 

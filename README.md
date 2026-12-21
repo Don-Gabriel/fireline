@@ -18,7 +18,9 @@ For a quick comparison, choose **CAL01 → 9 h → New in 30 min**. After the wi
 
 **Live trial · [1,800 matched simulations](docs/TRIALS.md)**. After loading the participant ZIP, open **Live trial → Run trial**. Compare two maps at the same instant, inspect the 30-minute forecast and watch which lines finish before the front arrives. You can also run a practice version without the ZIP.
 
-Under wind shifts and partial sensor failure, the Blackout update reduced mean burned area by 0.96 ha over 360 simulations. On 360 new cases, the trial-only terrain forecast reduced it by another 1.81 ha compared with Blackout edge on the same fires. No response fully stopped these fires by hour eight. [See the paired results and limitations](docs/TRIALS.md) · [One-page trial brief](docs/Live-Trial.pdf)
+Under wind shifts and partial sensor failure, Blackout edge reduced mean burned area by **0.96 ha** against the previous forecast on 360 cases. The [follow-up comparison](docs/TRIALS.md#did-the-submitted-forecast-improve-again) found **1.26 ha** less on 360 new cases. On those same new fires, the trial-only terrain method reduced area by **1.81 ha** versus Blackout edge. None of the fires fully stopped by hour eight. [Read the one-page brief](docs/Live-Trial.pdf).
+
+**Check the evidence without the participant ZIP.** After setup, run `python -m pytest tests/test_trial_report.py -q` in the project environment. This checks all 1,800 public rows, complete outage controls, paired intervals and generated tables. [Full reproduction instructions](docs/TRIALS.md#reproduce-or-audit)
 
 ![The same fire under three responses: left alone, nearest flame, and our minimum-cut planner](docs/img/compare.png)
 

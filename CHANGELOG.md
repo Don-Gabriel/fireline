@@ -5,6 +5,12 @@ Everything here was built during Ooty Hacks 2026 (19 to 22 December 2026) by tea
 [docs/FIRELINE_PLAN.md](docs/FIRELINE_PLAN.md); what is still to come is in
 [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## Live trial update, Monday 21 December
+
+- Added the 30-minute fire-edge forecast, outage fallback and separate experimental terrain method.
+- Published [1,800 matched wildfire simulations](docs/TRIALS.md), including wins, losses and complete outages. The [live comparison](docs/Live-Trial.pdf) shows forecast scores and crew outcomes side by side.
+- Recorded separate [development and portal cutoffs](docs/SUBMISSION.md#final-schedule).
+
 ## 1.0.0-rc.1, Monday 21 December
 
 - Implemented the Blackout bonus with four probability layers, timing checks and six-unit dispatch. Replayed the reference scenario under the frozen settings.

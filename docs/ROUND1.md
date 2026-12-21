@@ -17,6 +17,12 @@ Across 400 simulations on four sites, the planner and the strongest baseline bot
 
 Show [the trial](TRIALS.md) after opening the wind-shift ZIP in Blackout. Two maps compare identical ignitions, crew constraints and weather. Across 360 wind shifts with partial sensor loss, Blackout edge reduced mean area by 0.96 ha. In a separate experiment, adding terrain reduced mean area by 1.81 ha versus Blackout edge on the same 360 new cases. Full containment remained unresolved by eight hours. [One-page brief](Live-Trial.pdf)
 
+## Verify the results
+
+- [Core benchmarks](REPRODUCE.md) include the test conditions, fixed seeds and the commands to compare against published results.
+- [Blackout](BLACKOUT.md) separates CAL01 development from the two blind submissions. The [time and sensor checks](../tests/test_blackout.py) run without participant data.
+- [Response trials](TRIALS.md#reproduce-or-audit) include the two public scenario logs. Running `python -m pytest tests/test_trial_report.py -q` recalculates the comparisons without the private ZIP. [The original protocol](TRIAL_PROTOCOL.md) defines the planned tests.
+
 ## By criterion
 
 ### The AI/ML model
