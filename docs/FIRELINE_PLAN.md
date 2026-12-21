@@ -2312,3 +2312,69 @@ search cut short says so).
   the engine's shortest way puts it. A plan outside that family could in principle do better.
 - "Best" means fewest cells burned. Value at risk, work and time are not in it.
 - Not on the evidence page or in the deck yet.
+
+## 15w. Coordination, measured (20 Dec, 11:05)
+
+**What was asked.** Roadmap H3: "Idle unit-minutes, units sent to the same cell, area saved per
+action, for every strategy." The problem statement lists multi-agent coordination among its criteria;
+until now we had argued it and not measured it.
+
+**How.** `fireline/coordination.py` runs a response exactly as the scorecard does and writes down, for
+every step from the call-out to containment (or to the end of the run if the fire is never
+contained), what each unit did:
+
+| Class | Meaning |
+|---|---|
+| acting | it treated at least one cell |
+| travelling | it did not act and ended the step somewhere else |
+| resting | it did neither and could not have acted (rest after 12 actions, refill, or held back) |
+| idle | it did neither and was free to |
+
+A **doubled order** is a unit told to treat a cell that another unit was told to treat in the same
+step, counted only for units able to act. **Area saved** is the area with nobody acting less the
+area with the response.
+
+**Check.** The area of each of the 2,400 runs was compared with the scorecard's table
+(`outputs/scorecard_real_six.csv`): the largest difference is 0. Watching a run does not change it.
+
+**MEASURED, 400 real-terrain fires, six responses** (`python scripts/coordination.py --jobs 12`, 100 s;
+record `data/results/coordination.json`; means per fire):
+
+| Response | Doubled orders | Fires with any | Idle, unit-min (share) | Acting | Travelling | Resting | Unit-min in all | Actions | Saved, ha | Per action | Per unit-hour |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Nearest flame | 13.44 | 345 | 372.1 (53.3 %) | 87.3 | 175.1 | 63.2 | 697.8 | 9.0 | 126.3 | 14.02 | 10.86 |
+| Head attack | 15.99 | 344 | 351.3 (51.3 %) | 81.5 | 187.8 | 63.7 | 684.3 | 8.8 | 126.5 | 14.45 | 11.09 |
+| Protect values | 13.09 | 348 | 361.9 (52.0 %) | 97.6 | 172.7 | 63.6 | 695.7 | 10.0 | 126.5 | 12.61 | 10.91 |
+| Greedy line | 0 | 0 | 116.6 (20.3 %) | 212.1 | 194.3 | 51.6 | 574.7 | 21.3 | 131.1 | 6.16 | 13.69 |
+| Minimum cut (ours) | 0 | 0 | 301.6 (66.1 %) | 56.8 | 69.5 | 28.1 | 456.0 | 6.2 | 131.1 | 21.23 | 17.26 |
+
+Paired, ours against greedy line: idle time 184.9 unit-minutes **more** (168.0 to 204.2; more in 392
+fires, fewer in none); unit-minutes from call-out to containment 118.7 fewer (98.0 to 139.6); actions
+15.1 fewer (14.5 to 15.8, fewer in all 400). Ours against nearest flame: doubled orders 13.4 fewer
+(12.1 to 14.8); idle time 70.5 fewer on the mean (45.3 to 97.6) but fewer in only 171 fires and more
+in 192; unit-minutes 241.8 fewer (200.0 to 285.3).
+
+**What it says.**
+- Sending two units to one cell is what the reactive responses do, about 13 to 16 times a fire, in
+  345 of 400 fires. Neither line-planning response ever does it. That is the plainest measure of
+  coordination here and both planners pass it.
+- Per action and per unit-hour our planner saves the most: 21 ha an action against 14 for nearest
+  flame and 6 for greedy line.
+- Our planner does not keep its units busy. Two thirds of its unit time is idle. It finds a short
+  line, gives it to the units that can reach it soonest, and leaves the rest where they stand.
+
+**What it does not say.** That idle units are a fault. Greedy line keeps them busy (20 % idle) and
+burns the same area (section 15t), and the price experiment (section 15v) shows that telling our
+planner work is free does not reduce the area either. INFERENCE: the idle units are spare capacity
+on these fires, not lost opportunity. We did not find a use for them; we have not shown there is
+none. An officer could read the idle share as units that can be released to another incident.
+
+**Limits.** Idle is counted the same whether a unit stands at its station or beside the fire. A unit
+walking away from the fire for safety counts as travelling. Doubled orders count only the first cell
+of an order, not the second cell a helicopter may be given in the same step. One number of units
+(four crews, one helicopter); with fewer units the idle share will be lower.
+
+**Code and tests.** `fireline/coordination.py`, `scripts/coordination.py`, `tests/test_coordination.py`
+(7 tests: watching a run does not change it, for three responses; every unit step is in exactly one
+class; a response that does nothing is idle throughout; two units sent to one cell are counted and
+two sent apart are not; orders before the call-out are not counted).

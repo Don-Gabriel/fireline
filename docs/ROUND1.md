@@ -61,7 +61,7 @@ what did not work.
 - Units with speed, capacity and cooldown; a forecast solved as a shortest-path problem; an exact
   graph cut; paired experiments with bootstrap intervals; a data-quality pipeline with a
   fault-injection test; a local API and a web interface that run with no connection.
-- 209 automated tests. A 16-hour fire with the planner runs in 0.26 s.
+- 216 automated tests. A 16-hour fire with the planner runs in 0.26 s.
 - Where: [fireline/](../fireline), [tests/](../tests), plan sections 4, 5, 8 and 9.
 
 ### Research
@@ -76,8 +76,11 @@ what did not work.
   2.9 ha a fire; ours burns 5.1, so at most 2.2 ha a fire is left to gain, and on 162 of 400 fires
   ours is at the floor. On 199 small cases a search proved the best plan: ours as shipped is 0.66 of a
   cell above it, greedy line 0.07.
+- We measured coordination instead of asserting it: the reactive baselines send units to the same
+  cell 13 to 16 times a fire, ours never; ours saves 21 ha per action against 6 for greedy line; and
+  ours leaves units idle more than greedy line does, which we report.
 - Where: [FIRELINE_PLAN.md](FIRELINE_PLAN.md) (each statement is marked fact, inference or
-  assumption), sections 15b, 15g, 15i and 15v.
+  assumption), sections 15b, 15g, 15i, 15v and 15w.
 
 ### Relevance to the problem statement
 

@@ -181,6 +181,25 @@ plan with a little over half of greedy line's actions. On the 400 real fires the
 measurable difference (5.08 ha at the lowest price against 5.12 as shipped; difference 0.04, interval
 -0.10 to 0.17), so the shipped setting stays.
 
+**Coordination, measured.** Each run was watched step by step from the call-out to containment
+([coordination.py](scripts/coordination.py), plan section 15w). A doubled order is a unit told to treat
+a cell another unit was sent to in the same step. A unit is idle in a step when it was free to act and
+neither acted nor moved. Area saved is against the fire left alone. 400 fires.
+
+| Response | Doubled orders a fire | Idle unit-minutes a fire (share of unit time) | Actions | Hectares saved per action | Hectares saved per unit-hour |
+|---|---|---|---|---|---|
+| Nearest flame | 13.4 | 372 (53 %) | 9.0 | 14.0 | 10.9 |
+| Head attack | 16.0 | 351 (51 %) | 8.8 | 14.5 | 11.1 |
+| Protect values | 13.1 | 362 (52 %) | 10.0 | 12.6 | 10.9 |
+| Greedy line | 0 | 117 (20 %) | 21.3 | 6.2 | 13.7 |
+| Minimum cut (ours) | 0 | 302 (66 %) | 6.2 | 21.2 | 17.3 |
+
+The three reactive responses send units to the same cell about 13 to 16 times a fire; the two that
+plan a line never do. Our planner saves the most per action and per unit-hour. It also leaves its
+units idle more than greedy line does (185 minutes a fire more, interval 168 to 204): it contains
+the fire with a few units and gives the others nothing to do. Greedy line keeps everyone busy and
+ends with the same area.
+
 **Fire-risk model.** Tested on 2,570,976 square-days from 2020 to 2024, of which 879 had a fire.
 ROC AUC is 0.869 when each year is predicted from earlier years, and 0.843 when whole blocks of the
 map are also held out. The riskiest 5 % of square-days hold 53 % of the fires, against 40 % for the
@@ -218,7 +237,7 @@ Every claim above is on simulated fires, so we looked for ways it could be wrong
 - **The briefing writer.** On 40 incident states the hosted model's English passed the number check
   40 times out of 40, and its Tamil 39 out of 40. A failed answer, or no connection, leaves the
   template text.
-- **Tests.** 209 automated tests: fire runs faster downwind and upslope, a closed line holds, the same
+- **Tests.** 216 automated tests: fire runs faster downwind and upslope, a closed line holds, the same
   request gives the same answer.
 
 ![The evidence page: every comparison with its interval](docs/img/evidence.png)
@@ -237,6 +256,8 @@ We report these because they are results too.
   little less on the sheets with many roads. Our advantage is in work and time, not in hectares.
 - On small cases solved exactly, greedy line is nearer the best plan than our planner as shipped
   (0.07 against 0.66 of a cell above it), because ours counts the work. It uses about half the actions.
+- Our planner leaves units standing idle for two thirds of the unit time between call-out and
+  containment, against one fifth for greedy line. We found no use for them that reduced the area.
 - Our planner loses slightly more of what is worth protecting than greedy line does (0.4 units a fire
   on a scale where one ordinary cell is 1; interval 0.0 to 0.7).
 - A 2-billion-parameter model fine-tuned on 1,200 number-checked briefings (Adaption AutoScientist)
@@ -322,6 +343,7 @@ hand:
 
 ```
 .venv\Scripts\python scripts\gap.py --jobs 12
+.venv\Scripts\python scripts\coordination.py --jobs 12
 .venv\Scripts\python scripts\validate_growth.py
 .venv\Scripts\python scripts\build_risk_model.py
 .venv\Scripts\python scripts\doc_tables.py --write
@@ -330,9 +352,11 @@ hand:
 ```
 
 The first measures the gap to the best possible (about 12 minutes; `--check` compares with the record in
-`data/results/gap.json`). The second is the check against satellite records (12 minutes). The third
-trains the risk model again and would break the freeze, so it is for a reader who wants to see that it
-can be done, not for us. The fourth writes the result tables in the documents from the evidence file.
+`data/results/gap.json`). The second measures coordination (under 2 minutes; record in
+`data/results/coordination.json`). The third is the check against satellite records (12 minutes). The
+fourth trains the risk model again and would break the freeze, so it is for a reader who wants to see
+that it can be done, not for us. The fifth writes the result tables in the documents from the evidence
+file.
 
 Everything above runs offline. The interface fetches today's forecast when it can (one small request to
 Open-Meteo) and works from the stored copy, or from a typed wind, when it cannot; set `FIRELINE_OFFLINE=1`
@@ -369,6 +393,7 @@ fireline/   physics, landscape, realdata, sim, forecast, env (units), policies, 
             exports (order as text and PDF, lines as GeoJSON and KML, after-action report),
             fieldpage (one unit's order as a page for a phone, English or Tamil, and its QR code),
             bound (the least any plan can burn), exact (the best plan on small cases, by search),
+            coordination (idle unit time, doubled orders, area saved per action),
             server (local API), copilot (optional hosted model)
 web/        the interface (Next.js); web/out is the built site the Python server serves
 scripts/    scorecard, render_compare, render_sites, build_risk_model, risk_link_experiment, fetch_real_data,
@@ -376,7 +401,7 @@ scripts/    scorecard, render_compare, render_sites, build_risk_model, risk_link
             make_teacher_dataset, finetune_briefing_model, validate_growth, freeze_models,
             build_portable_risk_model, make_mock_organisers_data, evaluate_on_organisers,
             fetch_district_data, reproduce (every run again, with a record), doc_tables (result tables
-            in the documents, from the evidence file), check_docs (links), gap (how far from the best possible)
+            in the documents, from the evidence file), check_docs (links), gap (how far from the best possible), coordination
 tests/      physics and simulator consistency, spotting and safety, planner, real data,
             data quality and risk features, risk link, growth check, briefing number check, the local API
 docs/       FIRELINE_PLAN.md (research, design, results, audit), ROADMAP.md (plan to the deadline),

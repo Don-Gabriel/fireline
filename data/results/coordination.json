@@ -1,0 +1,166 @@
+{
+ "fires": 400,
+ "responses": {
+  "nearest flame": {
+   "idle_min": 372.1,
+   "idle_share_pct": 53.3,
+   "acting_min": 87.3,
+   "travelling_min": 175.1,
+   "resting_min": 63.2,
+   "unit_min": 697.8,
+   "doubled_orders": 13.44,
+   "fires_with_a_doubled_order": 345,
+   "failed_attacks": 0.0,
+   "actions": 9.0,
+   "saved_ha": 126.3,
+   "saved_ha_per_action": 14.02,
+   "saved_ha_per_unit_hour": 10.86,
+   "contained_min": 203.0
+  },
+  "min-cut containment": {
+   "idle_min": 301.6,
+   "idle_share_pct": 66.1,
+   "acting_min": 56.8,
+   "travelling_min": 69.5,
+   "resting_min": 28.1,
+   "unit_min": 456.0,
+   "doubled_orders": 0.0,
+   "fires_with_a_doubled_order": 0,
+   "failed_attacks": 0.0,
+   "actions": 6.2,
+   "saved_ha": 131.1,
+   "saved_ha_per_action": 21.23,
+   "saved_ha_per_unit_hour": 17.26,
+   "contained_min": 152.0
+  },
+  "head attack": {
+   "idle_min": 351.3,
+   "idle_share_pct": 51.3,
+   "acting_min": 81.5,
+   "travelling_min": 187.8,
+   "resting_min": 63.7,
+   "unit_min": 684.3,
+   "doubled_orders": 15.99,
+   "fires_with_a_doubled_order": 344,
+   "failed_attacks": 0.0,
+   "actions": 8.8,
+   "saved_ha": 126.5,
+   "saved_ha_per_action": 14.45,
+   "saved_ha_per_unit_hour": 11.09,
+   "contained_min": 200.0
+  },
+  "protect values": {
+   "idle_min": 361.9,
+   "idle_share_pct": 52.0,
+   "acting_min": 97.6,
+   "travelling_min": 172.7,
+   "resting_min": 63.6,
+   "unit_min": 695.7,
+   "doubled_orders": 13.09,
+   "fires_with_a_doubled_order": 348,
+   "failed_attacks": 0.0,
+   "actions": 10.0,
+   "saved_ha": 126.5,
+   "saved_ha_per_action": 12.61,
+   "saved_ha_per_unit_hour": 10.91,
+   "contained_min": 203.0
+  },
+  "greedy line": {
+   "idle_min": 116.6,
+   "idle_share_pct": 20.3,
+   "acting_min": 212.1,
+   "travelling_min": 194.3,
+   "resting_min": 51.6,
+   "unit_min": 574.7,
+   "doubled_orders": 0.0,
+   "fires_with_a_doubled_order": 0,
+   "failed_attacks": 0.0,
+   "actions": 21.3,
+   "saved_ha": 131.1,
+   "saved_ha_per_action": 6.16,
+   "saved_ha_per_unit_hour": 13.69,
+   "contained_min": 176.0
+  }
+ },
+ "ours_against": {
+  "greedy line": {
+   "idle_min": {
+    "fewer": -184.9,
+    "ci": [
+     -204.2,
+     -168.0
+    ],
+    "fires_fewer": 0,
+    "fires_more": 392
+   },
+   "unit_min": {
+    "fewer": 118.7,
+    "ci": [
+     98.0,
+     139.6
+    ],
+    "fires_fewer": 301,
+    "fires_more": 71
+   },
+   "doubled_orders": {
+    "fewer": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ],
+    "fires_fewer": 0,
+    "fires_more": 0
+   },
+   "actions": {
+    "fewer": 15.1,
+    "ci": [
+     14.5,
+     15.8
+    ],
+    "fires_fewer": 400,
+    "fires_more": 0
+   }
+  },
+  "nearest flame": {
+   "idle_min": {
+    "fewer": 70.5,
+    "ci": [
+     45.3,
+     97.6
+    ],
+    "fires_fewer": 171,
+    "fires_more": 192
+   },
+   "unit_min": {
+    "fewer": 241.8,
+    "ci": [
+     200.0,
+     285.3
+    ],
+    "fires_fewer": 209,
+    "fires_more": 59
+   },
+   "doubled_orders": {
+    "fewer": 13.4,
+    "ci": [
+     12.1,
+     14.8
+    ],
+    "fires_fewer": 345,
+    "fires_more": 0
+   },
+   "actions": {
+    "fewer": 2.8,
+    "ci": [
+     2.0,
+     3.7
+    ],
+    "fires_fewer": 124,
+    "fires_more": 67
+   }
+  }
+ },
+ "largest_difference_from_scorecard_ha": 0.0,
+ "runs_compared_with_scorecard": 2400,
+ "commit": "42a497d"
+}

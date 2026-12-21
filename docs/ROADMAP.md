@@ -399,6 +399,11 @@ prove ours was not tuned on it.
   recognise: *head attack* (all units to the fastest-moving front) and *protect values* (build the
   line between the fire and the nearest village). Plus *greedy line* (add the best cell one at a
   time), which is the obvious cheaper version of our own idea.
+- **H3 is done (20 Dec, 11:05).** Every response watched step by step on the 400 fires: doubled orders a fire
+  (nearest flame 13.4, greedy line 0, ours 0), idle unit-minutes (372, 117, 302), hectares saved per action
+  (14.0, 6.2, 21.2). Ours idles more than greedy line; the README says so. `scripts/coordination.py`,
+  `data/results/coordination.json`, plan section 15w. Package H is complete except for the deck and the
+  evidence page.
 - **H2 is done (20 Dec, 10:08).** A floor under every plan on the 400 real fires (2.9 ha; ours is 2.2 ha
   above it and exactly on it for 162 fires), and the best plan found by search on 199 small cases (ours as
   shipped 0.66 of a cell above it, greedy line 0.07, ours with work free 0.10). The price the planner puts

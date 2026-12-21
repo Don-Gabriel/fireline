@@ -11,6 +11,7 @@ Everything here was built during Ooty Hacks 2026 (19 to 22 December 2026) by tea
 
 | Time | What |
 |---|---|
+| 11:05 | Coordination measured for every response: doubled orders, idle unit time, area saved per action. |
 | 10:08 | How close to the best possible: a floor no plan can beat on the 400 real fires, and the best plan itself by search on 199 small cases. |
 | 08:56 | Pull-back time: every order tells each ground crew how long the way back takes and, when the fire is expected to cut that way, the time to leave its line by. |
 | 06:34 | Ground crews drive along mapped roads. Every published number run again, twice, by one command; the result tables in the documents are now written from the evidence file. |
@@ -33,9 +34,6 @@ Everything here was built during Ooty Hacks 2026 (19 to 22 December 2026) by tea
 
 | Time | What |
 |---|---|
-| 10:08 | How close to the best possible: a floor no plan can beat on the 400 real fires, and the best plan itself by search on 199 small cases. |
-| 08:56 | Pull-back time: every order tells each ground crew how long the way back takes and, when the fire is expected to cut that way, the time to leave its line by. |
-| 06:34 | Ground crews drive along mapped roads. Every published number run again, twice, by one command; the result tables in the documents are now written from the evidence file. |
 | 23:35 | Briefing-model fine-tune started; presentation deck. |
 | 22:26 | The duty-desk interface; wind sheltering under canopy; new validation. |
 | 21:05 | The fire-risk model linked to the simulator, with a test of whether that helps. |
