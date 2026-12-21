@@ -74,3 +74,24 @@ def test_orders_before_the_call_out_are_not_counted():
     sc = flat(n_crews=2, delay=6, steps=8)
     m = coordination.measure(sc, SameCell())
     assert m["doubled_orders"] == 2 and m["unit_min"] == 2 * 2 * 10
+
+
+def test_withdrawal_preserves_effort_and_burnovers_once():
+    env = FirelineEnv(flat(delay=0))
+    env.step(OwnCell().act(env))
+    first, second = env.units
+    assert first.actions > 0 and first.travelled > 0
+    first.burnovers = 1
+    before = env.metrics()
+    for uid in (first.uid, first.uid, 12345):
+        env.apply("lose_unit", uid)
+        assert env.units == [second]
+        for field in ("actions", "travel_km", "burnovers"):
+            assert env.metrics()[field] == pytest.approx(before[field])
+    second.travelled += 2
+    second.actions += 1
+    env.apply("lose_unit", second.uid)
+    assert env.metrics()["actions"] == before["actions"] + 1
+    assert env.metrics()["travel_km"] == pytest.approx(before["travel_km"] + .2)
+    assert env.metrics()["burnovers"] == 1
+    assert not env.units

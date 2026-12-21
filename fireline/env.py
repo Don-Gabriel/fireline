@@ -102,6 +102,9 @@ class FirelineEnv:
         self.grid = sc.land.grid
         self.sim = FireSim(sc.land, sc.weather, sc.ignitions, sc.fuel, spotting=sc.spotting, seed=sc.seed)
         self.retreats = 0
+        # Removing a unit ends its availability, not its contribution to the incident.
+        self._retired_actions = self._retired_burnovers = 0
+        self._retired_distance = 0.0
         self.driest = float("inf")
         self.remaining = self.grid.rows * self.grid.cols      # cells the fire could still reach; set each step
         self.units = [Unit(i, spec, tuple(pos), load=spec.capacity) for i, (spec, pos) in enumerate(sc.units)]
@@ -315,7 +318,13 @@ class FirelineEnv:
         if kind == "ignite":
             self.sim.ignite(payload)
         elif kind == "lose_unit":
-            self.units = [u for u in self.units if u.uid != payload]
+            for u in self.units:
+                if u.uid == payload:
+                    self._retired_actions += u.actions
+                    self._retired_distance += u.travelled
+                    self._retired_burnovers += u.burnovers
+                    self.units = [other for other in self.units if other.uid != payload]
+                    break
         elif kind == "hold_unit":
             self.hold(*payload)
 
@@ -398,7 +407,7 @@ class FirelineEnv:
         te_dry = sim.edge_times(moisture_shift=self.driest) if np.isfinite(self.driest) else self.te
         doomed = np.isfinite(arrival_times(sim, te_dry)) & ~burned if contained else np.zeros_like(burned)
         final = burned | doomed
-        travel_cells = sum(u.travelled for u in self.units)
+        travel_cells = self._retired_distance + sum(u.travelled for u in self.units)
         return {
             "burned_cells": int(burned.sum()),
             "burned_ha": float(burned.sum() * g.cell_ha),
@@ -408,10 +417,10 @@ class FirelineEnv:
             "containment_min": float(self.contained_step * g.dt_min) if contained else float("nan"),
             "failed_attacks": int(self.counts["failed_attack"]),
             "travel_km": float(travel_cells * g.cell_m / 1000.0),
-            "actions": int(sum(u.actions for u in self.units)),
+            "actions": int(self._retired_actions + sum(u.actions for u in self.units)),
             "line_cells": int(self.counts["line"]),
             "extinguished_cells": int(self.counts["extinguish"]),
-            "burnovers": int(sum(u.burnovers for u in self.units)),
+            "burnovers": int(self._retired_burnovers + sum(u.burnovers for u in self.units)),
             "retreats": int(self.retreats),
             "spot_fires": int(sim.spots),
             "steps_run": int(sim.step_index),
