@@ -33,6 +33,17 @@ The [protocol](TRIAL_PROTOCOL.md) specifies the comparisons, controls and endpoi
 - Blackout edge uses the CAL01 component and a moving heat front. Terrain + edge gives 80% weight to a separate travel-time estimate and 20% to Blackout edge. It knows the ignition and terrain, estimates a change in the reported wind and compares 15 possible spread rates against heat observations. It drops the terrain estimate when wind data are more than an hour old.
 - The experimental estimate shares spread equations with the simulator. Real terrain does not make these simulated fires field validation. The organisers’ blind outcomes remain unknown. The trial tests a forecast change under one dispatch rule. It cannot establish which individual forecast cells caused an outcome.
 
+## Did the submitted forecast improve again?
+
+We also compared Blackout edge with the previous forecast on the second experiment's new seeds. This exploratory analysis uses only the partial outages. Each row subtracts the edge outcome from the previous outcome on the same fire. The pooled estimate reuses the two batches and adds no new simulations.
+
+| Edge vs previous | Pairs | Previous AP | Edge AP | Mean reduction (ha) | 95% interval | Wins / ties / losses |
+|---|---:|---:|---:|---:|---:|---:|
+| Second experiment | 360 | 0.086 | 0.100 | 1.261 | 0.575 to 1.983 | 170 / 90 / 100 |
+| Both experiments | 720 | 0.087 | 0.101 | 1.113 | 0.593 to 1.647 | 335 / 178 / 207 |
+
+Resampling whole seeds across all sites gives a pooled interval of 0.736 to 1.517 ha less. The edge forecast ranked new burns better on 454 of 710 scorable cases. Of those 454 cases, 227 burned less area, 86 tied and 141 burned more. A higher ranking score alone does not establish better containment.
+
 ## Checks and limitations
 
 The original edge advantage disappeared in all 360 thermal-loss controls. In the second experiment the terrain estimate could still use weather after heat loss. All three methods tied in every one of the 180 complete outages. A tie shows that the fallback worked, without establishing that the fallback is accurate.

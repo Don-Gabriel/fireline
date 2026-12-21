@@ -229,3 +229,33 @@ def terrain_markdown(report: dict) -> str:
     combined = [(name, p | s) for (name, p), (_, s) in zip(primary, secondary, strict=True)]
     lines.extend(_effort_table(combined, TERRAIN_ARMS, "Values show previous / edge / Terrain + edge."))
     return "\n".join(lines)
+
+
+def replication_markdown(first, second):
+    """Exploratory repeat of the edge contrast on the second set and pooled pairs."""
+    _validate(first)
+    _validate(second, terrain=True)
+    extra = [r for r in second if r["outage"] == "partial"]
+    pooled = [r for r in first if r["outage"] == "partial"] + extra
+    lines = [
+        "| Edge vs previous | Pairs | Previous AP | Edge AP | Mean reduction (ha) | 95% interval | Wins / ties / losses |",
+        "|---|---:|---:|---:|---:|---:|---:|",
+    ]
+    for label, rows in (("Second experiment", extra), ("Both experiments", pooled)):
+        r = _sample(rows)
+        lo, hi = r["ci95_ha"]
+        lines.append(f"| {label} | {r['n']} | {r['previous_ap']:.3f} | {r['updated_ap']:.3f} | "
+                     f"{r['delta_ha']:.3f} | {lo:.3f} to {hi:.3f} | {r['wins']} / {r['ties']} / {r['losses']} |")
+    scored = [r for r in pooled if r["positives"]]
+    improved = [r for r in scored if r["updated_ap"] > r["previous_ap"]]
+    wins = sum(r["updated_ha"] < r["previous_ha"] for r in improved)
+    losses = sum(r["updated_ha"] > r["previous_ha"] for r in improved)
+    lo, hi = seed_interval(pooled, *EDGE_ARMS)
+    lines.extend([
+        "",
+        f"Resampling whole seeds across all sites gives a pooled interval of {lo:.3f} to {hi:.3f} ha less. "
+        f"The edge forecast ranked new burns better on {len(improved)} of {len(scored)} scorable cases. "
+        f"Of those {len(improved)} cases, {wins} burned less area, {len(improved)-wins-losses} tied and "
+        f"{losses} burned more. A higher ranking score alone does not establish better containment.",
+    ])
+    return "\n".join(lines)

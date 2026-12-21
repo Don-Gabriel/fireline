@@ -186,3 +186,20 @@ def test_all_published_trial_rows_reproduce_results(terrain):
     report = analyse(rows)
     assert report == json.loads((base / f"{record}.json").read_text())
     assert render(report) in (root / "docs/TRIALS.md").read_text(encoding="utf-8")
+
+
+def test_exploratory_replication_reuses_only_validated_paired_cases():
+    from pathlib import Path
+    from scripts import trial_report as stats
+    root = Path(__file__).resolve().parents[1]
+
+    def load(name):
+        path = root / f"data/results/{name}.jsonl"
+        return [json.loads(line) for line in path.read_text().splitlines()]
+
+    first, second = load("paired"), load("terrain")
+    rendered = stats.replication_markdown(first, second)
+    assert rendered in (root / "docs/TRIALS.md").read_text(encoding="utf-8")
+    assert rendered == stats.replication_markdown(first[::-1], second[::-1])
+    with pytest.raises(ValueError, match="Unexpected trial"):
+        stats.replication_markdown(first, first)
