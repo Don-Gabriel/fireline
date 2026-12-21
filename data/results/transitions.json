@@ -1,0 +1,98 @@
+{
+  "at_or_above_extinction": 5260,
+  "bootstrap": {
+    "draws": 2000,
+    "seed": 167,
+    "unit": "scenario",
+    "valid": 2000
+  },
+  "cleaning": {
+    "duplicates": 120,
+    "excluded_positives": 54,
+    "incomplete": 300,
+    "input_rows": 12120,
+    "missing_by_column": {
+      "distance_m": 0,
+      "fuel_density": 0,
+      "ignited_next_step": 0,
+      "moisture": 300,
+      "scenario_id": 0,
+      "slope_deg": 0,
+      "wind_toward_target_ms": 0
+    },
+    "scenarios_before_exclusion": 120
+  },
+  "frozen_at": "2026-12-20 06:11:23 +0530",
+  "member_sha256": "6d9e1701bd7a789b891dc5e61c5715a72f71d27877876ae40f7bffce459e3744",
+  "metrics": {
+    "extinction_ties": {
+      "ap": {
+        "estimate": 0.44018383,
+        "interval95": [
+          0.42194664,
+          0.45848244
+        ]
+      },
+      "auc": {
+        "estimate": 0.70011819,
+        "interval95": [
+          0.68774428,
+          0.71238346
+        ]
+      }
+    },
+    "frozen": {
+      "ap": {
+        "estimate": 0.45638265,
+        "interval95": [
+          0.43799014,
+          0.47450125
+        ]
+      },
+      "auc": {
+        "estimate": 0.73609292,
+        "interval95": [
+          0.72506955,
+          0.74708129
+        ]
+      }
+    },
+    "frozen_minus_fuel": {
+      "ap": {
+        "estimate": 0.13371428,
+        "interval95": [
+          0.11163314,
+          0.15448116
+        ]
+      },
+      "auc": {
+        "estimate": 0.05417297,
+        "interval95": [
+          0.03722995,
+          0.07134458
+        ]
+      }
+    },
+    "fuel_only": {
+      "ap": {
+        "estimate": 0.32266837,
+        "interval95": [
+          0.30638003,
+          0.34151409
+        ]
+      },
+      "auc": {
+        "estimate": 0.68191995,
+        "interval95": [
+          0.66987368,
+          0.69378266
+        ]
+      }
+    }
+  },
+  "positives": 2306,
+  "positives_at_or_above_extinction": 641,
+  "prevalence": 0.19709402,
+  "rows": 11700,
+  "scenarios": 120
+}
