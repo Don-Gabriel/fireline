@@ -31,12 +31,13 @@ STRINGS = {
         "and": " and ", "none": "No task yet. Stand by.", "withdrawn": "Withdrawn from this fire. Return to base.",
         "closed": "This incident is closed.",
         "where": "{km} km {b} of where you were when the order was given", "start": "Start of the line",
-        "mapapp": "Open in a map app", "ontask": "On task by", "fire": "Fire at your line from",
-        "about": "about {w}", "never": "Not expected within 16 h", "there": "Already there when the order was given",
-        "fire_note": "Expected at the nearest point of your line if the weather holds and nobody stops it. "
-                     "Be clear of the unburned side before then. If the fire comes sooner, pull back.",
-        "fire_first": "The fire may reach the start of your line before you do. Come in from the side away from the "
-                      "fire and report what you see.",
+        "mapapp": "Open in a map app", "ontask": "On task by", "fire": "Simulated fire nearby",
+        "about": "about {w}", "never": "Not expected within 16 h", "there": "Modelled nearby by issue time",
+        "fire_note": "The simulation estimates when fire could reach any task cell or its neighbour without intervention.",
+        "review": "Review required. Hold this proposed task for the duty desk.",
+        "proposal": "Proposed task", "proposed_line": "{m} m of fire line", "proposed_attack": "Burning edges to treat ({n})",
+        "fire_first": "Without intervention, the simulation puts fire at a task cell or its neighbour by the planned start.",
+        "route_conflict": "The simulated route conflicts with the proposed timing.",
         "map": "Map", "legend": "North is up. The map is {km} km across; one square is 100 m. Dark: burned. Orange: burning "
                                 "when the order was given. Blue: your line, starting at the numbered mark. Grey: other units.",
         "wind": "Wind when the order was given", "wind_v": "{v} m/s from the {b}", "others": "Also on this fire",
@@ -63,13 +64,15 @@ STRINGS = {
         "closed": "இந்த நிகழ்வு முடிக்கப்பட்டது.",
         "where": "உத்தரவு வழங்கப்பட்டபோது நீங்கள் இருந்த இடத்திலிருந்து {b} திசையில் {km} கி.மீ", "start": "கோட்டின் தொடக்கம்",
         "mapapp": "வரைபடச் செயலியில் திறக்கவும்", "ontask": "பணியைத் தொடங்க வேண்டிய நேரம்",
-        "fire": "தீ உங்கள் கோட்டை அடையும் நேரம்",
+        "fire": "அருகில் தீ பரவும் எனக் கணிக்கப்பட்ட நேரம்",
         "about": "சுமார் {w}", "never": "16 மணி நேரத்திற்குள் எதிர்பார்க்கப்படவில்லை",
-        "there": "உத்தரவு வழங்கப்பட்டபோதே தீ அங்கு இருந்தது",
-        "fire_note": "வானிலை மாறாமலும் யாரும் தடுக்காமலும் இருந்தால், உங்கள் கோட்டின் அருகிலுள்ள இடத்தில் எதிர்பார்க்கப்படும் நேரம் இது. "
-                     "அதற்கு முன் எரியாத பக்கத்திலிருந்து விலகிவிடவும். தீ முன்னதாக வந்தால் பின்வாங்கவும்.",
-        "fire_first": "நீங்கள் சென்றடைவதற்கு முன்பே தீ உங்கள் கோட்டின் தொடக்கத்தை அடையக்கூடும். தீ இல்லாத பக்கத்திலிருந்து அணுகி, "
-                      "காண்பதைத் தெரிவிக்கவும்.",
+        "there": "உத்தரவு வழங்கிய நேரத்திற்குள் அருகில் தீ பரவியிருக்கலாம் எனக் கணிப்பு",
+        "fire_note": "யாரும் தடுக்காவிட்டால் பணியிடக் கட்டத்தையோ அடுத்த கட்டத்தையோ தீ அடையக்கூடிய நேரத்தை மாதிரி கணிக்கிறது.",
+        "review": "மறுபரிசீலனை தேவை. கட்டுப்பாட்டு அறை உறுதி செய்யும் வரை இப்பணியைத் தொடங்க வேண்டாம்.",
+        "proposal": "முன்மொழியப்பட்ட பணி", "proposed_line": "{m} மீ நீளத் தீத்தடுப்புக் கோடு",
+        "proposed_attack": "அணைக்க வேண்டிய விளிம்புகள் ({n})",
+        "fire_first": "யாரும் தடுக்காவிட்டால் பணி தொடங்கும் நேரத்திற்குள் பணியிடக் கட்டத்திலோ அடுத்த கட்டத்திலோ தீ பரவலாம் என மாதிரி கணிக்கிறது.",
+        "route_conflict": "மாதிரியின் கணிப்புப்படி பயணப் பாதையும் பணி நேரமும் பொருந்தவில்லை.",
         "map": "வரைபடம்", "legend": "மேல் பக்கம் வடக்கு. வரைபடத்தின் அகலம் {km} கி.மீ; ஒரு கட்டம் 100 மீ. கருப்பு: எரிந்த பகுதி. "
                                    "ஆரஞ்சு: உத்தரவு வழங்கப்பட்டபோது எரிந்துகொண்டிருந்த பகுதி. நீலம்: உங்கள் கோடு, எண் குறியிலிருந்து "
                                    "தொடங்குகிறது. சாம்பல்: மற்ற குழுக்கள்.",
@@ -189,6 +192,8 @@ def page(f: dict, lang: str, map_png: bytes | None, map_km: float, base: str) ->
     issued = s["issued"].format(t=clock(f["issued_min"], s), w=wall(f["opened_at"], f["issued_min"]))
     head = s["order"].format(n=f["order"]) + ", " + issued + "." + (" " + s["replaces"].format(n=f["order"] - 1) if f["order"] > 1 else "")
     blocks = []
+    title = s["task"]
+    warning = ""
     if f["closed"]:
         blocks.append(f'<p class="big">{esc(s["closed"])}</p>')
     elif f["withdrawn"]:
@@ -196,12 +201,30 @@ def page(f: dict, lang: str, map_png: bytes | None, map_km: float, base: str) ->
     elif not f["has_task"]:
         blocks.append(f'<p class="big">{esc(s["none"])}</p>')
     else:
-        blocks.append(f'<p class="big">{esc(_task(f["line_m"], f["attack"], s))}</p>'
+        why = f.get("leave_why")
+        late = f["fire_min"] is not None and f["fire_min"] <= f["start_min"]
+        route_conflict = why == "crossed" or (why == "way" and f["leave_min"] <= f["start_min"])
+        if late or route_conflict:
+            title = s["proposal"]
+            reasons = [s["review"]]
+            if late:
+                reasons.append(s["fire_first"])
+            if route_conflict:
+                reasons.append(s["route_conflict"])
+            warning = f'<p class="warn">{esc(" ".join(reasons))}</p>'
+            task = s["and"].join(text for text in (
+                s["proposed_line"].format(m=f["line_m"]) if f["line_m"] else "",
+                s["proposed_attack"].format(n=f["attack"]) if f["attack"] else "",
+            ) if text)
+        else:
+            task = _task(f["line_m"], f["attack"], s)
+        blocks.append(f'<p class="big">{esc(task)}</p>'
                       f'<p>{esc(s["where"].format(km=f["travel_km"], b=bearing(f["bearing"])))}</p>')
         if "latlon" in f:
             lat, lon = f["latlon"]
-            blocks.append(f'<p class="where"><span class="k">{esc(s["start"])}</span> <span class="n">{lat:.5f}, {lon:.5f}</span></p>'
-                          f'<p class="noprint"><a class="btn" href="geo:{lat:.5f},{lon:.5f}?q={lat:.5f},{lon:.5f}">{esc(s["mapapp"])}</a></p>')
+            blocks.append(f'<p class="where"><span class="k">{esc(s["start"])}</span> <span class="n">{lat:.5f}, {lon:.5f}</span></p>')
+            if not warning:
+                blocks.append(f'<p class="noprint"><a class="btn" href="geo:{lat:.5f},{lon:.5f}?q={lat:.5f},{lon:.5f}">{esc(s["mapapp"])}</a></p>')
         fire = (f'<span class="w">{esc(s["never"])}</span>' if f["fire_min"] is None
                 else f'<span class="w">{esc(s["there"])}</span>' if f["fire_there"]
                 else f'<span class="t">{esc(clock(f["fire_min"], s))}</span><span class="w">{esc(s["about"].format(w=wall(f["opened_at"], f["fire_min"])))}</span>')
@@ -209,7 +232,6 @@ def page(f: dict, lang: str, map_png: bytes | None, map_km: float, base: str) ->
                       f'<div><span class="k">{esc(s["ontask"])}</span><span class="t">{esc(clock(f["start_min"], s))}</span>'
                       f'<span class="w">{esc(s["about"].format(w=wall(f["opened_at"], f["start_min"])))}</span></div>'
                       f'<div><span class="k">{esc(s["fire"])}</span>{fire}</div></div>')
-        why = f.get("leave_why")
         back = f'<p class="note">{esc(s["back"].format(t=clock(f["back_min"], s)))}</p>' if f.get("back_min") is not None else ""
         if why == "way":                                     # the fire is expected across the way out: the pull-back time
             too_late = f["leave_min"] <= f["start_min"]
@@ -223,9 +245,8 @@ def page(f: dict, lang: str, map_png: bytes | None, map_km: float, base: str) ->
                           f'<p class="warn">{esc(s["leave_crossed"])}</p>' + back)
         elif why == "clear":
             blocks.append(f'<div class="leave"><span class="k">{esc(s["wayout"])}</span><span class="w">{esc(s["leave_clear"])}</span></div>' + back)
-        if f["fire_min"] is not None:
-            late = f["fire_min"] <= f["start_min"]
-            blocks.append(f'<p class="{"warn" if late else "note"}">{esc(s["fire_first"] if late else s["fire_note"])}</p>')
+        if f["fire_min"] is not None and not late:
+            blocks.append(f'<p class="note">{esc(s["fire_note"])}</p>')
     picture = ""
     if map_png and not f["closed"]:
         picture = (f'<h2>{esc(s["map"])}</h2><img alt="" src="data:image/png;base64,{base64.b64encode(map_png).decode()}">'
@@ -272,7 +293,8 @@ def page(f: dict, lang: str, map_png: bytes | None, map_km: float, base: str) ->
 <a class="btn noprint" href="{esc(base)}?lang={other}" lang="{other}">{esc(s['other_lang'])}</a></header>
 <p class="note">{esc(head)}</p>
 <div id="state" role="status"></div>
-<h2>{esc(s['task'])}</h2>
+{warning}
+<h2>{esc(title)}</h2>
 {''.join(blocks)}
 {picture}
 <h2>{esc(s['wind'])}</h2>

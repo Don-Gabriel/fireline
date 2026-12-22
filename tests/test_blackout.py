@@ -233,7 +233,7 @@ def test_run_from_desk_keeps_last_complete_replay_on_failure(monkeypatch, tmp_pa
 
     monkeypatch.setattr(blackout_run, "run", run)
     response = client.post("/api/blackout/run", headers=headers, content=b"fixture")
-    assert response.json() == {"ready": True, "exportable": True}
+    assert response.json() == {"ready": True, "exportable": True, "trial_mode": "CAL01"}
     result = client.post("/api/blackout/run", headers=headers, content=b"invalid")
     assert result.status_code == 422 and "private input" not in result.text
     assert server._trial_calibration.models == [1]

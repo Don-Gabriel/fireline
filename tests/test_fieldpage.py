@@ -79,6 +79,28 @@ def _seen(page: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text))
 
 
+@pytest.mark.parametrize("fire,reason,leave,review", [
+    (0, "clear", None, True), (30, "clear", None, True), (40, "clear", None, False),
+    (None, "way", 30, True), (None, "crossed", None, True), (None, None, None, False),
+])
+def test_timing_conflict_precedes_task_in_both_languages(fire, reason, leave, review):
+    f = dict(incident_name="Exercise", name="Crew", order=1, issued_min=0,
+             opened_at="2026-12-20T09:00:00+05:30", closed=False, withdrawn=False,
+             has_task=True, line_m=300, attack=0, travel_km=1, bearing="east", latlon=(11, 76),
+             start_min=30, fire_min=fire, fire_there=fire == 0, leave_why=reason,
+             leave_min=leave, cross_min=20, wind=(2, "east"), others=[])
+    pages = [fieldpage.page(f, lang, None, 6.4, "/order") for lang in ("en", "ta")]
+    assert fieldpage.numbers_in(pages[0]) == fieldpage.numbers_in(pages[1])
+    for page, marker in zip(pages, ["Review required", "மறுபரிசீலனை தேவை"]):
+        assert (marker in page) == review
+        assert ("geo:" in page) != review
+        if review:
+            assert page.index(marker) < page.index("300")
+            assert "Build 300" not in page and "அமைக்கவும்" not in page
+    if fire is not None and fire <= 30:
+        assert "neighbour" in pages[0] and "Already there" not in pages[0]
+
+
 @api
 def test_each_unit_gets_its_own_page_with_task_place_and_times_in_both_languages(desk):
     client, _ = desk
@@ -93,11 +115,12 @@ def test_each_unit_gets_its_own_page_with_task_place_and_times_in_both_languages
         assert mine["name"] in text and "Order 1, issued" in text
         if mine.get("first_cell"):
             line = sum(1 for j in mine["jobs"] if j[2] == "line")
-            assert (f"Build {line * 100} m of fire line" in text) == (line > 0)
+            assert (f"{line * 100} m of fire line" in text) == (line > 0)
             assert f"{mine['travel_km']} km {mine['bearing']} of where you were" in text
-            assert "On task by" in text and "Fire at your line from" in text and "data:image/png;base64," in en.text
+            assert "On task by" in text and "Simulated fire nearby" in text and "data:image/png;base64," in en.text
             lat, lon = map(float, re.search(r"Start of the line (\d+\.\d+), (\d+\.\d+)", text).groups())
-            assert abs(lat - 11.36) < 0.04 and abs(lon - 76.77) < 0.04 and f"geo:{lat:.5f},{lon:.5f}" in en.text
+            assert abs(lat - 11.36) < 0.04 and abs(lon - 76.77) < 0.04
+            assert (f"geo:{lat:.5f},{lon:.5f}" in en.text) == ("Review required" not in text)
         assert re.search(r"[\u0B80-\u0BFF]", _seen(ta.text)) and mine["name"] in _seen(ta.text)      # Tamil, with the unit's name kept
         assert fieldpage.numbers_in(ta.text) == fieldpage.numbers_in(en.text) and len(fieldpage.numbers_in(en.text)) >= 4
         assert "<script src" not in en.text and "<link" not in en.text and "http" not in re.sub(r"xmlns=\S+", "", en.text)   # one file, nothing fetched

@@ -195,7 +195,7 @@ export function EvidenceView() {
           <p className="mb-2 max-w-[78ch] text-sm text-ink-soft">
             Nearest flame is a simple response, so three more were added and all {pooled.n} fires on real terrain were run under each.
             {greedy && (level
-              ? ` Greedy line burns the same area as minimum cut: the difference is ${signed(greedy.final_ha.mean)} ha, 95 % interval ${signed(greedy.final_ha.lo)} to ${signed(greedy.final_ha.hi)}, which includes zero.`
+              ? ` The mean area difference (greedy line minus minimum cut) is ${signed(greedy.final_ha.mean)} ha. The 95% interval of ${signed(greedy.final_ha.lo)} to ${signed(greedy.final_ha.hi)} includes zero.`
               : ` Greedy line burns ${Math.abs(greedy.final_ha.mean).toFixed(1)} ha ${greedy.final_ha.mean > 0 ? "more" : "less"} than minimum cut (95 % interval ${signed(greedy.final_ha.lo)} to ${signed(greedy.final_ha.hi)}).`)}
             {greedy && ` It takes ${greedy.actions.mean.toFixed(1)} more actions a fire (${greedy.actions.lo.toFixed(1)} to ${greedy.actions.hi.toFixed(1)}) and contains the fire ${Math.abs(greedy.containment_min.mean).toFixed(0)} minutes ${greedy.containment_min.mean > 0 ? "later" : "sooner"}.`}
             {level && " So against the strongest baseline the planner saves work and time, not hectares."}

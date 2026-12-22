@@ -127,6 +127,10 @@ def test_copilot_never_passes_an_unchecked_answer(monkeypatch):
     adaption = pytest.importorskip("adaption")        # the hosted-model client is optional; without it this check is skipped
     monkeypatch.setattr(copilot, "_key", lambda: "test-key")
     monkeypatch.setattr(adaption, "Adaption", Fake)
+    # Explicitly exercise the offline gate, then the fake client, regardless of the host environment.
+    monkeypatch.setenv("FIRELINE_OFFLINE", "1")
+    assert not client.post("/api/copilot", json={"prompt": prompt}).json()["ok"]
+    monkeypatch.delenv("FIRELINE_OFFLINE")
     Fake.text = "Wind is 8.0 m/s from the east. The fire has burned 9999 ha."      # 9999 is not in the state
     bad = client.post("/api/copilot", json={"prompt": prompt}).json()
     assert bad["ok"] is False and bad["unsupported_numbers"] == ["9999"]

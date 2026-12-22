@@ -650,11 +650,11 @@ _trial_lock = Lock()
 class TrialRequest(BaseModel):
     model_config = {"extra": "forbid"}
     site: Literal["masinagudi", "ooty", "coonoor", "mukurthi", "hills"] = "masinagudi"
-    seed: StrictInt = Field(3200, ge=0, le=9999)
+    seed: StrictInt = Field(3107, ge=0, le=9999)
     turn: Literal[0, 90, 180] = 90
     outage: Literal["none", "partial", "thermal", "total"] = "partial"
     factor: Literal[1, 2, 4] = 1
-    method: Literal["edge", "terrain"] = "terrain"
+    method: Literal["edge", "terrain"] = "edge"
 
 
 @app.get("/api/trial/evidence")
@@ -740,9 +740,11 @@ def blackout_index() -> dict:
     try:
         result = json.loads(_blackout_file("index.json"))
         result["exportable"] = bool(_blackout_result) or (_blackout_dir() / "Fireline-Blackout.zip").is_file()
-        return result
     except (OSError, ValueError):
-        return {"ready": False, "scenarios": [], "cutoffs": []}
+        result = {"ready": False, "scenarios": [], "cutoffs": []}
+    # A cached replay or export alone cannot run a fitted trial.
+    result["trial_mode"] = "CAL01" if _trial_calibration is not None else "practice"
+    return result
 
 
 @app.get("/api/blackout/{scenario}/{step}")

@@ -57,7 +57,7 @@ type Trial = Settings & {
   steps: Step[];
 };
 
-const defaults: Settings = { site: "masinagudi", seed: 3200, factor: 1, turn: 90, outage: "partial", method: "terrain" };
+const defaults: Settings = { site: "masinagudi", seed: 3107, factor: 1, turn: 90, outage: "partial", method: "edge" };
 const side = 64;
 const pixels = 16;
 const width = side * pixels;
@@ -179,6 +179,7 @@ export function TrialView({ active }: { active: boolean }) {
   const [settings, setSettings] = useState(defaults);
   const [seed, setSeed] = useState(String(defaults.seed));
   const [trial, setTrial] = useState<Trial>();
+  const [mode, setMode] = useState<Trial["mode"] | "unknown">();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [step, setStep] = useState(0);
@@ -187,6 +188,21 @@ export function TrialView({ active }: { active: boolean }) {
   const draft = { ...settings, seed: Number(seed) };
   const changed = trial && (!seed || !sameRun(trial, draft));
   const end = trial?.end_step ?? 0;
+
+  useEffect(() => {
+    if (!active) return;
+    const controller = new AbortController();
+    fetch(fileUrl("/api/blackout"), { signal: controller.signal, cache: "no-store" })
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          const value = data?.trial_mode;
+          setMode(value === "CAL01" || value === "practice" ? value : "unknown");
+        }
+      })
+      .catch(() => { if (!controller.signal.aborted) setMode("unknown"); });
+    return () => controller.abort();
+  }, [active]);
 
   useEffect(() => {
     if (!playing || !active || step >= end) return;
@@ -219,6 +235,7 @@ export function TrialView({ active }: { active: boolean }) {
         return;
       }
       setTrial(result);
+      setMode(result.mode);
       // A change in conditions holds the clock fixed, so the two runs are easy to compare.
       setStep(trial && request.site === trial.site && request.seed === trial.seed ? step : result.start_step);
     } catch {
@@ -241,6 +258,12 @@ export function TrialView({ active }: { active: boolean }) {
     <section aria-labelledby="trial-title">
       <h2 id="trial-title" className="t-title text-[clamp(1.35rem,2.2vw,1.9rem)]">Live trial · Blackout</h2>
       {!trial && <p className="mt-2 text-ink-soft">Does the updated forecast help six units contain the fire? Test both forecasts on the same simulated fire.</p>}
+      <p className="mt-2 text-sm" role="status">
+        <strong>{settings.method === "edge" ? "Blackout edge · Submission method" : "Terrain + edge · Experimental"}</strong>
+        {" · "}{mode === "CAL01" ? "CAL01 model loaded for this session." :
+          mode === "practice" ? "Practice model. Load the original ZIP in Blackout for a CAL01 trial." :
+          mode === "unknown" ? "Model status unavailable. Check the result after running." : "Checking the local model…"}
+      </p>
       <form className="my-4 border-y border-rule py-3" onSubmit={(event) => { event.preventDefault(); void run(draft); }}>
         <fieldset disabled={busy} className="grid min-w-0 grid-cols-2 items-end gap-3 sm:grid-cols-3 lg:grid-cols-[1fr_.6fr_1fr_1fr_1.34fr_1.2fr_auto] [&_button]:min-h-11 [&_[data-slot=select-trigger]]:px-2">
           <legend className="sr-only">Trial settings</legend>

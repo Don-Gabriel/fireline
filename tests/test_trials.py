@@ -5,6 +5,22 @@ from fastapi.testclient import TestClient
 from fireline import server
 
 
+def test_trial_starts_on_submitted_edge_and_distinguishes_saved_replay(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIRELINE_BLACKOUT_DIR", str(tmp_path))
+    monkeypatch.setattr(server, "_blackout_result", {})
+    monkeypatch.setattr(server, "_trial_calibration", None)
+    client = TestClient(server.app)
+    settings = server.TrialRequest()
+    assert (settings.method, settings.seed) == ("edge", 3107)
+    assert client.get("/api/blackout").json()["trial_mode"] == "practice"
+    (tmp_path / "index.json").write_text('{"ready": true}')
+    (tmp_path / "Fireline-Blackout.zip").touch()
+    saved = client.get("/api/blackout").json()
+    assert saved["exportable"] and saved["trial_mode"] == "practice"
+    monkeypatch.setattr(server, "_trial_calibration", object())
+    assert client.get("/api/blackout").json()["trial_mode"] == "CAL01"
+
+
 def test_fire_gets_first_claim_when_work_and_ignition_coincide():
     from fireline import trials
     from fireline.landscape import Weather, flat_landscape
