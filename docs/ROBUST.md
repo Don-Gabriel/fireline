@@ -67,8 +67,9 @@ the [reproduction record](../data/results/reproduce.json). The new experiment ch
 The checked response burned less in 79 cases, more in 64 and the same area in 257.
 Every interval crosses zero. The intervals use 5,000 paired bootstrap
 draws, resampling site and seed together to keep related conditions together. Positive values mean
-less area burned with the check. Differences use unrounded pairs. Burnovers count incidents in the
-simulator across all units, including crews subsequently withdrawn.
+less area burned with the check. Differences use unrounded pairs. A burnover counts one ground unit
+on a flaming cell at the end of a simulated step. Several exposures can occur in one incident.
+Counts include crews subsequently withdrawn.
 
 ## Can earlier rain and the season correct the estimated spread?
 

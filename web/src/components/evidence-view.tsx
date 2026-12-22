@@ -198,7 +198,7 @@ export function EvidenceView() {
               ? ` The mean area difference (greedy line minus minimum cut) is ${signed(greedy.final_ha.mean)} ha. The 95% interval of ${signed(greedy.final_ha.lo)} to ${signed(greedy.final_ha.hi)} includes zero.`
               : ` Greedy line burns ${Math.abs(greedy.final_ha.mean).toFixed(1)} ha ${greedy.final_ha.mean > 0 ? "more" : "less"} than minimum cut (95 % interval ${signed(greedy.final_ha.lo)} to ${signed(greedy.final_ha.hi)}).`)}
             {greedy && ` It takes ${greedy.actions.mean.toFixed(1)} more actions a fire (${greedy.actions.lo.toFixed(1)} to ${greedy.actions.hi.toFixed(1)}) and contains the fire ${Math.abs(greedy.containment_min.mean).toFixed(0)} minutes ${greedy.containment_min.mean > 0 ? "later" : "sooner"}.`}
-            {level && " So against the strongest baseline the planner saves work and time, not hectares."}
+            {level && " The clearest gains are in work and time."}
           </p>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] border-collapse text-sm">
@@ -214,7 +214,7 @@ export function EvidenceView() {
                   const d = pooled.ours_vs[key]?.final_ha;
                   return (
                     <tr key={key} className="border-b border-rule">
-                      <Td left strong={key === MC}>{label}</Td><Td strong={key === MC}>{s.ha.toFixed(1)}</Td><Td>{s.contained_pct.toFixed(0)} %</Td>
+                      <Td left strong={key === MC}>{label}</Td><Td strong={key === MC}>{s.ha.toFixed(1)}</Td><Td>{Number(s.contained_pct.toFixed(2))} %</Td>
                       <Td>{s.actions.toFixed(1)}</Td><Td>{s.travel_km.toFixed(1)}</Td>
                       <Td>{Number.isFinite(s.containment_min) ? s.containment_min.toFixed(0) : "none"}</Td>
                       <Td>{d ? `${signed(d.mean)} (${signed(d.lo)} to ${signed(d.hi)})` : ""}</Td>
@@ -313,7 +313,7 @@ export function EvidenceView() {
                         <Td>{r.ha[NF].toFixed(1)} / {r.ha[MC].toFixed(1)}</Td>
                         <Td strong>{fast.ha[NF].toFixed(0)} / {fast.ha[MC].toFixed(0)}</Td>
                         <Td>{fast.mincut_vs_nearest.mean.toFixed(0)} ({fast.mincut_vs_nearest.lo.toFixed(0)} to {fast.mincut_vs_nearest.hi.toFixed(0)})</Td>
-                        <Td>{fast.contained_pct[NF].toFixed(0)} % / {fast.contained_pct[MC].toFixed(0)} %</Td>
+                        <Td>{Number(fast.contained_pct[NF].toFixed(2))} % / {Number(fast.contained_pct[MC].toFixed(2))} %</Td>
                       </tr>
                     );
                   })}
@@ -341,7 +341,7 @@ export function EvidenceView() {
                       <Td>{name}</Td>
                       <Td strong={k === MC}>{r[k].ha_without.toFixed(1)} / {r[k].ha_with.toFixed(1)}</Td>
                       <Td>{r[k].extra_ha.mean >= 0 ? "+" : ""}{r[k].extra_ha.mean.toFixed(1)} ({r[k].extra_ha.lo.toFixed(1)} to {r[k].extra_ha.hi.toFixed(1)})</Td>
-                      <Td>{r[k].contained_pct_with.toFixed(0)} %</Td>
+                      <Td>{Number(r[k].contained_pct_with.toFixed(2))} %</Td>
                     </tr>
                   )))}
               </tbody>
@@ -354,14 +354,15 @@ export function EvidenceView() {
 
         {ev.risk?.spatial_block && (
           <section>
-            <h3 className="t-label text-base">Does the risk model only remember places</h3>
+            <h3 className="t-label text-base">Historical fire detection ranking</h3>
             <p className="mb-2 text-sm text-ink-soft">
-              Tested twice: on a year it had not seen, and on a year and a {ev.risk.spatial_block.block_km} km block of ground it had not seen.
+              These retrospective tests used weather recorded on the target day, including afternoon wind and total rain.
+              We held out a year, then a year and a {ev.risk.spatial_block.block_km} km block together. Live forecast accuracy is unknown.
             </p>
             <table className="w-full border-collapse text-sm">
               <thead><tr className="border-b border-ink"><Th left>Model</Th><Th>ROC AUC, new year</Th><Th>New year and new place</Th><Th>Fires in riskiest 5 %, new year</Th><Th>New year and new place</Th></tr></thead>
               <tbody>
-                {[["gradient boosting", "Next-day fire"], ["boosting: without the last days' detections (new-fire risk)", "New-fire risk"]].map(([k, name]) => (
+                {[["gradient boosting", "With recent detections"], ["boosting: without the last days' detections (new-fire risk)", "New-fire risk"]].map(([k, name]) => (
                   <tr key={k} className="border-b border-rule">
                     <Td left>{name}</Td>
                     <Td>{ev.risk.pooled[k].roc_auc.toFixed(3)}</Td><Td strong>{ev.risk.spatial_block.pooled[k].roc_auc.toFixed(3)}</Td>

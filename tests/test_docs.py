@@ -21,6 +21,15 @@ def test_result_tables_in_the_documents_equal_the_evidence_file():
     assert "Different from the evidence file: 0" in done.stdout
 
 
+def test_one_missed_fire_is_visible_in_the_pooled_table():
+    import json
+    from scripts import doc_tables
+    evidence = json.loads((ROOT / "data/results/evidence.json").read_text(encoding="utf-8"))
+    assert evidence["baselines"]["pooled"]["strategies"]["head attack"]["contained_pct"] == 99.75
+    row = next(line for line in doc_tables.pooled(evidence).splitlines() if line.startswith("| Head attack |"))
+    assert "99.75 %" in row
+
+
 def test_effort_and_burnover_tables_are_generated_from_records():
     for path, key in (("README.md", "coordination"), ("docs/ROBUST.md", "robust_work")):
         assert f"<!-- table: {key} -->" in (ROOT / path).read_text(encoding="utf-8")

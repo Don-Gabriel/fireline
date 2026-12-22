@@ -156,7 +156,7 @@ All 400 fires together.
 |---|---|---|---|---|---|
 | Left alone | 136.3 | 0 % | 0.0 | 0.0 | none |
 | Nearest flame | 9.9 | 100 % | 9.2 | 17.2 | 203 |
-| Head attack | 9.8 | 100 % | 8.9 | 17.7 | 198 |
+| Head attack | 9.8 | 99.75 % | 8.9 | 17.7 | 198 |
 | Protect values | 9.8 | 100 % | 10.2 | 17.7 | 202 |
 | Greedy line | 5.1 | 100 % | 21.9 | 23.5 | 176 |
 | Minimum cut (ours) | 5.1 | 100 % | 6.4 | 10.0 | 152 |
@@ -262,9 +262,9 @@ Every claim above is on simulated fires, so we looked for ways it could be wrong
 | Left alone | 454.8 | 0 % | 0.0 | 0.0 | none |
 | Nearest flame | 173.8 | 89 % | 85.9 | 65.5 | 503 |
 | Head attack | 209.1 | 78 % | 92.1 | 105.5 | 497 |
-| Protect values | 165.5 | 89 % | 89.0 | 69.4 | 493 |
-| Greedy line | 39.7 | 93 % | 41.4 | 41.8 | 224 |
-| Minimum cut (ours) | 46.1 | 98 % | 27.0 | 26.8 | 212 |
+| Protect values | 165.5 | 89.25 % | 89.0 | 69.4 | 493 |
+| Greedy line | 39.7 | 92.75 % | 41.4 | 41.8 | 224 |
+| Minimum cut (ours) | 46.1 | 98.25 % | 27.0 | 26.8 | 212 |
 <!-- /table -->
 
   At double the rate, greedy line burned less area on average. Fireline contained 393 fires

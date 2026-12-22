@@ -105,7 +105,7 @@ def every_response(p: dict) -> str:
     for name, label in LABEL.items():
         s = p["strategies"][name]
         minutes = s["containment_min"]
-        out.append(f"| {label} | {s['ha']:.1f} | {s['contained_pct']:.0f} % | {s['actions']:.1f} | {s['travel_km']:.1f} | "
+        out.append(f"| {label} | {s['ha']:.1f} | {s['contained_pct']:g} % | {s['actions']:.1f} | {s['travel_km']:.1f} | "
                    f"{'none' if minutes is None or minutes != minutes else format(minutes, '.0f')} |")
     return "\n".join(out)
 
