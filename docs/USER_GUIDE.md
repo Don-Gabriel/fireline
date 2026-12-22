@@ -4,6 +4,16 @@ This guide is for the person at the fire desk. It follows one fire from the firs
 report written afterwards, and then lists what to do when something goes wrong. It names the buttons
 as they are written on the screen.
 
+## Replay a crew reassignment
+
+Open **Guided demo** from any desk screen. On smaller screens, **Views** opens the navigation menu. The demo follows a simulated fire near Coonoor using an example roster. Blue squares identify tasks for the Coonoor crew. Dark dots show other units’ tasks. Orange cells show the projected final footprint under each plan. Each square on the grid measures 100 m across.
+
+1. The first plan projects 12 ha burned. The Coonoor crew has five tasks.
+2. Select **Apply wind report**. At minute 60 the wind changes from easterly to southerly. The tasks shift north and the new projection is 6 ha.
+3. Select **Apply crew delay**. At minute 80 the crew reports a 30-minute delay. Two tasks remain assigned to Coonoor. The projection rises to 7 ha.
+
+These are successive estimates for a simulated exercise. Actual burned ground cannot shrink. Press **Escape** or **Close demo** to return to the current screen, or select **See the evidence** for the wider results. No incident is opened and no crew is reserved. The [replay builder](../scripts/build_guided_demo.py) uses the example roster in a temporary database. Run `python -m pytest tests/test_guided_demo.py -q` to verify the saved snapshots.
+
 ## Compare forecasts in a live trial
 
 Open **Live trial**. Check the session status above the controls. The default is **Blackout edge** on seed **3107**. **Terrain + edge** is experimental. Press **Run trial** after changing the method or seed. To use the measured CAL01 model, first load the original participant ZIP in **Blackout**. The bundled replay alone opens in practice mode for trials. Play, pause or jump to a checkpoint. Select a cell on either map or use the arrow keys to inspect it on both. The area panel always shows the outcome at eight hours. [Follow the two example fires](TRIALS.md).

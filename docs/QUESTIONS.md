@@ -57,7 +57,7 @@ If asked why the edge moves, explain that a hot reading is evidence about where 
 
 ### Replay details
 
-This local exercise used the example roster and an isolated incident record. The point was 11.36° N, 76.77° E, with very dry fuel, wind from the east at 8 m/s and a 60-minute dispatch delay. The units were Coonoor, Ooty 1, Ooty 2, Helicopter 1 and Kotagiri. At minute 60 the wind changed to 6 m/s from the south. At minute 80 the Coonoor crew reported a 30-minute delay. The operator closed the exercise at minute 400. The printed clock times depend on when the exercise starts.
+Open **Guided demo** for the three orders in the talk. This local exercise used the example roster and an isolated incident record. The point was 11.36° N, 76.77° E, with the planning screen’s dry day, seed 5, very dry fuel, wind from the east at 8 m/s and a 60-minute dispatch delay. The units were Coonoor, Ooty 1, Ooty 2, Helicopter 1 and Kotagiri. At minute 60 the wind changed to 6 m/s from the south. At minute 80 the Coonoor crew reported a 30-minute delay. The operator closed the exercise at minute 400. The printed clock times depend on when the exercise starts.
 
 ## Forty judge questions
 

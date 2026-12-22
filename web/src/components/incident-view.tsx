@@ -153,7 +153,7 @@ function OrderSheet({ result, meta }: { result: RunResult; meta: Meta }) {
     : headline;
 
   return (
-    <section aria-label="The order" className="flex flex-col gap-5">
+    <section aria-label="The order" className="order-summary flex flex-col gap-4">
       <div>
         <p className="t-label text-[13px] text-ink-soft">
           The order{order ? `, ${minutes(order.minute)} after the fire started` : ""}
@@ -176,7 +176,7 @@ function OrderSheet({ result, meta }: { result: RunResult; meta: Meta }) {
           <div key={label}>
             <dt className="t-label text-[13px] text-ink-soft">{label}</dt>
             <dd>
-              <span className={`t-figure block ${strong ? "text-[2.3rem]" : "text-[1.6rem] text-ink-soft"}`}>{ha(run.metrics.final_ha)}</span>
+              <span className={`t-figure my-1 block ${strong ? "text-[2rem] text-s-mincut" : "text-[1.6rem] text-ink-soft"}`}>{ha(run.metrics.final_ha)}</span>
               <span className="t-narrow block text-[13px] leading-tight text-ink-soft">
                 ha burned, {run.metrics.contained && run.metrics.containment_min != null ? `contained after ${minutes(run.metrics.containment_min)}` : `not contained in ${Math.round((sc.steps * sc.dt_min) / 60)} h`}
               </span>
@@ -532,7 +532,7 @@ export function IncidentView({ meta, active, live, onOpened }: { meta: Meta; act
   );
 
   return (
-    <div className="grid gap-x-8 gap-y-8 xl:grid-cols-[236px_minmax(0,1fr)_minmax(320px,400px)]">
+    <div className="grid grid-cols-1 gap-x-6 gap-y-4 xl:grid-cols-[236px_minmax(0,1fr)_minmax(360px,420px)]">
       <aside className="xl:border-r xl:border-rule xl:pr-7 print:hidden">
         {wide ? form : (
           <details>
@@ -551,9 +551,10 @@ export function IncidentView({ meta, active, live, onOpened }: { meta: Meta; act
             <h2 className="t-title text-[clamp(1.1rem,1.5vw,1.4rem)]">
               {result.scenario.place_text
                 ? `Fire reported ${result.scenario.place_text}${where ? `, ${where}` : ""}`
-                : `${result.scenario.site_name}: fire ${result.scenario.reported_cell ? "reported" : "shown as an example"} ${where}`}
+                : `${result.scenario.site_name} · ${result.scenario.reported_cell ? "Reported fire" : "Example fire"}`}
             </h2>
             <p className="mt-1.5 max-w-[78ch] text-sm text-ink-soft">
+              {!result.scenario.place_text && where && <>{where}. </>}
               {result.scenario.forecast
                 ? `Forecast from ${hm(result.scenario.forecast.start)} on ${result.scenario.forecast.start.slice(8, 10)}.${result.scenario.forecast.start.slice(5, 7)}.: wind ${result.scenario.forecast.now.wind_speed.toFixed(1)} m/s from the ${compass(result.scenario.forecast.now.wind_from)}, ${result.scenario.forecast.now.temperature.toFixed(0)} °C, humidity ${result.scenario.forecast.now.humidity} %, changing hour by hour. Fuel ${result.scenario.forecast.dryness_text}.${result.scenario.forecast.rain_in_run_mm > 0 ? ` ${result.scenario.forecast.rain_in_run_mm} mm of rain in the following 16 h.` : ""} Fetched ${whenText(result.scenario.forecast.fetched_at, todayText())}, for a point ${result.scenario.forecast.point_km.toFixed(0)} km away.`
                 : result.scenario.observed_weather
@@ -563,7 +564,11 @@ export function IncidentView({ meta, active, live, onOpened }: { meta: Meta; act
               {result.scenario.place_text && ` ${result.scenario.forecast ? "Dryness scale" : "Weather record and dryness scale"}: ${result.scenario.weather_site_name}, ${result.scenario.weather_km.toFixed(0)} km away.`}
             </p>
 
-            <div className={`mt-4 max-w-[min(100%,66vh)] ${busy ? "opacity-60" : ""}`}>
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-medium">
+              <span>★ Ignition</span><span><b className="text-flame">■</b> Burning</span>
+              <span><b className="text-s-mincut">╌</b> Planned line</span><span>● Units</span>
+            </div>
+            <div className={`mt-2 max-w-[min(100%,66vh)] ${busy ? "opacity-60" : ""}`}>
               <FireMap
                 layers={layers}
                 scenario={result.scenario}
@@ -612,7 +617,7 @@ export function IncidentView({ meta, active, live, onOpened }: { meta: Meta; act
         )}
       </div>
 
-      <aside className="min-w-0 xl:border-l xl:border-rule xl:pl-7">
+      <aside className="min-w-0">
         {/* keyed on the request, so a new plan starts from the template text again */}
         {result && <OrderSheet key={ran} result={result} meta={meta} />}
         {result && ranRequest && (

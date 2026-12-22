@@ -143,20 +143,44 @@ export function EvidenceView() {
   const metres = (v: number | null) => (v == null ? "n/a" : v.toLocaleString("en", { maximumFractionDigits: 0 }));
   const pooled: Pooled | undefined = ev.baselines?.pooled;
   const greedy = pooled?.ours_vs[GL];
+  const plan = pooled?.strategies[MC];
+  const baseline = pooled?.strategies[GL];
   const level = greedy ? greedy.final_ha.lo <= 0 && greedy.final_ha.hi >= 0 : false;   // the interval on the area difference includes zero
 
   return (
     <div className="flex flex-col gap-12">
+      {pooled && plan && baseline && greedy && baseline.actions > 0 && baseline.travel_km > 0 && (
+        <section className="rounded-lg border border-rule bg-paper p-5 sm:p-7" aria-labelledby="matched-heading">
+          <h2 id="matched-heading" className="t-title text-xl sm:text-2xl">Fireline vs. greedy line</h2>
+          <p className="mt-2 text-ink-soft">{pooled.n} paired simulations · Same terrain, weather and units in each pair</p>
+          <dl className="mt-5 grid grid-cols-2 gap-5 border-t border-rule pt-5 md:grid-cols-4">
+            {([
+              ["Actions", plan.actions, baseline.actions],
+              ["Distance travelled", plan.travel_km, baseline.travel_km],
+            ] as const).map(([label, ours, theirs]) => {
+              const change = Math.round((1 - ours / theirs) * 100);
+              return <div key={label}>
+                <dt className="text-sm">{label}</dt>
+                <dd className="t-figure mt-2 text-2xl text-s-mincut sm:text-3xl">{Math.abs(change)}% {change >= 0 ? "lower" : "higher"}</dd>
+              </div>;
+            })}
+            <div><dt className="text-sm">Containment</dt>
+              <dd className="t-figure mt-2 text-2xl text-s-mincut sm:text-3xl">{Math.abs(greedy.containment_min.mean).toFixed(0)} min {greedy.containment_min.mean >= 0 ? "earlier" : "later"}</dd></div>
+            <div><dt className="text-sm">Mean area burned</dt>
+              <dd className="t-figure mt-2 text-2xl sm:text-3xl">{plan.ha.toFixed(2)} vs {baseline.ha.toFixed(2)} ha</dd></div>
+          </dl>
+          {level && <p className="mt-4 text-sm text-ink-soft">The 95% interval for the difference in area includes zero. These runs show no clear advantage on area burned.</p>}
+        </section>
+      )}
       <section>
-        <h2 className="t-title max-w-[34ch] text-[clamp(1.35rem,2.2vw,1.9rem)]">
+        <h2 className="t-title max-w-[52ch] text-xl">
           {worst
             ? `On the worst days on record, minimum cut burns ${worst.ha[MC].toFixed(0)} ha where nearest flame burns ${worst.ha[NF].toFixed(0)} ha, with ${Math.round((1 - worst.actions[MC] / worst.actions[NF]) * 100)} % fewer actions`
             : "Minimum cut against nearest flame"}
         </h2>
         <p className="mt-2 max-w-[78ch] text-sm text-ink-soft">
           Every comparison below pairs the two responses on the same fire, weather and units ({totalRuns.toLocaleString("en")} simulated runs in all).
-          The dot is the mean area saved by minimum cut; the bar is its 95 % interval. A bar that clears zero means the gain is not luck.
-          These are simulations with assumed fuel and unit rules, not measurements of real fires.
+          The dot shows the mean area saved by minimum cut. The bar shows its 95% interval. These estimates depend on the simulated fuel and unit rules.
         </p>
         <div className="mt-5"><IntervalChart cards={cards} /></div>
       </section>

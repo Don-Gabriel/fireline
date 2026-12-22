@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { RefreshCw } from "lucide-react";
+import { ChevronDown, Flame, RefreshCw } from "lucide-react";
+import { GuidedDemo } from "@/components/guided-demo";
 import { BulletinView } from "@/components/bulletin-view";
 import { BlackoutView } from "@/components/blackout-view";
 import { EvidenceView } from "@/components/evidence-view";
@@ -21,40 +22,42 @@ const age = (min: number) => (min < 1 ? "just now" : min < 60 ? `${min} min ago`
 
 /** One line, on every screen: how old the weather is, whether fire detections are connected, and a way to fetch again. */
 function LiveStatus({ live, busy, onRefresh }: { live: Live | null; busy: boolean; onRefresh: () => void }) {
+  const [requested, setRequested] = useState(false);
   if (!live) return null;
   const fresh = live.have && live.usable && !live.stale;
   const failed = live.refreshed === false && live.reason ? live.reason.replace(/\.$/, "") : null;
   const fetched = live.fetched_at ? `${whenText(live.fetched_at, todayText())}, ${age(live.age_min ?? 0)}` : "";
   // One sentence for each state, so the line stays one line.
   const weather = !live.have
-    ? `${failed ? `${failed} and no forecast is stored` : "No weather forecast is stored"}. Type the wind and the dryness.`
+    ? "Manual weather · No forecast stored. Set wind and dryness in the plan."
     : !live.usable
       ? `${failed ? `${failed}. ` : ""}The stored forecast ended on ${live.covers_until?.slice(8, 10)}.${live.covers_until?.slice(5, 7)}. Type the wind and the dryness.`
       : failed
         ? `${failed}. Working from the forecast fetched ${fetched}${live.stale ? ": check it against what you see" : ""}.`
         : `Weather forecast fetched ${fetched}${live.stale ? ". It is old: check it against what you see" : ""}.`;
   return (
-    <div role="status" className="t-narrow flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-rule py-1.5 text-[13px] text-ink-soft print:hidden">
+    <div role="status" className="flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-rule py-1.5 text-[13px] text-ink-soft print:hidden">
       <span className="flex items-center gap-2">
         <span aria-hidden className={`inline-block size-2 ${fresh ? "bg-ink" : "border border-ink-soft"}`} />
         {weather}
       </span>
       <span>{live.detections.text}</span>
-      <Button type="button" variant="ghost" disabled={busy} onClick={onRefresh} className="ml-auto h-7 gap-1.5 rounded-sm px-2 text-[13px] text-ink">
+      <Button type="button" variant="ghost" disabled={busy} onClick={() => { setRequested(true); onRefresh(); }} className="ml-auto min-h-9 gap-1.5 rounded-sm px-2 text-[13px] text-ink">
         <RefreshCw className={busy ? "animate-spin motion-reduce:animate-none" : ""} /> {busy ? "Fetching" : "Fetch the forecast"}
       </Button>
+      {!busy && !live.have && failed && (requested || failed !== "No connection to the weather service") && <span>{failed}.</span>}
     </div>
   );
 }
 
 const VIEWS = [
-  { id: "bulletin", name: "Daily bulletin" },
-  { id: "blackout", name: "Blackout" },
-  { id: "trial", name: "Live trial" },
   { id: "incident", name: "Plan an incident" },
   { id: "record", name: "Incidents" },
   { id: "response", name: "Compare three responses" },
+  { id: "bulletin", name: "Daily bulletin" },
   { id: "risk", name: "Where fire is likely" },
+  { id: "blackout", name: "Blackout" },
+  { id: "trial", name: "Live trial" },
   { id: "evidence", name: "The evidence" },
 ] as const;
 type ViewId = (typeof VIEWS)[number]["id"];
@@ -63,6 +66,8 @@ export default function Home() {
   const [meta, setMeta] = useState<Meta | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<ViewId>("incident");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menu = useRef<HTMLButtonElement>(null);
   const [seenResponse, setSeenResponse] = useState(false);     // the comparison runs its first fire only once opened
   const [modelVersion, setModelVersion] = useState(0);
   const [seenTrial, setSeenTrial] = useState(false);
@@ -115,36 +120,48 @@ export default function Home() {
   }, []);
 
   return (
-    <div className="mx-auto max-w-[1680px] px-4 pb-16 pt-5 sm:px-6 lg:px-9">
-      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 border-b border-ink pb-3">
-        <div>
-          <h1 className="t-title text-[1.7rem]">Fireline</h1>
-          <p className="t-label text-sm text-ink-soft">
+    <div className="mx-auto max-w-[1680px] px-4 pb-16 sm:px-6 lg:px-9">
+      <header>
+        <div className="desk-head flex items-center gap-3 py-3">
+          <Flame aria-hidden className="size-7 fill-flame text-flame sm:size-8" />
+          <h1 className="t-title text-[1.35rem] sm:text-[1.65rem]">Fireline</h1>
+          <p className="hidden border-l border-white/30 pl-4 text-sm sm:block">
             {view === "trial" ? "Mission 01 · Synthetic exercise · 100 m cells"
               : view === "blackout" ? "Mission 01 · Synthetic benchmark · 100 m cells"
-                : "Nilgiris fire desk. Real terrain, real weather, simulated fire."}
+                : "Nilgiris fire desk · Simulation exercise"}
           </p>
+          <GuidedDemo onEvidence={() => { setView("evidence"); setMenuOpen(false); }} />
         </div>
-        <nav aria-label="Views" className="flex flex-wrap gap-x-6 gap-y-1 print:hidden">
+        <nav aria-label="Views" className="border-b border-rule print:hidden"
+          onKeyDown={(e) => { if (e.key === "Escape") { setMenuOpen(false); menu.current?.focus(); } }}>
+          <button ref={menu} type="button" aria-controls="desk-views" aria-expanded={menuOpen}
+            onClick={() => setMenuOpen(!menuOpen)}
+            className="flex min-h-12 w-full items-center gap-2 text-left font-semibold min-[1100px]:hidden">
+            <span className="mr-auto">{VIEWS.find((v) => v.id === view)?.name}</span>
+            <span className="text-sm font-medium">Views</span><ChevronDown aria-hidden size={18} className={menuOpen ? "rotate-180" : ""}/>
+          </button>
+          <div id="desk-views" className={`${menuOpen ? "grid" : "hidden"} grid-cols-2 gap-x-4 min-[1100px]:flex min-[1100px]:justify-between`}>
           {VIEWS.map((v) => (
             <button
               key={v.id}
               onClick={() => {
                 setView(v.id);
+                if (menuOpen) { setMenuOpen(false); menu.current?.focus(); }
                 if (v.id === "response") setSeenResponse(true);
                 if (v.id === "trial") setSeenTrial(true);
               }}
               aria-current={view === v.id ? "page" : undefined}
-              className={`t-label min-h-10 border-b-[3px] px-0.5 pb-1 pt-2 text-[15px] ${view === v.id ? "border-ink text-ink" : "border-transparent text-ink-soft hover:text-ink"}`}
+              className={`t-label min-h-12 border-b-[3px] px-0.5 pt-1 text-left text-[15px] ${view === v.id ? "border-flame text-ink" : "border-transparent text-ink-soft hover:text-ink hover:border-rule"}`}
             >
               {v.name}
             </button>
           ))}
+          </div>
         </nav>
       </header>
       {!synthetic && <LiveStatus live={live} busy={fetching} onRefresh={refresh} />}
 
-      <main className="pt-7">
+      <main className="pt-4 lg:pt-5">
         {error && (
           <p role="alert" className="border-l-4 border-destructive bg-paper px-4 py-3 text-sm">{error}</p>
         )}

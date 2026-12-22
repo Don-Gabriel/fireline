@@ -14,7 +14,7 @@ by team Volente Dynamics (OTY167). What was built when: [CHANGELOG.md](CHANGELOG
 
 This is a research prototype for simulated exercises. Field use would require validation of crew capabilities, road access, fire behaviour and language. The time estimates cannot establish a safe escape route.
 
-**Try it locally.** With Python 3.11 installed, run `.\run.bat` on Windows or `./run.sh` on Linux or macOS. The browser opens the desk after setup. Start with **Daily bulletin**, check the date, then **Plan an incident**. The offline example uses historical weather. [Follow the exercise](docs/USER_GUIDE.md).
+**Try it locally.** With Python 3.11 installed, run `.\run.bat` on Windows or `./run.sh` on Linux or macOS. Open **Guided demo** for a three-report replay of the Coonoor exercise. Apply the wind report and crew delay to see how the projected fire and work assignments change. The replay leaves your incident records untouched. [Follow the exercise](docs/USER_GUIDE.md).
 
 **Ignition validation.** On 11,700 complete participant transitions, the frozen spread equations ranked next-step ignition with 0.456 average precision. Fuel density alone scored 0.323. [See assumptions, uncertainty and a moisture-cutoff sensitivity check](docs/TRANSITIONS.md).
 
