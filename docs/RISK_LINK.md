@@ -1,6 +1,6 @@
 # Risk model and simulator, linked: does it help the response?
 
-Written by `scripts/risk_link_experiment.py` from its last run (20 Dec 2026, 06:27). Numbers: `outputs/risk_link.json`.
+Written by `scripts/risk_link_experiment.py` from its last run (22 Dec 2026, 15:33). Numbers: `outputs/risk_link.json`.
 
 ## What is linked
 
@@ -38,7 +38,7 @@ Two folds keep the test fair:
 
 Area saved by the risk-sited station, same fire and weather (positive = risk station better; 95 % interval):
 
-- against the built station: +1.3 ha (+0.9 to +1.7); better in 78, worse in 21 of 340
+- against the built station: +1.2 ha (+0.9 to +1.7); better in 78, worse in 21 of 340
 - against the even station: -0.2 ha (-0.3 to -0.1); better in 26, worse in 48 of 340
 
 Against the built station the risk-sited station burns less, and the interval excludes zero. Against the even station the risk-sited station burns MORE, and the interval excludes zero.

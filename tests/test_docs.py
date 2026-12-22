@@ -27,3 +27,6 @@ def test_effort_and_burnover_tables_are_generated_from_records():
     from scripts import doc_tables
     assert "Idle unit-minutes" in doc_tables.TABLES["coordination"]({})
     assert "Total simulated burnovers" in doc_tables.TABLES["robust_work"]({})
+    conditions = doc_tables.TABLES["robust_conditions"]({})
+    assert "95% interval" in conditions
+    assert len(conditions.strip().splitlines()) == len(doc_tables.ORDER) + 2

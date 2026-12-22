@@ -1,8 +1,8 @@
 # What if the fire spreads twice as fast?
 
-**The check found an alternative for 205 of 400 opening orders in the doubled-rate experiment.**
-Both responses contained 391 fires. The estimated area saved was 1.39 ha per case, with a 95%
-interval from −1.43 to +5.87 ha. The experiment does not establish an improvement in burned area.
+**The check found an alternative for 183 of 400 opening orders in the doubled-rate experiment.**
+Both responses contained 392 fires. The estimated area saved was 1.98 ha per case, with a 95%
+interval from −0.34 to +5.81 ha. The experiment does not establish an improvement in burned area.
 The desktop shows alternatives for review and leaves the regular order and map unchanged.
 
 ## Reading the order
@@ -44,26 +44,28 @@ the [reproduction record](../data/results/reproduce.json). The new experiment ch
 <!-- table: robust_work -->
 | Response | Mean final area (ha) | Contained out of 400 | Mean actions | Total simulated burnovers |
 |---|---:|---:|---:|---:|
-| Expected first order | 52.00 | 391 | 30.15 | 17 |
-| Checked first order | 50.60 | 391 | 31.19 | 7 |
-| Minimum cut with the actual rate | 46.02 | 394 | 27.21 | 9 |
-| Greedy line | 40.63 | 370 | 41.94 | 21 |
-| Protect values | 165.78 | 358 | 89.03 | 25 |
-| Head attack | 209.31 | 311 | 92.20 | 42 |
-| Nearest flame | 172.90 | 356 | 85.67 | 15 |
+| Expected first order | 53.52 | 392 | 30.28 | 105 |
+| Checked first order | 51.55 | 392 | 30.91 | 75 |
+| Minimum cut with the actual rate | 46.10 | 393 | 27.01 | 65 |
+| Greedy line | 39.74 | 371 | 41.39 | 118 |
+| Protect values | 165.53 | 357 | 89.00 | 140 |
+| Head attack | 209.13 | 312 | 92.13 | 234 |
+| Nearest flame | 173.80 | 356 | 85.92 | 120 |
 | Left alone | 454.83 | 0 | 0.00 | 0 |
 <!-- /table -->
 
-| Condition, 80 cases each | Replaced | Expected (ha) | Checked (ha) | Saved (ha), 95% interval | Checked contained |
-|---|---:|---:|---:|---:|---:|
-| Dry afternoon | 56 | 17.59 | 17.73 | −0.14 (−0.93 to +0.49) | 80 |
-| Worst days | 31 | 59.77 | 60.12 | −0.35 (−2.11 to +2.19) | 79 |
-| Two ignitions | 56 | 24.43 | 24.61 | −0.19 (−0.98 to +0.50) | 79 |
-| Wind turn | 31 | 70.96 | 62.67 | +8.29 (−2.79 to +25.86) | 78 |
-| Crew lost | 31 | 87.24 | 87.89 | −0.65 (−2.64 to +1.96) | 75 |
+<!-- table: robust_conditions -->
+| Condition | Cases | Replaced | Expected (ha) | Checked (ha) | Saved (ha), 95% interval | Checked contained |
+|---|---:|---:|---:|---:|---:|---:|
+| Dry afternoon | 80 | 48 | 17.93 | 17.81 | 0.11 (−0.35 to 0.52) | 80 |
+| Worst days | 80 | 29 | 62.29 | 59.54 | 2.75 (−1.01 to 9.56) | 79 |
+| Two ignitions | 80 | 48 | 24.60 | 24.61 | −0.01 (−0.49 to 0.40) | 79 |
+| Wind turn | 80 | 29 | 71.90 | 68.96 | 2.94 (−0.99 to 8.93) | 78 |
+| Crew lost | 80 | 29 | 90.89 | 86.80 | 4.09 (−0.90 to 11.85) | 76 |
+<!-- /table -->
 
-The checked response burned less in 79 cases, more in 82 and the same area in 239. Only the wind
-turn has a positive mean saving. Every interval crosses zero. The intervals use 5,000 paired bootstrap
+The checked response burned less in 79 cases, more in 64 and the same area in 257.
+Every interval crosses zero. The intervals use 5,000 paired bootstrap
 draws, resampling site and seed together to keep related conditions together. Positive values mean
 less area burned with the check. Differences use unrounded pairs. Burnovers count incidents in the
 simulator across all units, including crews subsequently withdrawn.

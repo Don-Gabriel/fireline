@@ -1,11 +1,11 @@
 {
- "written": "22 Dec 2026, 00:43",
+ "written": "22 Dec 2026, 15:39",
  "missing": [],
  "sources": {
-  "growth": "outputs/growth_validation.json",
-  "risk": "outputs/risk_metrics.json",
+  "growth": "data/results/inputs/growth_validation.json",
+  "risk": "data/results/inputs/risk_metrics.json",
   "link": "outputs/risk_link.json",
-  "copilot": "outputs/copilot_eval.json"
+  "copilot": "data/results/inputs/copilot_eval.json"
  },
  "scorecards": [
   {
@@ -20,15 +20,15 @@
      "n": 80,
      "ha": {
       "no intervention": 83.9875,
-      "nearest flame": 4.2875,
+      "nearest flame": 4.2,
       "min-cut containment": 3.075
      },
      "actions": {
-      "nearest flame": 4.1875,
+      "nearest flame": 4.1125,
       "min-cut containment": 3.7375
      },
      "travel_km": {
-      "nearest flame": 12.5688443088831,
+      "nearest flame": 12.552946631764659,
       "min-cut containment": 6.233039559924526
      },
      "contained_pct": {
@@ -37,24 +37,24 @@
       "min-cut containment": 100.0
      },
      "containment_min": {
-      "nearest flame": 122.5,
+      "nearest flame": 121.5,
       "min-cut containment": 100.875
      },
      "value_lost": {
       "no intervention": 105.57250005509704,
-      "nearest flame": 4.941500005498528,
+      "nearest flame": 4.854000005498529,
       "min-cut containment": 3.267000001296401
      },
      "mincut_vs_nearest": {
-      "mean": 1.2125,
-      "lo": 0.3875,
-      "hi": 2.2625,
+      "mean": 1.125,
+      "lo": 0.38718750000000013,
+      "hi": 2.0753125000000012,
       "better": 18,
       "worse": 5,
       "n": 80
      },
      "ha_saved_per_action": {
-      "nearest flame": 19.03283582089552,
+      "nearest flame": 19.401215805471125,
       "min-cut containment": 21.648829431438127
      }
     },
@@ -72,8 +72,8 @@
       "min-cut containment": 7.45
      },
      "travel_km": {
-      "nearest flame": 16.819962391871282,
-      "min-cut containment": 11.321899730334213
+      "nearest flame": 16.991987198707474,
+      "min-cut containment": 11.317946883259003
      },
      "contained_pct": {
       "no intervention": 0.0,
@@ -108,15 +108,15 @@
      "n": 80,
      "ha": {
       "no intervention": 117.3375,
-      "nearest flame": 6.4625,
+      "nearest flame": 6.3625,
       "min-cut containment": 4.2625
      },
      "actions": {
-      "nearest flame": 6.2375,
+      "nearest flame": 6.15,
       "min-cut containment": 5.3625
      },
      "travel_km": {
-      "nearest flame": 22.869103084819482,
+      "nearest flame": 22.74192647259718,
       "min-cut containment": 10.129703993602048
      },
      "contained_pct": {
@@ -125,24 +125,24 @@
       "min-cut containment": 100.0
      },
      "containment_min": {
-      "nearest flame": 289.25,
+      "nearest flame": 288.125,
       "min-cut containment": 281.25
      },
      "value_lost": {
       "no intervention": 148.4265000494197,
-      "nearest flame": 7.119500005431473,
+      "nearest flame": 7.019500005431473,
       "min-cut containment": 4.472500001452863
      },
      "mincut_vs_nearest": {
-      "mean": 2.2,
-      "lo": 0.65,
-      "hi": 4.7625,
+      "mean": 2.1,
+      "lo": 0.625,
+      "hi": 4.575,
       "better": 21,
       "worse": 9,
       "n": 80
      },
      "ha_saved_per_action": {
-      "nearest flame": 17.77555110220441,
+      "nearest flame": 18.04471544715447,
       "min-cut containment": 21.086247086247088
      }
     },
@@ -160,8 +160,8 @@
       "min-cut containment": 7.8125
      },
      "travel_km": {
-      "nearest flame": 17.54835296128458,
-      "min-cut containment": 11.309327863430056
+      "nearest flame": 17.580824376221617,
+      "min-cut containment": 11.305892783307812
      },
      "contained_pct": {
       "no intervention": 0.0,
@@ -196,16 +196,16 @@
      "n": 80,
      "ha": {
       "no intervention": 157.0375,
-      "nearest flame": 12.4125,
+      "nearest flame": 12.425,
       "min-cut containment": 6.0125
      },
      "actions": {
-      "nearest flame": 11.55,
+      "nearest flame": 11.5625,
       "min-cut containment": 7.5875
      },
      "travel_km": {
-      "nearest flame": 15.881179803829252,
-      "min-cut containment": 11.161360303842374
+      "nearest flame": 16.041732400182603,
+      "min-cut containment": 11.19737066020276
      },
      "contained_pct": {
       "no intervention": 0.0,
@@ -218,19 +218,19 @@
      },
      "value_lost": {
       "no intervention": 225.40750008895992,
-      "nearest flame": 13.897500009834767,
+      "nearest flame": 13.910000009834766,
       "min-cut containment": 7.1435000037774445
      },
      "mincut_vs_nearest": {
-      "mean": 6.4,
+      "mean": 6.4125,
       "lo": 4.0625,
-      "hi": 9.2003125,
+      "hi": 9.212812500000002,
       "better": 44,
       "worse": 6,
       "n": 80
      },
      "ha_saved_per_action": {
-      "nearest flame": 12.521645021645021,
+      "nearest flame": 12.507027027027027,
       "min-cut containment": 19.904448105436572
      }
     }
@@ -256,7 +256,7 @@
       "min-cut containment": 2.875
      },
      "travel_km": {
-      "nearest flame": 13.380047582853019,
+      "nearest flame": 13.513383892300908,
       "min-cut containment": 5.695430638527922
      },
      "contained_pct": {
@@ -300,8 +300,8 @@
       "min-cut containment": 6.725
      },
      "travel_km": {
-      "nearest flame": 17.777676396117542,
-      "min-cut containment": 11.417611529278306
+      "nearest flame": 17.821907366506103,
+      "min-cut containment": 11.418129296231273
      },
      "contained_pct": {
       "no intervention": 0.0,
@@ -344,7 +344,7 @@
       "min-cut containment": 4.3
      },
      "travel_km": {
-      "nearest flame": 26.392331622973057,
+      "nearest flame": 26.504454728985355,
       "min-cut containment": 10.608012992073322
      },
      "contained_pct": {
@@ -396,8 +396,8 @@
       "min-cut containment": 9.65
      },
      "travel_km": {
-      "nearest flame": 9.379477551309646,
-      "min-cut containment": 5.239873910218612
+      "nearest flame": 9.342307659308595,
+      "min-cut containment": 5.244873910218613
      },
      "contained_pct": {
       "no intervention": 0.0,
@@ -432,15 +432,15 @@
      "n": 60,
      "ha": {
       "no intervention": 307.6666666666667,
-      "nearest flame": 19.45,
+      "nearest flame": 19.433333333333334,
       "min-cut containment": 4.0
      },
      "actions": {
-      "nearest flame": 17.116666666666667,
+      "nearest flame": 17.1,
       "min-cut containment": 7.25
      },
      "travel_km": {
-      "nearest flame": 11.128889348681188,
+      "nearest flame": 10.738198965516691,
       "min-cut containment": 3.850177209029621
      },
      "contained_pct": {
@@ -449,24 +449,24 @@
       "min-cut containment": 100.0
      },
      "containment_min": {
-      "nearest flame": 228.44827586206895,
+      "nearest flame": 227.93103448275863,
       "min-cut containment": 124.33333333333333
      },
      "value_lost": {
       "no intervention": 338.46666666666664,
-      "nearest flame": 25.45,
+      "nearest flame": 25.433333333333334,
       "min-cut containment": 4.4
      },
      "mincut_vs_nearest": {
-      "mean": 15.45,
+      "mean": 15.433333333333334,
       "lo": 7.482916666666667,
-      "hi": 25.36833333333334,
+      "hi": 25.335416666666674,
       "better": 17,
       "worse": 1,
       "n": 60
      },
      "ha_saved_per_action": {
-      "nearest flame": 16.83836416747809,
+      "nearest flame": 16.855750487329434,
       "min-cut containment": 41.88505747126437
      }
     },
@@ -484,8 +484,8 @@
       "min-cut containment": 14.416666666666666
      },
      "travel_km": {
-      "nearest flame": 17.781051830359,
-      "min-cut containment": 8.408048555502978
+      "nearest flame": 17.649735888042,
+      "min-cut containment": 8.413048555502977
      },
      "contained_pct": {
       "no intervention": 0.0,
@@ -520,42 +520,42 @@
      "n": 60,
      "ha": {
       "no intervention": 231.18333333333334,
-      "nearest flame": 53.916666666666664,
-      "min-cut containment": 27.733333333333334
+      "nearest flame": 49.4,
+      "min-cut containment": 27.216666666666665
      },
      "actions": {
-      "nearest flame": 43.516666666666666,
-      "min-cut containment": 26.416666666666668
+      "nearest flame": 41.13333333333333,
+      "min-cut containment": 26.45
      },
      "travel_km": {
-      "nearest flame": 19.201924125551905,
-      "min-cut containment": 16.409497540552206
+      "nearest flame": 18.97720075040268,
+      "min-cut containment": 15.675155630404179
      },
      "contained_pct": {
       "no intervention": 0.0,
-      "nearest flame": 95.0,
+      "nearest flame": 96.66666666666667,
       "min-cut containment": 100.0
      },
      "containment_min": {
-      "nearest flame": 332.10526315789474,
-      "min-cut containment": 282.5
+      "nearest flame": 336.8965517241379,
+      "min-cut containment": 281.0
      },
      "value_lost": {
       "no intervention": 241.58333333333334,
-      "nearest flame": 61.11666666666667,
-      "min-cut containment": 32.93333333333333
+      "nearest flame": 55.4,
+      "min-cut containment": 32.016666666666666
      },
      "mincut_vs_nearest": {
-      "mean": 26.183333333333334,
-      "lo": 12.482916666666666,
-      "hi": 42.333333333333336,
+      "mean": 22.183333333333334,
+      "lo": 11.1325,
+      "hi": 35.13416666666667,
       "better": 37,
       "worse": 4,
       "n": 60
      },
      "ha_saved_per_action": {
-      "nearest flame": 4.073535044044427,
-      "min-cut containment": 7.701577287066246
+      "nearest flame": 4.419367909238249,
+      "min-cut containment": 7.711405166981726
      }
     }
    ]
@@ -609,13 +609,13 @@
     "n": 80,
     "nearest flame": {
      "ha_without": 12.225,
-     "ha_with": 12.4125,
+     "ha_with": 12.425,
      "contained_pct_with": 100.0,
      "extra_ha": {
-      "mean": 0.1875,
+      "mean": 0.2,
       "lo": -0.0125,
-      "hi": 0.5625,
-      "better": 3,
+      "hi": 0.5875,
+      "better": 4,
       "worse": 1,
       "n": 80
      }
@@ -634,9 +634,9 @@
      }
     },
     "mincut_vs_nearest": {
-     "mean": 6.4,
-     "lo": 3.9746875000000004,
-     "hi": 8.95,
+     "mean": 6.4125,
+     "lo": 3.975,
+     "hi": 8.975,
      "better": 44,
      "worse": 6,
      "n": 80
@@ -1167,42 +1167,42 @@
      "n": 80,
      "ha": {
       "no intervention": 298.225,
-      "nearest flame": 90.725,
-      "min-cut containment": 17.15
+      "nearest flame": 90.9875,
+      "min-cut containment": 13.3375
      },
      "actions": {
-      "nearest flame": 48.0625,
-      "min-cut containment": 15.375
+      "nearest flame": 48.15,
+      "min-cut containment": 14.5
      },
      "travel_km": {
-      "nearest flame": 40.9620530050406,
-      "min-cut containment": 16.77617245467645
+      "nearest flame": 41.87387074171449,
+      "min-cut containment": 15.91024184834659
      },
      "contained_pct": {
       "no intervention": 0.0,
-      "nearest flame": 96.25,
+      "nearest flame": 95.0,
       "min-cut containment": 100.0
      },
      "containment_min": {
-      "nearest flame": 367.7922077922078,
-      "min-cut containment": 148.75
+      "nearest flame": 360.7894736842105,
+      "min-cut containment": 143.625
      },
      "value_lost": {
       "no intervention": 424.29699986763296,
-      "nearest flame": 121.35799993332475,
-      "min-cut containment": 18.608000004291533
+      "nearest flame": 121.52149993274361,
+      "min-cut containment": 14.795500004291535
      },
      "mincut_vs_nearest": {
-      "mean": 73.575,
-      "lo": 42.886875,
-      "hi": 115.00343750000002,
-      "better": 70,
-      "worse": 2,
+      "mean": 77.65,
+      "lo": 47.324375,
+      "hi": 117.82625,
+      "better": 71,
+      "worse": 1,
       "n": 80
      },
      "ha_saved_per_action": {
-      "nearest flame": 4.317295188556567,
-      "min-cut containment": 18.28130081300813
+      "nearest flame": 4.3039979231568015,
+      "min-cut containment": 19.64741379310345
      }
     },
     {
@@ -1211,42 +1211,42 @@
      "n": 80,
      "ha": {
       "no intervention": 502.1625,
-      "nearest flame": 196.325,
-      "min-cut containment": 47.8
+      "nearest flame": 198.6,
+      "min-cut containment": 48.3875
      },
      "actions": {
-      "nearest flame": 100.425,
-      "min-cut containment": 30.9125
+      "nearest flame": 101.2625,
+      "min-cut containment": 31.075
      },
      "travel_km": {
-      "nearest flame": 71.084268508391,
-      "min-cut containment": 26.141924771929233
+      "nearest flame": 72.45152836909176,
+      "min-cut containment": 26.656571896624662
      },
      "contained_pct": {
       "no intervention": 0.0,
-      "nearest flame": 88.75,
+      "nearest flame": 91.25,
       "min-cut containment": 100.0
      },
      "containment_min": {
-      "nearest flame": 553.5211267605633,
-      "min-cut containment": 203.75
+      "nearest flame": 564.1095890410959,
+      "min-cut containment": 203.375
      },
      "value_lost": {
       "no intervention": 842.1284999644383,
-      "nearest flame": 287.5339998656884,
-      "min-cut containment": 52.108000004850325
+      "nearest flame": 293.5529998999089,
+      "min-cut containment": 52.69850000478327
      },
      "mincut_vs_nearest": {
-      "mean": 148.525,
-      "lo": 114.77375,
-      "hi": 187.50125,
+      "mean": 150.2125,
+      "lo": 115.78593749999999,
+      "hi": 189.73968750000003,
       "better": 76,
       "worse": 4,
       "n": 80
      },
      "ha_saved_per_action": {
-      "nearest flame": 3.045431914363953,
-      "min-cut containment": 14.698342094621916
+      "nearest flame": 2.9977780520923343,
+      "min-cut containment": 14.60257441673371
      }
     },
     {
@@ -1255,42 +1255,42 @@
      "n": 80,
      "ha": {
       "no intervention": 401.2125,
-      "nearest flame": 129.075,
-      "min-cut containment": 23.9
+      "nearest flame": 130.325,
+      "min-cut containment": 23.7875
      },
      "actions": {
-      "nearest flame": 68.4375,
-      "min-cut containment": 20.175
+      "nearest flame": 69.125,
+      "min-cut containment": 20.05
      },
      "travel_km": {
-      "nearest flame": 72.61806223595377,
-      "min-cut containment": 25.548492002909377
+      "nearest flame": 74.77622647257856,
+      "min-cut containment": 25.41315716336055
      },
      "contained_pct": {
       "no intervention": 0.0,
-      "nearest flame": 91.25,
+      "nearest flame": 90.0,
       "min-cut containment": 98.75
      },
      "containment_min": {
-      "nearest flame": 488.7671232876712,
-      "min-cut containment": 300.50632911392404
+      "nearest flame": 481.80555555555554,
+      "min-cut containment": 300.63291139240505
      },
      "value_lost": {
       "no intervention": 574.5884998189285,
-      "nearest flame": 166.3589998975396,
-      "min-cut containment": 25.45400000549853
+      "nearest flame": 168.2299998987466,
+      "min-cut containment": 25.341500005498528
      },
      "mincut_vs_nearest": {
-      "mean": 105.175,
-      "lo": 63.3746875,
-      "hi": 160.7653125,
+      "mean": 106.5375,
+      "lo": 64.305625,
+      "hi": 163.950625,
       "better": 71,
       "worse": 3,
       "n": 80
      },
      "ha_saved_per_action": {
-      "nearest flame": 3.9764383561643837,
-      "min-cut containment": 18.70198265179678
+      "nearest flame": 3.9188065099457505,
+      "min-cut containment": 18.82418952618454
      }
     },
     {
@@ -1299,16 +1299,16 @@
      "n": 80,
      "ha": {
       "no intervention": 570.4125,
-      "nearest flame": 239.05,
-      "min-cut containment": 68.7375
+      "nearest flame": 237.3625,
+      "min-cut containment": 68.6375
      },
      "actions": {
-      "nearest flame": 111.3875,
-      "min-cut containment": 35.0625
+      "nearest flame": 110.8125,
+      "min-cut containment": 34.4375
      },
      "travel_km": {
-      "nearest flame": 81.3372996125814,
-      "min-cut containment": 32.49682006666171
+      "nearest flame": 83.0771961952372,
+      "min-cut containment": 32.15236941314835
      },
      "contained_pct": {
       "no intervention": 0.0,
@@ -1316,25 +1316,25 @@
       "min-cut containment": 98.75
      },
      "containment_min": {
-      "nearest flame": 561.969696969697,
-      "min-cut containment": 207.21518987341773
+      "nearest flame": 559.8484848484849,
+      "min-cut containment": 205.31645569620252
      },
      "value_lost": {
       "no intervention": 990.103499735333,
-      "nearest flame": 369.9459999928251,
-      "min-cut containment": 73.68450000174343
+      "nearest flame": 369.14949998408554,
+      "min-cut containment": 73.54850000198931
      },
      "mincut_vs_nearest": {
-      "mean": 170.3125,
-      "lo": 126.971875,
-      "hi": 216.98031250000003,
+      "mean": 168.725,
+      "lo": 124.995625,
+      "hi": 215.8,
       "better": 76,
       "worse": 4,
       "n": 80
      },
      "ha_saved_per_action": {
-      "nearest flame": 2.9748625294579734,
-      "min-cut containment": 14.308021390374332
+      "nearest flame": 3.0055273547659334,
+      "min-cut containment": 14.57059891107078
      }
     },
     {
@@ -1343,42 +1343,42 @@
      "n": 80,
      "ha": {
       "no intervention": 502.1625,
-      "nearest flame": 209.3125,
-      "min-cut containment": 72.5375
+      "nearest flame": 211.7375,
+      "min-cut containment": 76.3375
      },
      "actions": {
-      "nearest flame": 100.025,
-      "min-cut containment": 34.525
+      "nearest flame": 100.25,
+      "min-cut containment": 34.975
      },
      "travel_km": {
-      "nearest flame": 53.88181399752788,
-      "min-cut containment": 32.729884104800476
+      "nearest flame": 55.355619188861155,
+      "min-cut containment": 33.67223366776919
      },
      "contained_pct": {
       "no intervention": 0.0,
       "nearest flame": 86.25,
-      "min-cut containment": 95.0
+      "min-cut containment": 93.75
      },
      "containment_min": {
-      "nearest flame": 562.7536231884058,
-      "min-cut containment": 211.57894736842104
+      "nearest flame": 560.8695652173913,
+      "min-cut containment": 208.26666666666668
      },
      "value_lost": {
       "no intervention": 842.1284999644383,
-      "nearest flame": 308.52849988006056,
-      "min-cut containment": 77.22050000820309
+      "nearest flame": 312.6604999033734,
+      "min-cut containment": 81.02050000820309
      },
      "mincut_vs_nearest": {
-      "mean": 136.775,
-      "lo": 94.4603125,
-      "hi": 183.30031250000002,
-      "better": 69,
-      "worse": 9,
+      "mean": 135.4,
+      "lo": 93.824375,
+      "hi": 181.76375,
+      "better": 68,
+      "worse": 10,
       "n": 80
      },
      "ha_saved_per_action": {
-      "nearest flame": 2.9277680579855034,
-      "min-cut containment": 12.443881245474294
+      "nearest flame": 2.897007481296758,
+      "min-cut containment": 12.175125089349535
      }
     }
    ]
@@ -1623,84 +1623,84 @@
      "value_lost": 734.6491998701542
     },
     "nearest flame": {
-     "ha": 172.8975,
+     "ha": 173.8025,
      "contained_pct": 89.0,
-     "containment_min": 503.4269662921348,
-     "actions": 85.6675,
-     "travel_km": 63.97669947189894,
-     "value_lost": 250.74509991388769
+     "containment_min": 502.64044943820227,
+     "actions": 85.92,
+     "travel_km": 65.50688819349664,
+     "value_lost": 253.02289992377163
     },
     "head attack": {
-     "ha": 209.3125,
-     "contained_pct": 77.75,
-     "containment_min": 497.6848874598071,
-     "actions": 92.205,
-     "travel_km": 103.39520193154334,
-     "value_lost": 296.97609996203335
+     "ha": 209.1325,
+     "contained_pct": 78.0,
+     "containment_min": 497.2435897435897,
+     "actions": 92.13,
+     "travel_km": 105.47521551022142,
+     "value_lost": 296.23329995919016
     },
     "protect values": {
-     "ha": 165.78,
-     "contained_pct": 89.5,
-     "containment_min": 495.22346368715085,
-     "actions": 89.0325,
-     "travel_km": 68.46500812114272,
-     "value_lost": 212.73779996171595
+     "ha": 165.5325,
+     "contained_pct": 89.25,
+     "containment_min": 493.3613445378151,
+     "actions": 88.9975,
+     "travel_km": 69.44933283990532,
+     "value_lost": 211.34729996737093
     },
     "greedy line": {
-     "ha": 40.635,
-     "contained_pct": 92.5,
-     "containment_min": 225.6216216216216,
-     "actions": 41.9375,
-     "travel_km": 42.75374082030291,
-     "value_lost": 43.80600000433624
+     "ha": 39.7375,
+     "contained_pct": 92.75,
+     "containment_min": 224.33962264150944,
+     "actions": 41.39,
+     "travel_km": 41.75200195231146,
+     "value_lost": 42.85390000231564
     },
     "min-cut containment": {
-     "ha": 46.025,
-     "contained_pct": 98.5,
-     "containment_min": 214.18781725888326,
-     "actions": 27.21,
-     "travel_km": 26.73865868019545,
-     "value_lost": 49.41500000491738
+     "ha": 46.0975,
+     "contained_pct": 98.25,
+     "containment_min": 212.08651399491094,
+     "actions": 27.0075,
+     "travel_km": 26.760914797849875,
+     "value_lost": 49.48090000495315
     }
    },
    "ours_vs": {
     "nearest flame": {
      "final_ha": {
-      "mean": 126.8725,
-      "lo": 108.08462499999999,
-      "hi": 146.0525,
+      "mean": 127.705,
+      "lo": 108.88481250000001,
+      "hi": 147.2525625,
       "better": 362,
       "worse": 22,
       "n": 400
      },
      "actions": {
-      "mean": 58.4575,
-      "lo": 52.744875,
-      "hi": 64.045625,
-      "better": 369,
-      "worse": 11,
+      "mean": 58.9125,
+      "lo": 53.0974375,
+      "hi": 64.535125,
+      "better": 370,
+      "worse": 10,
       "n": 400
      },
      "containment_min": {
-      "mean": 291.73295454545456,
-      "lo": 270.4538352272727,
-      "hi": 313.8366477272727,
-      "better": 319,
-      "worse": 20,
+      "mean": 290.625,
+      "lo": 269.3458806818182,
+      "hi": 311.7620738636364,
+      "better": 321,
+      "worse": 18,
       "n": 352
      },
      "travel_km": {
-      "mean": 37.23804079170348,
-      "lo": 32.03551013749834,
-      "hi": 42.47638933237171,
+      "mean": 38.74597339564676,
+      "lo": 33.28913927691696,
+      "hi": 44.37385238782161,
       "better": 361,
       "worse": 35,
       "n": 400
      },
      "value_lost": {
-      "mean": 201.33009990897028,
-      "lo": 169.6070899125943,
-      "hi": 233.32245986784903,
+      "mean": 203.54199991881848,
+      "lo": 171.73163743003457,
+      "hi": 236.15253738314848,
       "better": 362,
       "worse": 22,
       "n": 400
@@ -1708,41 +1708,41 @@
     },
     "head attack": {
      "final_ha": {
-      "mean": 163.2875,
-      "lo": 141.5248125,
-      "hi": 186.074625,
+      "mean": 163.035,
+      "lo": 141.42600000000002,
+      "hi": 186.28037500000002,
       "better": 366,
       "worse": 18,
       "n": 400
      },
      "actions": {
-      "mean": 64.995,
-      "lo": 59.1170625,
-      "hi": 70.78768749999999,
-      "better": 372,
+      "mean": 65.1225,
+      "lo": 59.16975,
+      "hi": 70.9525625,
+      "better": 371,
       "worse": 13,
       "n": 400
      },
      "containment_min": {
-      "mean": 303.1391585760518,
-      "lo": 279.77265372168284,
-      "hi": 326.2799352750809,
-      "better": 278,
+      "mean": 301.51612903225805,
+      "lo": 278.4177419354839,
+      "hi": 324.8717741935484,
+      "better": 279,
       "worse": 16,
-      "n": 309
+      "n": 310
      },
      "travel_km": {
-      "mean": 76.65654325134788,
-      "lo": 67.30704985127021,
-      "hi": 86.81729078873107,
+      "mean": 78.71430071237154,
+      "lo": 68.98792726827872,
+      "hi": 89.17206701074801,
       "better": 371,
       "worse": 22,
       "n": 400
      },
      "value_lost": {
-      "mean": 247.56109995711594,
-      "lo": 212.43805000511185,
-      "hi": 284.07981746807604,
+      "mean": 246.75239995423703,
+      "lo": 212.0787724817004,
+      "hi": 282.8552574345274,
       "better": 366,
       "worse": 18,
       "n": 400
@@ -1750,41 +1750,41 @@
     },
     "protect values": {
      "final_ha": {
-      "mean": 119.755,
-      "lo": 100.7321875,
-      "hi": 139.9176875,
+      "mean": 119.435,
+      "lo": 100.856125,
+      "hi": 139.125625,
       "better": 362,
       "worse": 22,
       "n": 400
      },
      "actions": {
-      "mean": 61.8225,
-      "lo": 55.73,
-      "hi": 67.9325625,
-      "better": 371,
-      "worse": 11,
+      "mean": 61.99,
+      "lo": 56.016999999999996,
+      "hi": 68.118125,
+      "better": 372,
+      "worse": 10,
       "n": 400
      },
      "containment_min": {
-      "mean": 282.85310734463275,
-      "lo": 260.08474576271186,
-      "hi": 305.5656779661017,
-      "better": 319,
-      "worse": 22,
-      "n": 354
+      "mean": 280.59490084985833,
+      "lo": 258.4695467422097,
+      "hi": 302.4645892351275,
+      "better": 320,
+      "worse": 20,
+      "n": 353
      },
      "travel_km": {
-      "mean": 41.72634944094727,
-      "lo": 35.764726176651926,
-      "hi": 47.81765874444508,
+      "mean": 42.68841804205547,
+      "lo": 36.59346662498759,
+      "hi": 48.86156731391025,
       "better": 363,
       "worse": 33,
       "n": 400
      },
      "value_lost": {
-      "mean": 163.32279995679855,
-      "lo": 139.3718474743422,
-      "hi": 189.6212149527548,
+      "mean": 161.86639996241777,
+      "lo": 138.266042495586,
+      "hi": 187.5792449558219,
       "better": 362,
       "worse": 22,
       "n": 400
@@ -1792,43 +1792,43 @@
     },
     "greedy line": {
      "final_ha": {
-      "mean": -5.39,
-      "lo": -12.345062500000001,
-      "hi": 1.0251875000000006,
-      "better": 163,
-      "worse": 152,
+      "mean": -6.36,
+      "lo": -13.020249999999999,
+      "hi": 0.04031250000000114,
+      "better": 159,
+      "worse": 154,
       "n": 400
      },
      "actions": {
-      "mean": 14.7275,
-      "lo": 12.9449375,
-      "hi": 16.5875,
-      "better": 383,
-      "worse": 14,
+      "mean": 14.3825,
+      "lo": 12.602437499999999,
+      "hi": 16.1626875,
+      "better": 380,
+      "worse": 17,
       "n": 400
      },
      "containment_min": {
-      "mean": 31.056910569105693,
-      "lo": 21.92411924119241,
-      "hi": 40.8949864498645,
-      "better": 223,
-      "worse": 105,
-      "n": 369
+      "mean": 30.62162162162162,
+      "lo": 21.783783783783782,
+      "hi": 40.13581081081082,
+      "better": 221,
+      "worse": 106,
+      "n": 370
      },
      "travel_km": {
-      "mean": 16.01508214010746,
-      "lo": 13.248410565881303,
-      "hi": 18.982163599009745,
-      "better": 385,
-      "worse": 15,
+      "mean": 14.991087154461589,
+      "lo": 12.25494260860098,
+      "hi": 17.864864313853275,
+      "better": 380,
+      "worse": 20,
       "n": 400
      },
      "value_lost": {
-      "mean": -5.609000000581145,
-      "lo": -12.698110001995229,
-      "hi": 0.9400875043133291,
-      "better": 162,
-      "worse": 158,
+      "mean": -6.627000002637505,
+      "lo": -13.779244999474846,
+      "hi": -0.1744225059179579,
+      "better": 159,
+      "worse": 160,
       "n": 400
      }
     }
@@ -1838,43 +1838,43 @@
      "n": 100,
      "ha": {
       "no intervention": 653.25,
-      "nearest flame": 265.58,
-      "head attack": 323.38,
-      "protect values": 268.81,
-      "greedy line": 38.76,
-      "min-cut containment": 52.82
+      "nearest flame": 267.52,
+      "head attack": 324.34,
+      "protect values": 268.98,
+      "greedy line": 33.8,
+      "min-cut containment": 54.01
      },
      "ours_vs": {
       "nearest flame": {
-       "mean": 212.76,
-       "lo": 161.35925,
-       "hi": 268.35450000000003,
+       "mean": 213.51,
+       "lo": 161.34725,
+       "hi": 270.75175,
        "better": 92,
        "worse": 6,
        "n": 100
       },
       "head attack": {
-       "mean": 270.56,
-       "lo": 210.28799999999998,
-       "hi": 339.1925,
+       "mean": 270.33,
+       "lo": 209.63649999999998,
+       "hi": 339.5215,
        "better": 94,
        "worse": 4,
        "n": 100
       },
       "protect values": {
-       "mean": 215.99,
-       "lo": 162.66975,
-       "hi": 273.92075,
+       "mean": 214.97,
+       "lo": 161.79175,
+       "hi": 272.30375000000004,
        "better": 92,
        "worse": 6,
        "n": 100
       },
       "greedy line": {
-       "mean": -14.06,
-       "lo": -29.470499999999998,
-       "hi": -1.3992499999999972,
-       "better": 51,
-       "worse": 35,
+       "mean": -20.21,
+       "lo": -38.00125,
+       "hi": -5.219749999999999,
+       "better": 49,
+       "worse": 37,
        "n": 100
       }
      }
@@ -1883,42 +1883,42 @@
      "n": 100,
      "ha": {
       "no intervention": 337.77,
-      "nearest flame": 108.22,
-      "head attack": 120.88,
-      "protect values": 89.99,
-      "greedy line": 14.83,
-      "min-cut containment": 14.1
+      "nearest flame": 108.61,
+      "head attack": 119.82,
+      "protect values": 90.27,
+      "greedy line": 14.02,
+      "min-cut containment": 14.11
      },
      "ours_vs": {
       "nearest flame": {
-       "mean": 94.12,
-       "lo": 76.62975,
-       "hi": 112.51025,
+       "mean": 94.5,
+       "lo": 77.02925,
+       "hi": 112.89,
        "better": 93,
        "worse": 1,
        "n": 100
       },
       "head attack": {
-       "mean": 106.78,
-       "lo": 83.5295,
-       "hi": 130.62025,
+       "mean": 105.71,
+       "lo": 83.08625,
+       "hi": 129.06075,
        "better": 93,
        "worse": 1,
        "n": 100
       },
       "protect values": {
-       "mean": 75.89,
-       "lo": 62.46925,
-       "hi": 90.13300000000001,
+       "mean": 76.16,
+       "lo": 62.709250000000004,
+       "hi": 90.43200000000002,
        "better": 93,
        "worse": 1,
        "n": 100
       },
       "greedy line": {
-       "mean": 0.73,
-       "lo": -1.22,
-       "hi": 3.700250000000001,
-       "better": 32,
+       "mean": -0.09,
+       "lo": -1.6502499999999998,
+       "hi": 2.04,
+       "better": 31,
        "worse": 37,
        "n": 100
       }
@@ -1928,33 +1928,33 @@
      "n": 100,
      "ha": {
       "no intervention": 481.61,
-      "nearest flame": 179.25,
-      "head attack": 208.39,
-      "protect values": 165.78,
+      "nearest flame": 179.2,
+      "head attack": 210.42,
+      "protect values": 163.0,
       "greedy line": 11.98,
       "min-cut containment": 12.13
      },
      "ours_vs": {
       "nearest flame": {
-       "mean": 167.12,
-       "lo": 132.05525,
-       "hi": 208.20700000000002,
+       "mean": 167.07,
+       "lo": 131.40175,
+       "hi": 209.1905,
        "better": 96,
        "worse": 0,
        "n": 100
       },
       "head attack": {
-       "mean": 196.26,
-       "lo": 153.1775,
-       "hi": 241.08075000000002,
+       "mean": 198.29,
+       "lo": 154.41875,
+       "hi": 244.18500000000003,
        "better": 96,
        "worse": 0,
        "n": 100
       },
       "protect values": {
-       "mean": 153.65,
-       "lo": 117.58850000000001,
-       "hi": 192.66375000000002,
+       "mean": 150.87,
+       "lo": 115.6575,
+       "hi": 188.7505,
        "better": 96,
        "worse": 0,
        "n": 100
@@ -1962,7 +1962,7 @@
       "greedy line": {
        "mean": -0.15,
        "lo": -0.63,
-       "hi": 0.34,
+       "hi": 0.34025000000000094,
        "better": 31,
        "worse": 30,
        "n": 100
@@ -1973,42 +1973,42 @@
      "n": 100,
      "ha": {
       "no intervention": 346.71,
-      "nearest flame": 138.54,
-      "head attack": 184.6,
-      "protect values": 138.54,
-      "greedy line": 96.97,
-      "min-cut containment": 105.05
+      "nearest flame": 139.88,
+      "head attack": 181.95,
+      "protect values": 139.88,
+      "greedy line": 99.15,
+      "min-cut containment": 104.14
      },
      "ours_vs": {
       "nearest flame": {
-       "mean": 33.49,
-       "lo": 12.838750000000001,
-       "hi": 54.79175000000001,
+       "mean": 35.74,
+       "lo": 15.49925,
+       "hi": 56.911,
        "better": 81,
        "worse": 15,
        "n": 100
       },
       "head attack": {
-       "mean": 79.55,
-       "lo": 55.85975,
-       "hi": 104.58,
+       "mean": 77.81,
+       "lo": 54.17825,
+       "hi": 102.5505,
        "better": 83,
        "worse": 13,
        "n": 100
       },
       "protect values": {
-       "mean": 33.49,
-       "lo": 13.218000000000002,
-       "hi": 55.170500000000004,
+       "mean": 35.74,
+       "lo": 16.095750000000002,
+       "hi": 56.51075,
        "better": 81,
        "worse": 15,
        "n": 100
       },
       "greedy line": {
-       "mean": -8.08,
-       "lo": -31.56,
-       "hi": 12.8,
-       "better": 49,
+       "mean": -4.99,
+       "lo": -26.891000000000002,
+       "hi": 15.161500000000006,
+       "better": 48,
        "worse": 50,
        "n": 100
       }
@@ -2426,14 +2426,14 @@
   {
    "crews": 2,
    "n": 30,
-   "nearest_ha": 53.6,
-   "mincut_ha": 50.333333333333336,
+   "nearest_ha": 51.166666666666664,
+   "mincut_ha": 51.56666666666667,
    "nearest_contained_pct": 96.66666666666667,
-   "mincut_contained_pct": 90.0,
+   "mincut_contained_pct": 86.66666666666667,
    "mincut_vs_nearest": {
-    "mean": 3.2666666666666666,
-    "lo": -16.766666666666666,
-    "hi": 23.267500000000002,
+    "mean": -0.4,
+    "lo": -22.1675,
+    "hi": 20.100833333333338,
     "better": 16,
     "worse": 6,
     "n": 30
@@ -2442,14 +2442,14 @@
   {
    "crews": 4,
    "n": 30,
-   "nearest_ha": 40.63333333333333,
-   "mincut_ha": 21.6,
+   "nearest_ha": 34.56666666666667,
+   "mincut_ha": 21.7,
    "nearest_contained_pct": 100.0,
    "mincut_contained_pct": 100.0,
    "mincut_vs_nearest": {
-    "mean": 19.033333333333335,
-    "lo": 4.2325,
-    "hi": 38.93333333333333,
+    "mean": 12.866666666666667,
+    "lo": 4.0,
+    "hi": 22.867500000000003,
     "better": 17,
     "worse": 3,
     "n": 30
@@ -2459,13 +2459,13 @@
    "crews": 6,
    "n": 30,
    "nearest_ha": 36.5,
-   "mincut_ha": 18.833333333333332,
+   "mincut_ha": 18.933333333333334,
    "nearest_contained_pct": 100.0,
    "mincut_contained_pct": 100.0,
    "mincut_vs_nearest": {
-    "mean": 17.666666666666668,
-    "lo": 8.965833333333334,
-    "hi": 27.900833333333335,
+    "mean": 17.566666666666666,
+    "lo": 8.932500000000001,
+    "hi": 27.66833333333334,
     "better": 19,
     "worse": 1,
     "n": 30
@@ -2474,14 +2474,14 @@
   {
    "crews": 8,
    "n": 30,
-   "nearest_ha": 33.333333333333336,
-   "mincut_ha": 17.666666666666668,
+   "nearest_ha": 33.233333333333334,
+   "mincut_ha": 18.433333333333334,
    "nearest_contained_pct": 100.0,
    "mincut_contained_pct": 100.0,
    "mincut_vs_nearest": {
-    "mean": 15.666666666666666,
-    "lo": 7.3325,
-    "hi": 25.601666666666674,
+    "mean": 14.8,
+    "lo": 6.865833333333333,
+    "hi": 24.133333333333333,
     "better": 19,
     "worse": 1,
     "n": 30
@@ -2489,12 +2489,12 @@
   }
  ],
  "timing": {
-  "plan_ms_mean": 7.839906511463018,
-  "plan_ms_max": 41.882599936798215,
+  "plan_ms_mean": 8.309741225874166,
+  "plan_ms_max": 46.405499990214594,
   "run_s": {
-   "no intervention": 0.5087938850105275,
-   "nearest flame": 0.12056748500326644,
-   "min-cut containment": 0.2647723049798515
+   "no intervention": 0.7048760100005893,
+   "nearest flame": 0.1556040499999653,
+   "min-cut containment": 0.29535758000201895
   },
   "runs": 120
  },
@@ -3444,10 +3444,10 @@
   "pooled": {
    "means": {
     "built": {
-     "ha": 4.694117647058824,
+     "ha": 4.688235294117647,
      "km": 3.226401980840843,
      "contained": 1.0,
-     "value_lost": 5.143058817965143
+     "value_lost": 5.137176465023966
     },
     "risk": {
      "ha": 3.4411764705882355,
@@ -3464,9 +3464,9 @@
    },
    "vs_built": {
     "n": 340,
-    "mean": 1.2529411764705882,
-    "lo": 0.8705882352941177,
-    "hi": 1.685367647058824,
+    "mean": 1.2470588235294118,
+    "lo": 0.8676470588235294,
+    "hi": 1.6764705882352942,
     "better": 78,
     "worse": 21
    },
@@ -3601,10 +3601,10 @@
     "fires": 30,
     "means": {
      "built": {
-      "ha": 6.8,
+      "ha": 6.783333333333333,
       "km": 4.308906760087704,
       "contained": 1.0,
-      "value_lost": 6.8
+      "value_lost": 6.783333333333333
      },
      "risk": {
       "ha": 3.275,
@@ -3621,9 +3621,9 @@
     },
     "vs_built": {
      "n": 120,
-     "mean": 3.525,
+     "mean": 3.5083333333333333,
      "lo": 2.533333333333333,
-     "hi": 4.55,
+     "hi": 4.525208333333334,
      "better": 59,
      "worse": 1
     },
@@ -3679,10 +3679,10 @@
    "worst_days": {
     "means": {
      "built": {
-      "ha": 6.276470588235294,
+      "ha": 6.264705882352941,
       "km": 3.226401980840842,
       "contained": 1.0,
-      "value_lost": 6.777647053143557
+      "value_lost": 6.765882347261204
      },
      "risk": {
       "ha": 4.4411764705882355,
@@ -3699,9 +3699,9 @@
     },
     "vs_built": {
      "n": 170,
-     "mean": 1.8352941176470587,
+     "mean": 1.8235294117647058,
      "lo": 1.1352941176470588,
-     "hi": 2.5941176470588236,
+     "hi": 2.5766176470588245,
      "better": 49,
      "worse": 17
     },
@@ -3900,28 +3900,28 @@
       "value_lost": 105.57250005509704
      },
      "nearest flame": {
-      "ha": 4.2875,
+      "ha": 4.2,
       "contained_pct": 100.0,
-      "containment_min": 122.5,
-      "actions": 4.1875,
-      "travel_km": 12.568844308883103,
-      "value_lost": 4.941500005498528
+      "containment_min": 121.5,
+      "actions": 4.1125,
+      "travel_km": 12.55294663176466,
+      "value_lost": 4.854000005498529
      },
      "head attack": {
-      "ha": 4.125,
+      "ha": 4.0875,
       "contained_pct": 100.0,
       "containment_min": 120.375,
-      "actions": 3.9875,
-      "travel_km": 12.431778443095208,
-      "value_lost": 4.698000000044703
+      "actions": 3.9625,
+      "travel_km": 12.417952287220587,
+      "value_lost": 4.660500000044704
      },
      "protect values": {
-      "ha": 4.3,
+      "ha": 4.2125,
       "contained_pct": 100.0,
-      "containment_min": 123.5,
-      "actions": 4.8375,
-      "travel_km": 12.900068749025133,
-      "value_lost": 5.107000005431473
+      "containment_min": 122.5,
+      "actions": 4.7625,
+      "travel_km": 12.887455343154153,
+      "value_lost": 5.019500005431473
      },
      "greedy line": {
       "ha": 3.225,
@@ -3942,25 +3942,25 @@
     },
     "mincut_vs": {
      "nearest flame": {
-      "mean": 1.2125,
-      "lo": 0.3875,
-      "hi": 2.237812500000001,
+      "mean": 1.125,
+      "lo": 0.375,
+      "hi": 2.05,
       "better": 18,
       "worse": 5,
       "n": 80
      },
      "head attack": {
-      "mean": 1.05,
-      "lo": 0.325,
-      "hi": 2.025,
+      "mean": 1.0125,
+      "lo": 0.3125,
+      "hi": 1.975,
       "better": 18,
       "worse": 3,
       "n": 80
      },
      "protect values": {
-      "mean": 1.225,
-      "lo": 0.4375,
-      "hi": 2.2628125000000012,
+      "mean": 1.1375,
+      "lo": 0.425,
+      "hi": 2.075,
       "better": 18,
       "worse": 5,
       "n": 80
@@ -3994,23 +3994,23 @@
       "contained_pct": 100.0,
       "containment_min": 199.125,
       "actions": 11.35,
-      "travel_km": 16.819962391871286,
+      "travel_km": 16.991987198707474,
       "value_lost": 13.710000009834767
      },
      "head attack": {
-      "ha": 11.8125,
+      "ha": 11.8,
       "contained_pct": 100.0,
-      "containment_min": 193.75,
-      "actions": 10.975,
-      "travel_km": 17.14949091264355,
-      "value_lost": 13.027500000782311
+      "containment_min": 193.625,
+      "actions": 10.9625,
+      "travel_km": 17.17595537873762,
+      "value_lost": 13.015000000782312
      },
      "protect values": {
       "ha": 12.1375,
       "contained_pct": 100.0,
       "containment_min": 198.5,
       "actions": 12.7125,
-      "travel_km": 17.474215239622197,
+      "travel_km": 17.621819316023053,
       "value_lost": 15.485500024072826
      },
      "greedy line": {
@@ -4018,7 +4018,7 @@
       "contained_pct": 100.0,
       "containment_min": 143.0,
       "actions": 20.525,
-      "travel_km": 20.287129952647664,
+      "travel_km": 20.28889771960063,
       "value_lost": 6.407500001788139
      },
      "min-cut containment": {
@@ -4026,7 +4026,7 @@
       "contained_pct": 100.0,
       "containment_min": 125.375,
       "actions": 7.45,
-      "travel_km": 11.321899730334213,
+      "travel_km": 11.317946883259003,
       "value_lost": 6.900000000558793
      }
     },
@@ -4040,9 +4040,9 @@
       "n": 80
      },
      "head attack": {
-      "mean": 5.9625,
-      "lo": 3.6746875,
-      "hi": 8.5753125,
+      "mean": 5.95,
+      "lo": 3.6625,
+      "hi": 8.537812500000001,
       "better": 40,
       "worse": 5,
       "n": 80
@@ -4080,28 +4080,28 @@
       "value_lost": 148.4265000494197
      },
      "nearest flame": {
-      "ha": 6.4625,
+      "ha": 6.3625,
       "contained_pct": 100.0,
-      "containment_min": 289.25,
-      "actions": 6.2375,
-      "travel_km": 22.86910308481948,
-      "value_lost": 7.119500005431473
+      "containment_min": 288.125,
+      "actions": 6.15,
+      "travel_km": 22.741926472597175,
+      "value_lost": 7.019500005431473
      },
      "head attack": {
       "ha": 6.4,
       "contained_pct": 100.0,
-      "containment_min": 288.375,
-      "actions": 6.0875,
-      "travel_km": 23.717486538860317,
-      "value_lost": 6.991000000201166
+      "containment_min": 288.875,
+      "actions": 6.1,
+      "travel_km": 24.31909817296961,
+      "value_lost": 7.111000001989305
      },
      "protect values": {
-      "ha": 6.625,
+      "ha": 6.525,
       "contained_pct": 100.0,
-      "containment_min": 290.375,
-      "actions": 6.9375,
-      "travel_km": 23.38651510663264,
-      "value_lost": 7.435000005364418
+      "containment_min": 289.25,
+      "actions": 6.85,
+      "travel_km": 23.25009543350467,
+      "value_lost": 7.335000005364418
      },
      "greedy line": {
       "ha": 4.4125,
@@ -4122,9 +4122,9 @@
     },
     "mincut_vs": {
      "nearest flame": {
-      "mean": 2.2,
-      "lo": 0.5875,
-      "hi": 4.787812500000001,
+      "mean": 2.1,
+      "lo": 0.575,
+      "hi": 4.613125000000002,
       "better": 21,
       "worse": 9,
       "n": 80
@@ -4132,15 +4132,15 @@
      "head attack": {
       "mean": 2.1375,
       "lo": 0.5375,
-      "hi": 4.862812500000001,
+      "hi": 4.9006250000000025,
       "better": 20,
       "worse": 7,
       "n": 80
      },
      "protect values": {
-      "mean": 2.3625,
-      "lo": 0.625,
-      "hi": 5.2375,
+      "mean": 2.2625,
+      "lo": 0.6125,
+      "hi": 5.112812500000001,
       "better": 21,
       "worse": 9,
       "n": 80
@@ -4174,7 +4174,7 @@
       "contained_pct": 100.0,
       "containment_min": 203.875,
       "actions": 12.6375,
-      "travel_km": 17.54835296128458,
+      "travel_km": 17.580824376221617,
       "value_lost": 16.27750001139939
      },
      "head attack": {
@@ -4182,7 +4182,7 @@
       "contained_pct": 98.75,
       "containment_min": 194.68354430379748,
       "actions": 12.6375,
-      "travel_km": 18.71863840361846,
+      "travel_km": 18.662780014229106,
       "value_lost": 16.339500009454788
      },
      "protect values": {
@@ -4190,15 +4190,15 @@
       "contained_pct": 100.0,
       "containment_min": 200.0,
       "actions": 13.825,
-      "travel_km": 18.145347927527705,
+      "travel_km": 18.135976299273633,
       "value_lost": 16.753500027023257
      },
      "greedy line": {
       "ha": 6.1,
       "contained_pct": 100.0,
-      "containment_min": 143.5,
-      "actions": 20.7125,
-      "travel_km": 20.308706204154674,
+      "containment_min": 143.625,
+      "actions": 20.725,
+      "travel_km": 20.323127853139663,
       "value_lost": 6.595000001788139
      },
      "min-cut containment": {
@@ -4206,7 +4206,7 @@
       "contained_pct": 100.0,
       "containment_min": 126.375,
       "actions": 7.8125,
-      "travel_km": 11.309327863430054,
+      "travel_km": 11.30589278330781,
       "value_lost": 7.49150000270456
      }
     },
@@ -4260,35 +4260,35 @@
       "value_lost": 225.40750008895992
      },
      "nearest flame": {
-      "ha": 12.4125,
+      "ha": 12.425,
       "contained_pct": 100.0,
       "containment_min": 200.875,
-      "actions": 11.55,
-      "travel_km": 15.881179803829252,
-      "value_lost": 13.897500009834767
+      "actions": 11.5625,
+      "travel_km": 16.041732400182603,
+      "value_lost": 13.910000009834766
      },
      "head attack": {
-      "ha": 11.85,
+      "ha": 11.8375,
       "contained_pct": 100.0,
-      "containment_min": 194.25,
-      "actions": 11.0,
-      "travel_km": 16.052133581255177,
-      "value_lost": 13.06500000078231
+      "containment_min": 194.125,
+      "actions": 10.9875,
+      "travel_km": 16.053383581255176,
+      "value_lost": 13.052500000782311
      },
      "protect values": {
       "ha": 12.375,
       "contained_pct": 100.0,
       "containment_min": 201.125,
       "actions": 12.95,
-      "travel_km": 16.549185127493367,
+      "travel_km": 16.69853226479989,
       "value_lost": 15.660000019893051
      },
      "greedy line": {
       "ha": 6.0375,
       "contained_pct": 100.0,
-      "containment_min": 147.0,
-      "actions": 20.4,
-      "travel_km": 19.607752873178747,
+      "containment_min": 146.875,
+      "actions": 20.3875,
+      "travel_km": 19.600556174037646,
       "value_lost": 6.532500001788139
      },
      "min-cut containment": {
@@ -4296,23 +4296,23 @@
       "contained_pct": 100.0,
       "containment_min": 127.0,
       "actions": 7.5875,
-      "travel_km": 11.161360303842375,
+      "travel_km": 11.197370660202761,
       "value_lost": 7.1435000037774445
      }
     },
     "mincut_vs": {
      "nearest flame": {
-      "mean": 6.4,
-      "lo": 4.075,
-      "hi": 8.987812500000002,
+      "mean": 6.4125,
+      "lo": 4.087187500000001,
+      "hi": 9.0125,
       "better": 44,
       "worse": 6,
       "n": 80
      },
      "head attack": {
-      "mean": 5.8375,
-      "lo": 3.65,
-      "hi": 8.3,
+      "mean": 5.825,
+      "lo": 3.6375,
+      "hi": 8.275,
       "better": 40,
       "worse": 6,
       "n": 80
@@ -4349,35 +4349,35 @@
      "value_lost": 187.31400005567818
     },
     "nearest flame": {
-     "ha": 9.91,
-     "contained_pct": 100.0,
-     "containment_min": 203.125,
-     "actions": 9.1925,
-     "travel_km": 17.13748851013754,
-     "value_lost": 11.189200008399785
-    },
-    "head attack": {
-     "ha": 9.785,
-     "contained_pct": 99.75,
-     "containment_min": 198.29573934837092,
-     "actions": 8.9375,
-     "travel_km": 17.61390557589454,
-     "value_lost": 10.824200002253056
-    },
-    "protect values": {
-     "ha": 9.81,
+     "ha": 9.875,
      "contained_pct": 100.0,
      "containment_min": 202.7,
-     "actions": 10.2525,
-     "travel_km": 17.69106643006021,
-     "value_lost": 12.088200016357005
+     "actions": 9.1625,
+     "travel_km": 17.181883415894706,
+     "value_lost": 11.154200008399785
+    },
+    "head attack": {
+     "ha": 9.7725,
+     "contained_pct": 99.75,
+     "containment_min": 198.34586466165413,
+     "actions": 8.93,
+     "travel_km": 17.72583388688242,
+     "value_lost": 10.835700002610684
+    },
+    "protect values": {
+     "ha": 9.7725,
+     "contained_pct": 100.0,
+     "containment_min": 202.275,
+     "actions": 10.22,
+     "travel_km": 17.71877573135108,
+     "value_lost": 12.050700016357005
     },
     "greedy line": {
      "ha": 5.1375,
      "contained_pct": 100.0,
      "containment_min": 176.4,
      "actions": 21.885,
-     "travel_km": 23.517465420439912,
+     "travel_km": 23.519263963799276,
      "value_lost": 5.497500001899898
     },
     "min-cut containment": {
@@ -4385,48 +4385,48 @@
      "contained_pct": 100.0,
      "containment_min": 152.175,
      "actions": 6.39,
-     "travel_km": 10.031066290226644,
+     "travel_km": 10.03679077605923,
      "value_lost": 5.854900001958012
     }
    },
    "ours_vs": {
     "nearest flame": {
      "final_ha": {
-      "mean": 4.7925,
-      "lo": 3.6774375000000004,
-      "hi": 5.9975625,
+      "mean": 4.7575,
+      "lo": 3.65,
+      "hi": 5.9575,
       "better": 170,
       "worse": 29,
       "n": 400
      },
      "actions": {
-      "mean": 2.8025,
-      "lo": 1.9325,
-      "hi": 3.7375,
+      "mean": 2.7725,
+      "lo": 1.9099374999999998,
+      "hi": 3.71,
       "better": 122,
       "worse": 70,
       "n": 400
      },
      "containment_min": {
-      "mean": 50.95,
-      "lo": 42.474375,
-      "hi": 60.200625,
+      "mean": 50.525,
+      "lo": 42.125,
+      "hi": 59.82625000000001,
       "better": 209,
       "worse": 59,
       "n": 400
      },
      "travel_km": {
-      "mean": 7.106422219910896,
-      "lo": 6.307026616482776,
-      "hi": 7.9417465085068475,
-      "better": 332,
-      "worse": 36,
+      "mean": 7.145092639835476,
+      "lo": 6.344659174606533,
+      "hi": 7.986330888821453,
+      "better": 334,
+      "worse": 34,
       "n": 400
      },
      "value_lost": {
-      "mean": 5.334300006441772,
-      "lo": 4.07666500452254,
-      "hi": 6.713930006332696,
+      "mean": 5.299300006441772,
+      "lo": 4.045157501445152,
+      "hi": 6.666810007500463,
       "better": 170,
       "worse": 30,
       "n": 400
@@ -4434,41 +4434,41 @@
     },
     "head attack": {
      "final_ha": {
-      "mean": 4.6675,
-      "lo": 3.4473749999999996,
-      "hi": 6.0100625,
+      "mean": 4.655,
+      "lo": 3.4374375,
+      "hi": 6.0,
       "better": 160,
       "worse": 26,
       "n": 400
      },
      "actions": {
-      "mean": 2.5475,
-      "lo": 1.7224374999999998,
-      "hi": 3.4602500000000007,
+      "mean": 2.54,
+      "lo": 1.7124374999999998,
+      "hi": 3.4601250000000006,
       "better": 111,
       "worse": 68,
       "n": 400
      },
      "containment_min": {
-      "mean": 46.56641604010025,
-      "lo": 37.968671679197996,
-      "hi": 55.1140350877193,
+      "mean": 46.61654135338346,
+      "lo": 38.02005012531328,
+      "hi": 55.163533834586474,
       "better": 188,
       "worse": 58,
       "n": 399
      },
      "travel_km": {
-      "mean": 7.582839285667899,
-      "lo": 6.626526594325796,
-      "hi": 8.63988520332211,
-      "better": 331,
-      "worse": 29,
+      "mean": 7.6890431108231905,
+      "lo": 6.659643430483372,
+      "hi": 8.862735308063181,
+      "better": 330,
+      "worse": 30,
       "n": 400
      },
      "value_lost": {
-      "mean": 4.969300000295043,
-      "lo": 3.666387501778081,
-      "hi": 6.478257498277352,
+      "mean": 4.980800000652671,
+      "lo": 3.66187250268925,
+      "hi": 6.51080500268098,
       "better": 160,
       "worse": 27,
       "n": 400
@@ -4476,41 +4476,41 @@
     },
     "protect values": {
      "final_ha": {
-      "mean": 4.6925,
-      "lo": 3.6424375,
-      "hi": 5.910187500000001,
+      "mean": 4.655,
+      "lo": 3.6125,
+      "hi": 5.8725,
       "better": 178,
       "worse": 27,
       "n": 400
      },
      "actions": {
-      "mean": 3.8625,
-      "lo": 2.8724375,
-      "hi": 5.020250000000001,
+      "mean": 3.83,
+      "lo": 2.8449375000000003,
+      "hi": 4.9775625,
       "better": 135,
       "worse": 66,
       "n": 400
      },
      "containment_min": {
-      "mean": 50.525,
-      "lo": 42.4,
-      "hi": 59.45,
+      "mean": 50.1,
+      "lo": 41.925,
+      "hi": 58.950625,
       "better": 213,
       "worse": 62,
       "n": 400
      },
      "travel_km": {
-      "mean": 7.660000139833564,
-      "lo": 6.778352736050898,
-      "hi": 8.53373364602487,
-      "better": 338,
-      "worse": 33,
+      "mean": 7.68198495529185,
+      "lo": 6.7916895848451535,
+      "hi": 8.547528954450566,
+      "better": 340,
+      "worse": 31,
       "n": 400
      },
      "value_lost": {
-      "mean": 6.233300014398992,
-      "lo": 4.87042250305973,
-      "hi": 7.66542752519343,
+      "mean": 6.195800014398992,
+      "lo": 4.839485006675124,
+      "hi": 7.630440033959226,
       "better": 178,
       "worse": 27,
       "n": 400
@@ -4527,24 +4527,24 @@
      },
      "actions": {
       "mean": 15.495,
-      "lo": 14.8775,
-      "hi": 16.115062499999997,
+      "lo": 14.8774375,
+      "hi": 16.1175,
       "better": 400,
       "worse": 0,
       "n": 400
      },
      "containment_min": {
       "mean": 24.225,
-      "lo": 19.9,
+      "lo": 19.924375,
       "hi": 28.525,
       "better": 301,
       "worse": 71,
       "n": 400
      },
      "travel_km": {
-      "mean": 13.486399130213263,
-      "lo": 12.364007192194206,
-      "hi": 14.611809127337745,
+      "mean": 13.482473187740048,
+      "lo": 12.36713302771928,
+      "hi": 14.602968514914464,
       "better": 396,
       "worse": 4,
       "n": 400
@@ -4565,7 +4565,7 @@
      "ha": {
       "no intervention": 184.88,
       "nearest flame": 12.0,
-      "head attack": 11.1,
+      "head attack": 11.12,
       "protect values": 12.1,
       "greedy line": 3.78,
       "min-cut containment": 3.95
@@ -4580,9 +4580,9 @@
        "n": 100
       },
       "head attack": {
-       "mean": 7.15,
-       "lo": 4.42,
-       "hi": 10.27025,
+       "mean": 7.17,
+       "lo": 4.439500000000001,
+       "hi": 10.32,
        "better": 42,
        "worse": 2,
        "n": 100
@@ -4609,7 +4609,7 @@
      "n": 100,
      "ha": {
       "no intervention": 100.34,
-      "nearest flame": 6.59,
+      "nearest flame": 6.6,
       "head attack": 6.37,
       "protect values": 6.19,
       "greedy line": 3.17,
@@ -4617,9 +4617,9 @@
      },
      "ours_vs": {
       "nearest flame": {
-       "mean": 2.91,
+       "mean": 2.92,
        "lo": 1.55,
-       "hi": 4.600250000000001,
+       "hi": 4.63,
        "better": 37,
        "worse": 1,
        "n": 100
@@ -4699,33 +4699,33 @@
      "n": 100,
      "ha": {
       "no intervention": 112.53,
-      "nearest flame": 13.71,
-      "head attack": 14.47,
-      "protect values": 13.71,
+      "nearest flame": 13.56,
+      "head attack": 14.4,
+      "protect values": 13.56,
       "greedy line": 10.5,
       "min-cut containment": 9.16
      },
      "ours_vs": {
       "nearest flame": {
-       "mean": 4.55,
-       "lo": 2.43,
-       "hi": 6.86,
+       "mean": 4.4,
+       "lo": 2.30975,
+       "hi": 6.65,
        "better": 44,
        "worse": 15,
        "n": 100
       },
       "head attack": {
-       "mean": 5.31,
-       "lo": 2.29,
-       "hi": 9.150250000000002,
+       "mean": 5.24,
+       "lo": 2.23,
+       "hi": 9.08,
        "better": 40,
        "worse": 16,
        "n": 100
       },
       "protect values": {
-       "mean": 4.55,
-       "lo": 2.51,
-       "hi": 6.74,
+       "mean": 4.4,
+       "lo": 2.37975,
+       "hi": 6.530250000000001,
        "better": 44,
        "worse": 15,
        "n": 100

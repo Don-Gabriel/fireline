@@ -10,7 +10,7 @@
    "minutes": 178.4,
    "ha": 2.57,
    "actions": 18.78,
-   "km": 23.3609,
+   "km": 23.3578,
    "contained": 1.0
   },
   {
@@ -54,7 +54,7 @@
    "minutes": null,
    "ha": 36.28,
    "actions": 0.0,
-   "km": 0.0467,
+   "km": 0.0797,
    "contained": 0.0
   },
   {
@@ -120,7 +120,7 @@
    "minutes": null,
    "ha": 43.4,
    "actions": 0.0,
-   "km": 0.0636,
+   "km": 0.1086,
    "contained": 0.0
   },
   {
@@ -274,7 +274,7 @@
    "minutes": 141.0,
    "ha": 2.6,
    "actions": 16.4,
-   "km": 20.489,
+   "km": 20.4732,
    "contained": 1.0
   },
   {
@@ -318,7 +318,7 @@
    "minutes": null,
    "ha": 43.7,
    "actions": 0.0,
-   "km": 0.0849,
+   "km": 0.1449,
    "contained": 0.0
   },
   {
@@ -384,7 +384,7 @@
    "minutes": null,
    "ha": 43.4,
    "actions": 0.0,
-   "km": 0.0849,
+   "km": 0.1449,
    "contained": 0.0
   },
   {
@@ -406,7 +406,7 @@
    "minutes": 196.6,
    "ha": 6.6,
    "actions": 23.06,
-   "km": 25.456,
+   "km": 25.4541,
    "contained": 1.0
   },
   {
@@ -414,10 +414,10 @@
    "condition": "all",
    "strategy": "head attack",
    "n": 100,
-   "minutes": 208.7,
-   "ha": 10.45,
-   "actions": 9.74,
-   "km": 19.7799,
+   "minutes": 208.5,
+   "ha": 10.44,
+   "actions": 9.72,
+   "km": 19.6765,
    "contained": 1.0
   },
   {
@@ -425,10 +425,10 @@
    "condition": "all",
    "strategy": "min-cut containment",
    "n": 100,
-   "minutes": 176.9,
+   "minutes": 177.0,
    "ha": 7.21,
-   "actions": 8.2,
-   "km": 11.7269,
+   "actions": 8.18,
+   "km": 11.7168,
    "contained": 1.0
   },
   {
@@ -439,7 +439,7 @@
    "minutes": 207.6,
    "ha": 10.27,
    "actions": 9.83,
-   "km": 19.5058,
+   "km": 19.3999,
    "contained": 1.0
   },
   {
@@ -450,7 +450,7 @@
    "minutes": null,
    "ha": 128.79,
    "actions": 0.0,
-   "km": 0.0763,
+   "km": 0.1376,
    "contained": 0.0
   },
   {
@@ -461,7 +461,7 @@
    "minutes": 206.7,
    "ha": 10.25,
    "actions": 9.91,
-   "km": 19.505,
+   "km": 19.3992,
    "contained": 1.0
   },
   {
@@ -472,7 +472,7 @@
    "minutes": 175.0,
    "ha": 8.15,
    "actions": 21.6,
-   "km": 22.6277,
+   "km": 22.6331,
    "contained": 1.0
   },
   {
@@ -482,8 +482,8 @@
    "n": 20,
    "minutes": 221.5,
    "ha": 15.25,
-   "actions": 13.85,
-   "km": 19.8778,
+   "actions": 13.8,
+   "km": 19.7386,
    "contained": 1.0
   },
   {
@@ -505,7 +505,7 @@
    "minutes": 220.0,
    "ha": 14.75,
    "actions": 14.0,
-   "km": 19.4156,
+   "km": 19.2489,
    "contained": 1.0
   },
   {
@@ -516,7 +516,7 @@
    "minutes": null,
    "ha": 155.45,
    "actions": 0.0,
-   "km": 0.0636,
+   "km": 0.1086,
    "contained": 0.0
   },
   {
@@ -527,7 +527,7 @@
    "minutes": 220.0,
    "ha": 14.75,
    "actions": 14.0,
-   "km": 19.4156,
+   "km": 19.2489,
    "contained": 1.0
   },
   {
@@ -549,7 +549,7 @@
    "minutes": 115.0,
    "ha": 3.85,
    "actions": 3.85,
-   "km": 13.858,
+   "km": 13.8209,
    "contained": 1.0
   },
   {
@@ -571,7 +571,7 @@
    "minutes": 112.5,
    "ha": 3.85,
    "actions": 3.85,
-   "km": 13.6734,
+   "km": 13.5961,
    "contained": 1.0
   },
   {
@@ -582,7 +582,7 @@
    "minutes": null,
    "ha": 72.35,
    "actions": 0.0,
-   "km": 0.0849,
+   "km": 0.1449,
    "contained": 0.0
   },
   {
@@ -593,7 +593,7 @@
    "minutes": 112.5,
    "ha": 3.85,
    "actions": 3.85,
-   "km": 13.6734,
+   "km": 13.5961,
    "contained": 1.0
   },
   {
@@ -615,7 +615,7 @@
    "minutes": 282.5,
    "ha": 5.0,
    "actions": 5.0,
-   "km": 23.7773,
+   "km": 23.7401,
    "contained": 1.0
   },
   {
@@ -637,7 +637,7 @@
    "minutes": 281.5,
    "ha": 5.05,
    "actions": 5.05,
-   "km": 23.9297,
+   "km": 23.8524,
    "contained": 1.0
   },
   {
@@ -648,7 +648,7 @@
    "minutes": null,
    "ha": 102.4,
    "actions": 0.0,
-   "km": 0.0849,
+   "km": 0.1449,
    "contained": 0.0
   },
   {
@@ -659,7 +659,7 @@
    "minutes": 281.5,
    "ha": 5.05,
    "actions": 5.05,
-   "km": 23.9297,
+   "km": 23.8524,
    "contained": 1.0
   },
   {
@@ -670,7 +670,7 @@
    "minutes": 166.5,
    "ha": 7.85,
    "actions": 22.9,
-   "km": 23.3872,
+   "km": 23.3589,
    "contained": 1.0
   },
   {
@@ -689,10 +689,10 @@
    "condition": "wind_turn",
    "strategy": "min-cut containment",
    "n": 20,
-   "minutes": 157.0,
+   "minutes": 157.5,
    "ha": 8.75,
-   "actions": 10.3,
-   "km": 13.6983,
+   "actions": 10.2,
+   "km": 13.648,
    "contained": 1.0
   },
   {
@@ -714,7 +714,7 @@
    "minutes": null,
    "ha": 158.3,
    "actions": 0.0,
-   "km": 0.0632,
+   "km": 0.1449,
    "contained": 0.0
   },
   {
@@ -736,7 +736,7 @@
    "minutes": 163.5,
    "ha": 7.8,
    "actions": 21.85,
-   "km": 23.24,
+   "km": 23.2528,
    "contained": 1.0
   },
   {
@@ -744,10 +744,10 @@
    "condition": "worst_days",
    "strategy": "head attack",
    "n": 20,
-   "minutes": 221.5,
-   "ha": 15.35,
-   "actions": 13.9,
-   "km": 21.2584,
+   "minutes": 220.5,
+   "ha": 15.3,
+   "actions": 13.85,
+   "km": 20.955,
    "contained": 1.0
   },
   {
@@ -769,7 +769,7 @@
    "minutes": 220.0,
    "ha": 14.75,
    "actions": 14.0,
-   "km": 20.5862,
+   "km": 20.3781,
    "contained": 1.0
   },
   {
@@ -780,7 +780,7 @@
    "minutes": null,
    "ha": 155.45,
    "actions": 0.0,
-   "km": 0.0849,
+   "km": 0.1449,
    "contained": 0.0
   },
   {
@@ -791,7 +791,7 @@
    "minutes": 220.0,
    "ha": 14.75,
    "actions": 14.0,
-   "km": 20.5862,
+   "km": 20.3781,
    "contained": 1.0
   },
   {
@@ -799,43 +799,43 @@
    "condition": "all",
    "strategy": "greedy line",
    "n": 100,
-   "minutes": 281.39,
-   "ha": 78.89,
-   "actions": 57.71,
-   "km": 54.1064,
-   "contained": 0.79
+   "minutes": 281.0,
+   "ha": 79.14,
+   "actions": 57.55,
+   "km": 53.493,
+   "contained": 0.8
   },
   {
    "speed": 2.0,
    "condition": "all",
    "strategy": "head attack",
    "n": 100,
-   "minutes": 456.25,
-   "ha": 262.66,
-   "actions": 93.74,
-   "km": 70.7069,
-   "contained": 0.64
+   "minutes": 458.31,
+   "ha": 264.14,
+   "actions": 94.13,
+   "km": 70.0538,
+   "contained": 0.65
   },
   {
    "speed": 2.0,
    "condition": "all",
    "strategy": "min-cut containment",
    "n": 100,
-   "minutes": 258.14,
-   "ha": 79.92,
-   "actions": 34.73,
-   "km": 31.4453,
-   "contained": 0.97
+   "minutes": 247.16,
+   "ha": 85.01,
+   "actions": 35.57,
+   "km": 31.9845,
+   "contained": 0.95
   },
   {
    "speed": 2.0,
    "condition": "all",
    "strategy": "nearest flame",
    "n": 100,
-   "minutes": 472.93,
-   "ha": 189.97,
-   "actions": 90.29,
-   "km": 48.0192,
+   "minutes": 475.73,
+   "ha": 191.84,
+   "actions": 91.65,
+   "km": 49.7633,
    "contained": 0.82
   },
   {
@@ -846,7 +846,7 @@
    "minutes": null,
    "ha": 480.78,
    "actions": 0.0,
-   "km": 0.1612,
+   "km": 0.1496,
    "contained": 0.0
   },
   {
@@ -854,10 +854,10 @@
    "condition": "all",
    "strategy": "protect values",
    "n": 100,
-   "minutes": 469.88,
-   "ha": 191.73,
-   "actions": 92.55,
-   "km": 50.4108,
+   "minutes": 470.49,
+   "ha": 193.97,
+   "actions": 93.11,
+   "km": 51.0021,
    "contained": 0.81
   },
   {
@@ -865,21 +865,21 @@
    "condition": "crew_lost",
    "strategy": "greedy line",
    "n": 20,
-   "minutes": 328.46,
-   "ha": 147.8,
-   "actions": 72.55,
-   "km": 64.517,
-   "contained": 0.65
+   "minutes": 250.83,
+   "ha": 155.0,
+   "actions": 70.0,
+   "km": 62.7038,
+   "contained": 0.6
   },
   {
    "speed": 2.0,
    "condition": "crew_lost",
    "strategy": "head attack",
    "n": 20,
-   "minutes": 515.0,
-   "ha": 360.4,
-   "actions": 112.3,
-   "km": 71.1397,
+   "minutes": 510.0,
+   "ha": 360.3,
+   "actions": 112.2,
+   "km": 72.2565,
    "contained": 0.5
   },
   {
@@ -887,21 +887,21 @@
    "condition": "crew_lost",
    "strategy": "min-cut containment",
    "n": 20,
-   "minutes": 305.26,
-   "ha": 119.95,
-   "actions": 45.95,
-   "km": 38.1245,
-   "contained": 0.95
+   "minutes": 298.33,
+   "ha": 138.9,
+   "actions": 50.7,
+   "km": 42.0351,
+   "contained": 0.9
   },
   {
    "speed": 2.0,
    "condition": "crew_lost",
    "strategy": "nearest flame",
    "n": 20,
-   "minutes": 508.57,
-   "ha": 259.6,
-   "actions": 112.55,
-   "km": 47.3906,
+   "minutes": 518.57,
+   "ha": 262.7,
+   "actions": 116.0,
+   "km": 49.0342,
    "contained": 0.7
   },
   {
@@ -912,7 +912,7 @@
    "minutes": null,
    "ha": 570.9,
    "actions": 0.0,
-   "km": 0.1273,
+   "km": 0.1086,
    "contained": 0.0
   },
   {
@@ -920,10 +920,10 @@
    "condition": "crew_lost",
    "strategy": "protect values",
    "n": 20,
-   "minutes": 511.43,
-   "ha": 271.55,
-   "actions": 115.85,
-   "km": 49.7607,
+   "minutes": 521.43,
+   "ha": 270.75,
+   "actions": 117.6,
+   "km": 51.0483,
    "contained": 0.7
   },
   {
@@ -931,10 +931,10 @@
    "condition": "dry_day",
    "strategy": "greedy line",
    "n": 20,
-   "minutes": 204.0,
-   "ha": 16.3,
+   "minutes": 204.5,
+   "ha": 16.15,
    "actions": 29.75,
-   "km": 27.5805,
+   "km": 27.3107,
    "contained": 1.0
   },
   {
@@ -942,10 +942,10 @@
    "condition": "dry_day",
    "strategy": "head attack",
    "n": 20,
-   "minutes": 371.11,
-   "ha": 87.25,
-   "actions": 52.6,
-   "km": 41.8215,
+   "minutes": 363.89,
+   "ha": 86.65,
+   "actions": 52.0,
+   "km": 40.9515,
    "contained": 0.9
   },
   {
@@ -953,10 +953,10 @@
    "condition": "dry_day",
    "strategy": "min-cut containment",
    "n": 20,
-   "minutes": 172.5,
-   "ha": 16.75,
+   "minutes": 173.0,
+   "ha": 16.8,
    "actions": 16.75,
-   "km": 17.5643,
+   "km": 17.5472,
    "contained": 1.0
   },
   {
@@ -965,9 +965,9 @@
    "strategy": "nearest flame",
    "n": 20,
    "minutes": 334.21,
-   "ha": 56.7,
-   "actions": 42.05,
-   "km": 30.1371,
+   "ha": 56.2,
+   "actions": 41.6,
+   "km": 31.4278,
    "contained": 0.95
   },
   {
@@ -978,7 +978,7 @@
    "minutes": null,
    "ha": 271.6,
    "actions": 0.0,
-   "km": 0.1697,
+   "km": 0.1449,
    "contained": 0.0
   },
   {
@@ -987,9 +987,9 @@
    "strategy": "protect values",
    "n": 20,
    "minutes": 334.21,
-   "ha": 56.7,
-   "actions": 42.05,
-   "km": 30.1371,
+   "ha": 56.2,
+   "actions": 41.6,
+   "km": 31.4278,
    "contained": 0.95
   },
   {
@@ -998,9 +998,9 @@
    "strategy": "greedy line",
    "n": 20,
    "minutes": 332.35,
-   "ha": 27.25,
-   "actions": 48.8,
-   "km": 53.1793,
+   "ha": 26.9,
+   "actions": 49.2,
+   "km": 52.9822,
    "contained": 0.85
   },
   {
@@ -1009,9 +1009,9 @@
    "strategy": "head attack",
    "n": 20,
    "minutes": 452.67,
-   "ha": 145.15,
-   "actions": 67.6,
-   "km": 63.8651,
+   "ha": 144.8,
+   "actions": 67.75,
+   "km": 63.1263,
    "contained": 0.75
   },
   {
@@ -1020,9 +1020,9 @@
    "strategy": "min-cut containment",
    "n": 20,
    "minutes": 314.0,
-   "ha": 20.95,
-   "actions": 22.35,
-   "km": 23.4915,
+   "ha": 21.0,
+   "actions": 22.5,
+   "km": 23.5397,
    "contained": 1.0
   },
   {
@@ -1030,10 +1030,10 @@
    "condition": "two_fires",
    "strategy": "nearest flame",
    "n": 20,
-   "minutes": 477.89,
-   "ha": 94.45,
-   "actions": 59.4,
-   "km": 43.8332,
+   "minutes": 473.68,
+   "ha": 94.65,
+   "actions": 60.0,
+   "km": 45.1412,
    "contained": 0.95
   },
   {
@@ -1044,7 +1044,7 @@
    "minutes": null,
    "ha": 372.25,
    "actions": 0.0,
-   "km": 0.1697,
+   "km": 0.1449,
    "contained": 0.0
   },
   {
@@ -1052,10 +1052,10 @@
    "condition": "two_fires",
    "strategy": "protect values",
    "n": 20,
-   "minutes": 477.89,
-   "ha": 94.45,
-   "actions": 59.4,
-   "km": 43.8332,
+   "minutes": 473.68,
+   "ha": 94.65,
+   "actions": 60.0,
+   "km": 45.1412,
    "contained": 0.95
   },
   {
@@ -1063,11 +1063,11 @@
    "condition": "wind_turn",
    "strategy": "greedy line",
    "n": 20,
-   "minutes": 309.33,
-   "ha": 104.5,
-   "actions": 69.25,
-   "km": 62.7727,
-   "contained": 0.75
+   "minutes": 356.88,
+   "ha": 94.85,
+   "actions": 72.45,
+   "km": 66.2613,
+   "contained": 0.8
   },
   {
    "speed": 2.0,
@@ -1075,9 +1075,9 @@
    "strategy": "head attack",
    "n": 20,
    "minutes": 505.0,
-   "ha": 389.75,
-   "actions": 119.1,
-   "km": 84.9268,
+   "ha": 391.2,
+   "actions": 119.2,
+   "km": 84.9488,
    "contained": 0.5
   },
   {
@@ -1085,11 +1085,11 @@
    "condition": "wind_turn",
    "strategy": "min-cut containment",
    "n": 20,
-   "minutes": 272.11,
-   "ha": 137.9,
-   "actions": 48.1,
-   "km": 42.8425,
-   "contained": 0.95
+   "minutes": 226.67,
+   "ha": 144.4,
+   "actions": 47.65,
+   "km": 42.4515,
+   "contained": 0.9
   },
   {
    "speed": 2.0,
@@ -1097,9 +1097,9 @@
    "strategy": "nearest flame",
    "n": 20,
    "minutes": 560.71,
-   "ha": 305.3,
-   "actions": 124.8,
-   "km": 62.3404,
+   "ha": 307.4,
+   "actions": 125.25,
+   "km": 63.5968,
    "contained": 0.7
   },
   {
@@ -1110,7 +1110,7 @@
    "minutes": null,
    "ha": 618.25,
    "actions": 0.0,
-   "km": 0.1697,
+   "km": 0.2049,
    "contained": 0.0
   },
   {
@@ -1119,9 +1119,9 @@
    "strategy": "protect values",
    "n": 20,
    "minutes": 560.71,
-   "ha": 293.7,
-   "actions": 126.65,
-   "km": 66.7765,
+   "ha": 301.15,
+   "actions": 127.1,
+   "km": 65.5838,
    "contained": 0.7
   },
   {
@@ -1129,32 +1129,32 @@
    "condition": "worst_days",
    "strategy": "greedy line",
    "n": 20,
-   "minutes": 256.43,
-   "ha": 98.6,
-   "actions": 68.2,
-   "km": 62.4825,
-   "contained": 0.7
+   "minutes": 268.0,
+   "ha": 102.8,
+   "actions": 66.35,
+   "km": 58.2068,
+   "contained": 0.75
   },
   {
    "speed": 2.0,
    "condition": "worst_days",
    "strategy": "head attack",
    "n": 20,
-   "minutes": 502.73,
-   "ha": 330.75,
-   "actions": 117.1,
-   "km": 91.7813,
-   "contained": 0.55
+   "minutes": 525.0,
+   "ha": 337.75,
+   "actions": 119.5,
+   "km": 88.9861,
+   "contained": 0.6
   },
   {
    "speed": 2.0,
    "condition": "worst_days",
    "strategy": "min-cut containment",
    "n": 20,
-   "minutes": 228.42,
-   "ha": 104.05,
-   "actions": 40.5,
-   "km": 35.2035,
+   "minutes": 225.79,
+   "ha": 103.95,
+   "actions": 40.25,
+   "km": 34.3492,
    "contained": 0.95
   },
   {
@@ -1162,10 +1162,10 @@
    "condition": "worst_days",
    "strategy": "nearest flame",
    "n": 20,
-   "minutes": 523.75,
-   "ha": 233.8,
-   "actions": 112.65,
-   "km": 56.395,
+   "minutes": 534.38,
+   "ha": 238.25,
+   "actions": 115.4,
+   "km": 59.6164,
    "contained": 0.8
   },
   {
@@ -1176,7 +1176,7 @@
    "minutes": null,
    "ha": 570.9,
    "actions": 0.0,
-   "km": 0.1697,
+   "km": 0.1449,
    "contained": 0.0
   },
   {
@@ -1184,10 +1184,10 @@
    "condition": "worst_days",
    "strategy": "protect values",
    "n": 20,
-   "minutes": 508.0,
-   "ha": 242.25,
-   "actions": 118.8,
-   "km": 61.5466,
+   "minutes": 507.33,
+   "ha": 247.1,
+   "actions": 119.25,
+   "km": 61.8095,
    "contained": 0.75
   }
  ],

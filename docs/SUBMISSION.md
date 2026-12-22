@@ -31,7 +31,7 @@ The organisers will send portal details, credentials and a demonstration video s
 
 ## What the team can defend
 
-On the 400 reference simulations, the strongest baseline and minimum cut both averaged 5.1 hectares burned. Minimum cut used 6.4 actions per fire against 21.9, with 24 minutes less to containment. The 52% reduction applies to the comparison with nearest flame on 80 worst-day simulations. The additional district cases expose a trade-off between area and containment. None of these simulations measures real-world lives, money or land saved.
+On the organisers’ reference grid, Fireline and nearest flame each reached one hectare and 100 minutes to containment. Travel was 3.00 versus 18.75 km. On 400 separate Nilgiris simulations, Fireline averaged 5.12 ha against 5.14 for greedy line. Fireline used 71% fewer actions, travelled 57% less and reached containment 24 minutes earlier. Greedy line burned less at three of four sites. The 52% reduction applies to the comparison with nearest flame on 80 worst-day simulations. The additional district cases expose a trade-off between area and containment. None of these simulations measures real-world lives, money or land saved.
 
 In the separate [Blackout edge comparison](TRIALS.md), the submitted forecast reduced mean area reached at eight hours by 0.96 ha, or 0.15%, across 360 simulated wind turns with partial sensor loss. The 95% interval was 0.23 to 1.76 ha. Neither forecast achieved a full stop in those cases. [Two dispatch alternatives](DISPATCH_STUDY.md) increased average area, so the submission keeps the original dispatch rule. The larger terrain result belongs to an experiment. Blind accuracy is unknown.
 

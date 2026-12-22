@@ -206,7 +206,24 @@ def robust_work(_ev: dict) -> str:
     return "\n".join(rows)
 
 
-TABLES = {"coordination": coordination, "robust_work": robust_work,
+def robust_conditions(_ev: dict) -> str:
+    record = json.loads((ROOT / "data/results/robust.json").read_text(encoding="utf-8"))
+    labels = {"dry_day": "Dry afternoon", "worst_days": "Worst days", "two_fires": "Two ignitions",
+              "wind_turn": "Wind turn", "crew_lost": "Crew lost"}
+    rows = ["| Condition | Cases | Replaced | Expected (ha) | Checked (ha) | Saved (ha), 95% interval | Checked contained |",
+            "|---|---:|---:|---:|---:|---:|---:|"]
+    for key in ORDER:
+        result = record[key]
+        expected = result["strategies"]["expected first order"]
+        checked = result["strategies"]["checked first order"]
+        low, high = result["interval_95_ha"]
+        rows.append(f"| {labels[key]} | {result['fires']} | {result['changed']} | {expected['area_ha']:.2f} | "
+                    f"{checked['area_ha']:.2f} | {minus(result['saved_ha'], 2)} "
+                    f"({minus(low, 2)} to {minus(high, 2)}) | {checked['contained']} |")
+    return "\n".join(rows)
+
+
+TABLES = {"coordination": coordination, "robust_work": robust_work, "robust_conditions": robust_conditions,
           "blackout": blackout, "blackout_hits": blackout_hits, "blackout_stress": blackout_stress,
           "district": district, "timing": timing, "worst_days": worst_days,
           "real": real, "baselines": baselines, "against_greedy": against_greedy,

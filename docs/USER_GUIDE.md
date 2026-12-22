@@ -6,7 +6,7 @@ as they are written on the screen.
 
 ## Compare forecasts in a live trial
 
-Choose **Live trial → Run trial** to practise immediately. To use the measured CAL01 model, first load the original participant ZIP in **Blackout**. The bundled replay alone opens in practice mode for trials. Play, pause or jump to a checkpoint. Select a cell on either map or use the arrow keys to inspect it on both. The area panel always shows the outcome at eight hours. [Follow the two example fires](TRIALS.md).
+Open **Live trial**. Check the session status above the controls. The default is **Blackout edge** on seed **3107**. **Terrain + edge** is experimental. Press **Run trial** after changing the method or seed. To use the measured CAL01 model, first load the original participant ZIP in **Blackout**. The bundled replay alone opens in practice mode for trials. Play, pause or jump to a checkpoint. Select a cell on either map or use the arrow keys to inspect it on both. The area panel always shows the outcome at eight hours. [Follow the two example fires](TRIALS.md).
 
 ## What Fireline is, and what it is not
 
@@ -119,8 +119,8 @@ On the right of the **Incidents** screen, under *Briefing for the commander*:
 - **Plain text** and **Copy the order** are for a message or to read out on the radio.
 - **KML** and **GeoJSON** are the fire edge and each unit's line, for a map program or a phone.
 - **On the crews' phones** shows a code for each unit. The crew leader points the phone's camera at
-  it and gets a page with that unit's task, a map, when to be on task, when the fire is expected
-  at its line, how long the way back takes and, if the fire is expected to cut that way, the time to
+  it and gets a page with that unit's task, a map, when to be on task, when simulated fire may reach
+  a task cell or its neighbour, how long the way back takes and, if the fire is expected to cut that way, the time to
   leave by. Tick **Open the pages in Tamil** before they scan to give them the Tamil page. The
   page stays on the phone when the signal drops, and says when a newer order has been issued.
 
@@ -224,8 +224,11 @@ If an installation stops partway through, check the connection and launch again.
   at 10 km/h on a track, 20 on a minor road and 30 on a main road. The distance in an order is the
   length of that way, not the straight line. If a road on the map is closed, or a crew has no vehicle,
   enter the difference as **A unit is delayed**.
-- "Fire at your line from" on the phone page is when the fire would reach the nearest point of a
-  unit's line if nobody stopped it. It is not a guarantee of safety before that time.
+- **Simulated fire nearby** is the earliest simulated arrival at any task cell or a neighbour
+  without intervention. **Review required** appears above the proposed task if fire could arrive
+  by the planned start, the way in is crossed, or the departure deadline falls at or before
+  the start. The phone then hides the navigation link. Return to the duty desk for review.
+  Neither the displayed time nor the absence of a warning establishes a safe route.
 - "Leave the line by" is the simulator's time with the order carried out and the wind as last given,
   less 10 minutes. It covers only the way the crew came in; it does not look for another way out, and
   it knows nothing of smoke, spotting or a wind change. Leave sooner if the fire comes sooner.

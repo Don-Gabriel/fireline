@@ -25,11 +25,11 @@
     "worst_ha": 43.0
    },
    "head attack": {
-    "final_ha": 9.79,
-    "above_floor_ha": 6.88,
+    "final_ha": 9.77,
+    "above_floor_ha": 6.87,
     "above_floor_ci": [
-     5.37,
-     8.5
+     5.34,
+     8.48
     ],
     "at_floor": 105,
     "within_1_ha": 200,
@@ -47,11 +47,11 @@
     "worst_ha": 44.0
    },
    "nearest flame": {
-    "final_ha": 9.91,
-    "above_floor_ha": 7.01,
+    "final_ha": 9.88,
+    "above_floor_ha": 6.97,
     "above_floor_ci": [
-     5.67,
-     8.44
+     5.64,
+     8.4
     ],
     "at_floor": 103,
     "within_1_ha": 192,
@@ -69,11 +69,11 @@
     "worst_ha": 508.0
    },
    "protect values": {
-    "final_ha": 9.81,
-    "above_floor_ha": 6.91,
+    "final_ha": 9.77,
+    "above_floor_ha": 6.87,
     "above_floor_ci": [
-     5.62,
-     8.33
+     5.6,
+     8.29
     ],
     "at_floor": 100,
     "within_1_ha": 183,
@@ -86,21 +86,21 @@
     "floor_ha": 3.35,
     "min-cut containment": 6.01,
     "greedy line": 6.04,
-    "nearest flame": 12.41
+    "nearest flame": 12.43
    },
    "dry_day": {
     "fires": 80,
     "floor_ha": 2.23,
     "min-cut containment": 3.08,
     "greedy line": 3.23,
-    "nearest flame": 4.29
+    "nearest flame": 4.2
    },
    "two_fires": {
     "fires": 80,
     "floor_ha": 2.23,
     "min-cut containment": 4.26,
     "greedy line": 4.41,
-    "nearest flame": 6.46
+    "nearest flame": 6.36
    },
    "wind_turn": {
     "fires": 80,
@@ -139,10 +139,10 @@
     "fire_over_in_every_case": false
    },
    "nearest flame": {
-    "cells": 4.65,
-    "above_best": 2.63,
+    "cells": 4.64,
+    "above_best": 2.62,
     "equals_best": 82,
-    "worst_above_best": 23,
+    "worst_above_best": 21,
     "actions": 3.97,
     "fire_over_in_every_case": true
    },
@@ -151,7 +151,7 @@
     "above_best": 0.07,
     "equals_best": 187,
     "worst_above_best": 2,
-    "actions": 6.92,
+    "actions": 6.91,
     "fire_over_in_every_case": true
    },
    "min-cut containment": {
@@ -167,7 +167,7 @@
     "above_best": 0.1,
     "equals_best": 183,
     "worst_above_best": 3,
-    "actions": 3.89,
+    "actions": 3.91,
     "fire_over_in_every_case": true
    }
   },
@@ -266,5 +266,5 @@
    }
   }
  },
- "commit": "da828a5"
+ "commit": "b4fc505"
 }

@@ -1,17 +1,23 @@
 # Round 1 brief
 
-Ooty Hacks 2026, Mission 01: The Fireline. What we built, and where to look for each thing Round 1
-scores. See the [results](../data/results), [methods](TECHNICAL.md), [slides](deck/Fireline.pdf) and [captioned film](demo/Fireline-4K.mp4).
+Fireline used the organisers’ [reference terrain, weather and six units](ORGANISERS_TEST.md).
+Both Fireline and nearest flame reached 1 ha and 100 minutes to containment.
+Fireline travelled 3.00 km against 18.75 km. The 400-fire benchmark below uses separate public data.
+
+Ooty Hacks 2026 · Mission 01 · Volente Dynamics · OTY167
+[Results](../data/results) · [Methods](TECHNICAL.md) · [Slides](deck/Fireline.pdf) · [Captioned film](demo/Fireline-4K.mp4)
 
 ## In 50 words
 
-Fireline simulates Nilgiris wildfires and finds a line crews can reach before the flames. On 400 simulations, it matched the strongest baseline’s mean burned area with 71% fewer actions. The offline desk revises assignments when wind changes and gives each crew an English or Tamil order on a phone.
+Fireline used the organisers’ terrain, weather and six units to simulate a wildfire. Across 400 separate Nilgiris simulations, it matched greedy line’s mean burned area to one decimal place with 71% fewer actions and 57% less travel. Offline English and Tamil phone orders flag timing conflicts for duty officer review.
 
 ## In 150 words
 
-Fireline helps a duty officer practise responding to a wildfire. It combines real Nilgiris terrain, eight dry seasons of weather and a model trained on satellite detections. A daily bulletin ranks areas for attention. Once an officer marks a fire, the desk forecasts its spread and finds a containment line that crews can reach in time. A wind change or crew delay triggers a revised order. Each unit can read its assignment in English or Tamil.
+On the organisers’ reference grid, Fireline contained the simulated fire in 100 minutes at one hectare. Nearest flame matched that result. Fireline’s units travelled 3.00 kilometres against 18.75. On 11,700 historical transitions, frozen physics ranked next-step ignition with average precision of 0.456 against 0.323 for fuel density.
 
-Across 400 simulations on four sites, the planner and the strongest baseline both averaged 5.1 hectares burned. Our planner averaged 6.4 actions against 21.9 and contained fires 24 minutes sooner. The trade-off changed at 20 further locations, where the baseline burned less area at normal spread. We checked the simulator against 393 observed fires. These are exercise results. Field validation remains essential.
+Fireline helps a duty officer practise responding to a wildfire. It forecasts spread, finds a containment line, assigns crews and revises orders after wind changes or delays. English and Tamil phone pages flag timing conflicts for review.
+
+Across 400 Nilgiris simulations, Fireline averaged 5.12 hectares burned against 5.14 for greedy line, with 71% fewer actions, 57% less travel and containment 24 minutes earlier. Greedy line burned less on additional sites at normal spread. Under partial sensor loss, Blackout edge reduced mean area by 0.96 hectares in 360 simulations. Neither method stopped those fires within eight hours. Blind scores and field validation remain open.
 
 ## Live comparison
 
@@ -30,8 +36,9 @@ Show [the trial](TRIALS.md) after opening the wind-shift ZIP in Blackout. Two ma
 - **Fire-risk model.** Gradient-boosted trees (LightGBM), 29 features from weather, terrain, land
   cover and satellite fire records. It gives the chance of a detected fire in each 1 km square on each
   day across 79 by 72 km.
-- **Validation.** Each year from 2020 to 2024 is predicted from earlier years only: 2,570,976
-  square-days, 879 with a fire. ROC AUC 0.869; 0.843 when whole blocks of the map are also held out.
+- **Retrospective validation.** Training used earlier years. Testing used the target day's recorded
+  weather on 2,570,976 square-days from 2020 to 2024, including 879 with fire. ROC AUC was 0.869
+  and fell to 0.843 when whole blocks of the map were also held out. Live accuracy is unknown.
   The riskiest 5 % of square-days hold 53 % of fires, against 40 % for "fire stays where it was last
   seen" and 38 % for logistic regression on the same inputs.
 - **What it loses on.** Average precision: 2.1 % against 4.4 % for the last-seen rule.
@@ -46,7 +53,7 @@ Show [the trial](TRIALS.md) after opening the wind-shift ZIP in Blackout. Two ma
 
 - **Containment as a race-constrained minimum cut.** A cell can only be part of the line if a unit can
   reach and treat it before the fire arrives. Under that rule the cheapest closed line is an exact
-  minimum cut, found in 7.8 ms on average, so it can be re-solved every 30 minutes and on every wind
+  minimum cut, found in 8.3 ms on average on this machine, so it can be re-solved every 30 minutes and on every wind
   change.
 - **A checked briefing.** We reject drafts containing unsupported numeric tokens. Reviewers still have to verify meaning, omissions and translation.
 - Where: [fireline/mincut.py](../fireline/mincut.py), [fireline/policies.py](../fireline/policies.py),
@@ -92,15 +99,16 @@ Show [the trial](TRIALS.md) after opening the wind-shift ZIP in Blackout. Two ma
 |---|---|---|---|
 | Area burned | 12.2 ha | **5.8 ha** | 52 % less |
 | Firefighting actions | 11.3 | **7.5** | 34 % fewer |
-| Distance travelled by units | 16.8 km | **11.3 km** | 33 % less |
+| Distance travelled by units | 17.0 km | **11.3 km** | 33 % less |
 | Time to containment | 199 min | **125 min** | 74 min sooner |
 <!-- /table -->
 
 - Adaptability: an unannounced 90° wind turn costs the planner 0.5 ha, a withdrawn crew 0.2 ha, and
   every fire is still contained.
 - Against the strongest of four baselines (greedy line: line built ahead of the fire one cell at a
-  time, no joint plan), over all 400 fires: the same area, 5.1 ha each (difference 0.0, interval −0.2
-  to 0.2), with 6.4 against 21.9 actions and containment in 152 against 176 minutes.
+  time, no joint plan), we averaged 5.12 ha against 5.14 over 400 simulations. The 95% interval
+  for the area saving spans −0.20 to +0.24 ha. We used 6.4 against 21.9 actions and reached
+  containment in 152 against 176 minutes. Greedy line burned less at three of four sites.
 
 <!-- table: against_greedy -->
 | Condition | Area: greedy line, ours | Difference, 95 % interval | Actions | Minutes to containment | Distance, km |
@@ -120,7 +128,11 @@ Show [the trial](TRIALS.md) after opening the wind-shift ZIP in Blackout. Two ma
 
 ### Dataset
 
-- Collected by us from public sources, since the organisers' data arrives at hour 12: Copernicus DEM,
+- The [supplied reference data](ORGANISERS_TEST.md) include terrain, weather and six units.
+  We removed duplicate records, converted mixed units and kept the capacity and cooldown rules.
+  On [11,700 complete historical transitions](TRANSITIONS.md), next-step average precision
+  reached 0.456 against 0.323 for fuel density. These are ranking scores.
+- The separate four-site benchmark uses public data including Copernicus DEM,
   ESA WorldCover 2021, Open-Meteo ERA5 hourly weather for January to April 2017–2024, and NASA FIRMS
   fire detections (634 MODIS, 3,358 VIIRS).
 - Every table and layer goes through the data-quality pipeline before use. It removed 33 MODIS and
@@ -160,8 +172,10 @@ Show [the trial](TRIALS.md) after opening the wind-shift ZIP in Blackout. Two ma
   2.2 ha a fire on average; on small cases solved exactly it is 0.66 of a cell above the best plan.
 - The fires are simulated. The spread rate is the right scale against 393 real fires (0.4 to 1.8 times
   the observed distance, depending on the year) and is not fitted to them.
-- That the planner burns less than every baseline. Against greedy line it burns the same area on
-  every kind of day, and does it with under a third of the actions and 24 minutes sooner.
+- That the planner burns less than every baseline. The comparison with greedy line varies by
+  site and condition. The clearest gains are in actions, travel and time to containment.
+- That containment ensures crew safety. At double the spread rate the planner recorded 65 simulated
+  ground exposure events in 41 of 400 runs. [Before and after](ENGINEERING_LOG.md#doubled-spread)
 - That the road speeds are right. They are assumptions (10, 20 and 30 km/h by class of road).
 - The planner does not foresee a wind change; it re-plans after one.
 - The organisers supplied a [bonus reference grid](ORGANISERS_TEST.md). The original freeze holds. There are no matching main challenge labels or blind scores.

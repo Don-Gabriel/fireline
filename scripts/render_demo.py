@@ -34,7 +34,7 @@ SCENES = [
     (30,"forecast","Follow the possible spread","Vary the wind and watch the area at risk change over the next eight hours."),
     (40,"units","Choose the team","The roster shows who is free. This exercise uses four crews and one helicopter."),
     (47,"incident","Issue the first order","The planner looks for a continuous line the assigned units can reach in time."),
-    (53,"phone","Carry the order into the field","A crew can read its own assignment in English or Tamil on the local network."),
+    (53,"phone","Review the proposed task","The phone flags simulated timing conflicts in English and Tamil before showing the task."),
     (62,"input","The wind changes","At minute 80, a field report changes the forecast and triggers a fresh plan."),
     (68,"updated","Read the revised order","The desk records which tasks changed. Red warnings flag a threatened return route."),
     (75,"report","Close the exercise","Compare the first forecast with the revised simulation. These are modelled outcomes."),
@@ -125,7 +125,7 @@ def frame(scene,t):
         story={
           "units":["Select the available units.","Check the travel distances.","Open one incident record."],
           "input":["Record the elapsed time.","Enter the new wind.","Recompute the assignment."],
-          "phone":["Same unit. Same numbers.","A map and a task per crew.","The order stays readable offline."],
+          "phone":["Same unit. Same numbers.","Check the warning first.","The order stays readable offline."],
           "report":["First forecast","Revised forecast","No-response comparison"]}[key]
         for i,s in enumerate(story):
             y=790+284*i
@@ -229,7 +229,7 @@ def main():
     subprocess.run(["ffmpeg","-y","-v","error","-f","concat","-safe","0","-i",str(manifest),"-i",str(SRC/"pulse.wav"),
                     "-filter_threads","3","-vf","fps=24,scale=out_color_matrix=bt709:in_range=full:out_range=tv,format=yuv420p",
                     *codec,"-colorspace","bt709","-color_trc","bt709","-color_primaries","bt709",
-                    "-c:a","aac","-b:a","128k","-t",str(END),"-movflags","+faststart",str(output)],check=True)
+                    "-af","volume=10.5dB","-c:a","aac","-b:a","128k","-t",str(END),"-movflags","+faststart",str(output)],check=True)
     print(output,output.stat().st_size)
 
 

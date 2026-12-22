@@ -27,34 +27,34 @@ The chance that a 1 km cell of the Nilgiris region (79 x 72 cells) has a satelli
 
 ## How it was tested
 
-Each year from 2020 to 2024 was predicted by a model trained only on the years before it. Nothing from a test year, or later, reaches the model that predicts it. The settings of the model were fixed in advance and not tuned on the test years. The list of inputs was revised once after a first look at these results (the detections of the previous three days were added, with the persistence baseline to judge them against), so the scores are slightly kinder than a truly untouched test would give.
+Each year from 2020 to 2024 was predicted by a model trained only on the years before it. The retrospective test includes observed afternoon wind, daily extremes and total rain on the target day. Those values would be unavailable that morning. The live bulletin uses forecast weather and has no measured live accuracy. The settings of the model were fixed in advance and not tuned on the test years. The list of inputs was revised once after a first look at these results (the detections of the previous three days were added, with the persistence baseline to judge them against), so the scores are slightly kinder than a truly untouched test would give.
 
 Pooled over the 5 test years (2,570,976 cell-days, 879 with fire):
 
 | Model | ROC AUC | Average precision | Times better than chance | Fires in the top 1 % of cell-days | top 5 % | top 10 % |
 |---|---|---|---|---|---|---|
-| **Next-day fire: gradient boosting on everything known that morning** | 0.869 | 2.09 % | 61x | 31 % | 53 % | 64 % |
+| **Detection ranking with recorded weather and recent fire reports** | 0.869 | 2.09 % | 61x | 31 % | 53 % | 64 % |
 | **New-fire risk: the same without the last days' detections** | 0.817 | 0.18 % | 5x | 10 % | 31 % | 48 % |
 | Logistic regression on everything | 0.809 | 3.78 % | 111x | 26 % | 38 % | 49 % |
 | Baseline: fire stays where the satellites last saw it | 0.682 | 4.39 % | 128x | 32 % | 40 % | 42 % |
 | Baseline: where it burned in earlier years | 0.748 | 0.08 % | 2x | 2 % | 12 % | 30 % |
 | Baseline: driest fuel first | 0.646 | 0.06 % | 2x | 3 % | 11 % | 16 % |
 
-Two questions are answered here. *Next-day fire* knows where fire was detected over the last three days, so much of its skill is following fires that are already burning; the fair baseline for it is the persistence row. *New-fire risk* knows nothing about current fires and is the one to use for deciding where to station units before anything is burning.
+Two questions are answered here. *Historical detection ranking* knows where fire was detected over the last three days, so much of its skill is following fires that are already burning; the fair baseline for it is the persistence row. *New-fire risk* knows nothing about current fires and was tested separately for pre-positioning in simulation.
 
-Reading. Flagging the riskiest 5 % of cell-days, the next-day model catches 53 % of fires against 40 % for persistence and 38 % for logistic regression. At the very top of the list it is not the best: its average precision (2.09 %) is below persistence (4.39 %) and logistic regression (3.78 %). For the few cells next to yesterday's fire, the simple rule ranks as well or better; the model earns its place further down the list, on fires that are not next to a known one. The new-fire model, with no knowledge of current fires, is 5 times better than chance and puts 48 % of fires in the riskiest 10 % of cell-days: useful for ranking, far from a forecast of individual fires.
+Reading. Flagging the riskiest 5 % of cell-days, the historical model catches 53 % of fires against 40 % for persistence and 38 % for logistic regression. At the very top of the list it is not the best: its average precision (2.09 %) is below persistence (4.39 %) and logistic regression (3.78 %). For the few cells next to yesterday's fire, the simple rule ranks as well or better; the model earns its place further down the list, on fires that are not next to a known one. The new-fire model, with no knowledge of current fires, is 5 times better than chance and puts 48 % of fires in the riskiest 10 % of cell-days: useful for ranking, far from a forecast of individual fires.
 
 What each kind of input contributes (same test, gradient boosting):
 
 | Inputs | ROC AUC | Average precision | Fires in the top 5 % |
 |---|---|---|---|
-| everything known that morning | 0.869 | 2.09 % | 53 % |
+| recorded weather, terrain, history and recent detections | 0.869 | 2.09 % | 53 % |
 | without the last days' detections (new-fire risk) | 0.817 | 0.18 % | 31 % |
 | weather + terrain only (no fire information at all) | 0.812 | 0.16 % | 27 % |
 | weather only | 0.724 | 0.10 % | 21 % |
 | terrain and land cover only | 0.759 | 0.09 % | 17 % |
 
-Year by year (next-day model / new-fire model / persistence baseline):
+Year by year (historical model / new-fire model / persistence baseline):
 
 | Test year | Fire cell-days | ROC AUC | Average precision | Fires in the top 5 % |
 |---|---|---|---|---|
@@ -70,10 +70,10 @@ The test above holds out a year, not a place: every cell of a test year was also
 
 | Model | ROC AUC, year held out | ROC AUC, year and place held out | Fires in the top 5 %, year held out | year and place held out |
 |---|---|---|---|---|
-| Next-day fire | 0.869 | 0.843 | 53 % | 46 % |
+| Historical detection ranking | 0.869 | 0.843 | 53 % | 46 % |
 | New-fire risk | 0.817 | 0.791 | 31 % | 29 % |
 
-Reading: holding the place out as well costs 0.026 of ROC AUC for the next-day model and 0.026 for the new-fire model. The skill is not just memory of places.
+Reading: holding the place out as well costs 0.026 of ROC AUC for the historical model and 0.026 for the new-fire model. The skill is not just memory of places.
 The inputs that count fires around a cell reach up to a few kilometres, so a little information still crosses block edges.
 
 ## Are the probabilities right?

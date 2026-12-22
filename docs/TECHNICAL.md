@@ -105,6 +105,15 @@ roads allow assumed speeds of 10, 20 and 30 km/h. Aircraft move directly. A unit
 one cell away. The first approach uses routed travel costs. The scheduler approximates travel
 between later jobs using distance, which can miss obstructions.
 
+Each ground unit shares one movement budget between approach and retreat. After treatment,
+the simulator advances a copy by one step from all active spread sources, even after visible
+flames fade. The copy excludes future ember draws. From the crew’s current cell, a second
+Dijkstra search uses the remaining time and the same eight-neighbour road costs. It excludes
+flaming and imminently burning cells from the route after the start. Among reachable cells the
+crew favours latest fire arrival, then lowest travel time. Travel records full path length.
+The rule applies to every policy. An immobile crew or one without a reachable exit stays in place
+and records a blocked retreat. Actual ground exposure is counted separately after spread.
+
 Line cells require a ten-minute margin over the first possible treatment. The scheduler assigns
 direct attacks first, fastest edge first, within a six-step window. It then assigns line by
 earliest fire arrival, accounting for loads and rest. If jobs miss their deadlines it can rule
@@ -143,7 +152,7 @@ These figures cover 80 paired simulated fires. The table comes from the
 |---|---|---|---|
 | Area burned | 12.2 ha | **5.8 ha** | 52 % less |
 | Firefighting actions | 11.3 | **7.5** | 34 % fewer |
-| Distance travelled by units | 16.8 km | **11.3 km** | 33 % less |
+| Distance travelled by units | 17.0 km | **11.3 km** | 33 % less |
 | Time to containment | 199 min | **125 min** | 74 min sooner |
 <!-- /table -->
 
@@ -182,12 +191,12 @@ Each response knows the simulated rate. Each row below summarises 100 cases from
 |---|---:|---:|---:|---:|
 | Half | 1.92 | 2.57 | 100% | 100% |
 | Expected | 7.21 | 6.60 | 100% | 100% |
-| Double | 79.92 | 78.89 | 97% | 79% |
+| Double | 85.01 | 79.14 | 95% | 80% |
 <!-- /table -->
 
 At expected spread, greedy line burned less ground while minimum cut required fewer actions
-(8.20 versus 23.06). In a separate [first-order experiment](ROBUST.md) on the four reference
-sheets, both checked and unchecked orders contained 391 of 400 fires at double rate.
+(8.18 versus 23.06). In a separate [first-order experiment](ROBUST.md) on the four reference
+sheets, both checked and unchecked orders contained 392 of 400 fires at double rate.
 
 ## Validation against observations
 

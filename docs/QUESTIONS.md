@@ -6,15 +6,15 @@
 
 Load the wind-shift ZIP in **Blackout**. In **Live trial** select **Blackout edge** for the submitted method. Use **Masinagudi · 3107 · 1× · 90° · Partial**, press **Run trial** and check **CAL01 model**. A practice label means the fitted model is missing.
 
-> At hour two the wind turns, a drone stops reporting and satellite reports slow down. At hour three the gold cells show where each forecast expects new fire in the next 30 minutes. Both sides get the same six units. Jump to hour eight. The previous forecast reaches 245 hectares. Blackout edge reaches 243.
+> The wind turns and a drone drops out. At hour three, gold marks where each forecast expects fire next. Same terrain, same six units. At hour eight, Blackout edge cuts the area from 245 to 243 hectares.
 >
-> Change only the seed to 3108 and run again. Blackout ranks new fire better here too, yet the fire reaches 238 hectares against 218. A better ranking can still put crews in the wrong place. Across 360 wind turns with partial sensor loss, the average reduction was 0.96 hectares. Neither method fully stopped those fires within eight hours.
+> Change just the seed. Now it rises from 218 to 238. Better ranking can still misplace crews. Across 360 partial outages we gained about one hectare on average. Neither method stopped these fires by hour eight.
 
 The two examples illustrate a win and a loss. [All cases and uncertainty intervals](TRIALS.md) provide the estimate. **Terrain + edge** is a separate experiment. Its 100 versus 93 ha result on seed 3200 belongs to that experiment alone.
 
 ## A four-minute practice pitch
 
-The organisers’ speaking limit is unconfirmed. This practice version targets a five-minute slot with one minute spare. The clock is a pacing guide. No live rehearsal has been timed.
+The organisers’ speaking limit is unconfirmed. This practice version targets a five-minute slot with one minute spare. The clock is a pacing guide. Two local speech timing checks fit this slot. A live team rehearsal and the speaking limit remain unconfirmed. Keep the one-minute comparison separate if time is short.
 
 | Elapsed | Slide | What to say |
 |---|---|---|
@@ -24,17 +24,17 @@ The organisers’ speaking limit is unconfirmed. This practice version targets a
 | 0:41–0:54 | 4 | The simulator moves the fire every ten minutes using terrain, vegetation, moisture and wind. We estimate when it could reach each cell. |
 | 0:54–1:12 | 5 | A crew needs time to get there and work. We exclude cells it cannot finish in time, then find a low-cost barrier across the remaining paths. We check the schedule again. |
 | 1:12–1:28 | 6 | An hour in, the wind turns. Twenty minutes later Coonoor reports a delay. Look at the new order. Coonoor now has two cells instead of five. |
-| 1:28–1:43 | 7 | The crew can read its order on a phone, even after losing signal. Here the fire could arrive first. That warning needs human review. |
+| 1:28–1:43 | 7 | Here the simulation puts fire beside a proposed task by the start time. The phone flags it for review in both languages and hides navigation. |
 | 1:43–1:56 | 8 | The replay ends at seven hectares. The initial forecast was twelve, but the weather changed. How can we isolate the planner’s contribution? |
-| 1:56–2:10 | 9 | We replayed 400 scenarios across four Nilgiris sites. For each one we kept the same fire, weather, roads and units. Only the response changed. |
+| 1:56–2:10 | 9 | We replayed 400 fires across four Nilgiris sites. Only the response changed within each pair. |
 | 2:10–2:27 | 10 | On 80 worst-day simulations, Fireline burned 52 percent less area than sending each unit to the nearest flame. That is the easier comparison. |
-| 2:27–2:49 | 11 | Our strongest alternative builds line ahead of the fire. Over all 400 scenarios, it held a similar area. Fireline needed about six actions per fire against twenty-two and reached containment 24 minutes earlier on average. |
+| 2:27–2:49 | 11 | Our strongest alternative builds line ahead of the fire. Over all 400 scenarios, it held a similar area. Fireline used 71 percent fewer actions, travelled 57 percent less and reached containment 24 minutes earlier on average. |
 | 2:49–3:02 | 12 | Both line planners avoided duplicate targets. Fireline used fewer total unit-minutes but left a larger share of that time idle. |
 | 3:02–3:16 | 13 | The cut is exact for its cost. The whole response is approximate. On small cases greedy line came closer to the minimum burn but did more work. |
-| 3:16–3:33 | 14 | What about real fires? Across 393 fires, the simulator underestimated median spread between satellite passes. In the held-out years it overestimated it. We need better field measurements. |
-| 3:33–3:43 | 15 | Greedy line burned less on additional sites. On the organisers’ ignition examples, frozen physics improved average precision from 0.323 to 0.456. |
-| 3:43–3:53 | 16 | After the wind reversed, 41 of our top 100 cells caught fire within 30 minutes. Our previous model found 16. Blind scoring is pending. |
-| 3:53–4:00 | 17 | Similar area, fewer actions. Turn the wind and see which crew gets a new task. |
+| 3:16–3:33 | 14 | Across 393 real fires, the simulator underestimated median spread overall and overestimated it in the held-out years. |
+| 3:33–3:43 | 15 | On the supplied grid, both plans held one hectare. Fireline travelled three kilometres against nearly nineteen. |
+| 3:43–3:53 | 16 | Among the top hundred cells, 41 burned next against 16 previously. Blind scores are pending. |
+| 3:53–4:00 | 17 | Similar area, fewer actions. Turn the wind and watch the orders change. |
 
 ### How to practise
 
@@ -139,7 +139,7 @@ Open [RISK_MODEL.md](RISK_MODEL.md) and [risk.py](../fireline/risk.py).
 
 #### 13. What if the location is unfamiliar?
 
-Holding out years and entire 12 km blocks lowered the next-day model’s ROC AUC from 0.869 to 0.843. Adjacent blocks may still share information through nearby detections. Moving to a different region would need separate validation.
+Holding out years and entire 12 km blocks lowered the retrospective model’s ROC AUC from 0.869 to 0.843. Adjacent blocks may still share information through nearby detections. Moving to a different region would need separate validation.
 
 Open [RISK_MODEL.md](RISK_MODEL.md).
 
@@ -233,13 +233,13 @@ Open [evidence.json](../data/results/evidence.json) and [scenarios.py](../fireli
 
 #### 28. Can you guarantee a crew’s route stays clear?
 
-No, the desk estimates exposure on the original approach route and cannot certify a safe exit. The exercise on slide 7 warns that the unopposed fire may reach the assigned line before the crew. The prototype leaves the decision with the officer and needs professional field review.
+No, the desk estimates exposure on the original approach route and cannot certify a safe exit. The exercise on slide 7 warns that an unopposed fire could reach a task cell or its neighbour by the time work starts. The proposed order requires review, and the navigation link is hidden. The prototype leaves the decision with the officer and needs professional field review.
 
 Open [test_pullback.py](../tests/test_pullback.py) and [order-en.png](deck/assets/order-en.png).
 
 #### 29. What happens if fire spreads twice as fast?
 
-A fixed-order replay tests doubled spread and can offer a different line for review. In the separate 400-case doubled-rate experiment it found an alternative in 205 cases, and both tested policies contained 391 fires. The mean area gain of 1.39 hectares had a 95% interval from −1.43 to 5.87, so improvement remains uncertain.
+With the actual doubled rate available for planning, Fireline recorded 65 simulated ground exposures in 41 of 400 runs. Greedy line recorded 118 in 60. Containment cannot establish safe access. A fixed-order replay also tests doubled spread and can offer a different line for review. In the separate 400-case doubled-rate experiment it found an alternative in 183 cases, and both tested policies contained 392 fires. The mean area gain of 1.98 hectares had a 95% interval from −0.34 to 5.81, so improvement remains uncertain.
 
 Open [ROBUST.md](ROBUST.md) and [robust.json](../data/results/robust.json).
 
@@ -271,13 +271,13 @@ Open [policies.py](../fireline/policies.py) and [evidence.json](../data/results/
 
 #### 34. What do you gain against greedy line?
 
-Across 400 paired simulations the mean burn was 5.12 hectares with Fireline and 5.14 with greedy line. Fireline averaged 6.4 actions against 21.9 and travelled 10.0 kilometres against 23.5. Mean containment was 152 minutes against 176, about 24 minutes earlier.
+Across 400 paired simulations the mean burn was 5.12 hectares with Fireline and 5.14 with greedy line. Fireline averaged 6.4 actions against 21.9 and travelled 10.0 kilometres against 23.5. Mean containment was 152 minutes against 176, about 24 minutes earlier. Greedy line burned less at three of four sites. Fireline burned less on 90 individual cases, tied on 195 and burned more on 115. Our strongest claim is the reduction in work.
 
 Open [evidence.json](../data/results/evidence.json).
 
 #### 35. Do those effects hold on other sites?
 
-We ran 20 more locations under five conditions at three spread rates, for 300 paired cases. At the default rate, greedy line averaged 6.60 hectares against Fireline’s 7.21, while Fireline used 8.20 actions against 23.06. At double speed Fireline contained 97 of 100 cases against 79 for greedy line, so the ranking depends on the metric.
+We ran 20 more locations under five conditions at three spread rates, for 300 paired cases. At the default rate, greedy line averaged 6.60 hectares against Fireline’s 7.21, while Fireline used 8.18 actions against 23.06. At double speed Fireline contained 95 of 100 cases against 80 for greedy line, so the ranking depends on the metric.
 
 Open [district.json](../data/results/district.json) and [district_benchmark.py](../scripts/district_benchmark.py).
 

@@ -1,5 +1,41 @@
 # Fireline engineering log
 
+## Ground movement correction
+
+The 22 December audit of [677dd61](https://github.com/Don-Gabriel/fireline/commit/677dd6140cfcc72c2a76a012e81cfab4a9beaffa) found that a retreat could exceed the unit’s remaining travel time. In Ooty seed 12, step 8, two shortest legs cost 3.582 walking-equivalent cells against a budget of 3. In Mukurthi seed 6, step 20, the last visible flame had faded. Six active cells could still spread and a crew was caught.
+
+The [shared environment](../fireline/env.py) now budgets both legs together. Retreat uses the same road costs from the current position. It excludes predicted spread cells and does not look ahead at random ember landings. If a unit cannot escape, it stays put and the attempt counts as blocked. Ordinary navigation also refreshes on new ignition reports and excludes unsafe starts as transit cells. [Route tests](../tests/test_roads.py) and [both incident replays](../tests/test_spotting_and_safety.py) cover these changes.
+
+All 2,400 rows were paired by site, condition, seed and strategy. Each strategy ran 400 times. The comparison is between the preceding published simulator and the corrected rules at `b4fc505`. The model and parameter freeze, seeds and strategy choices stayed fixed.
+
+| Strategy | Mean area before → after (ha) | Mean travel before → after (km) | Retreats before → after | Exposure events before → after | Blocked after |
+|---|---:|---:|---:|---:|---:|
+| Minimum cut | 5.1175 → 5.1175 | 10.031 → 10.037 | 3 → 4 | 1 → 0 | 0 |
+| Greedy line | 5.1375 → 5.1375 | 23.517 → 23.519 | 7 → 4 | 0 → 6 | 6 |
+| Nearest flame | 9.9100 → 9.8750 | 17.137 → 17.182 | 33 → 34 | 7 → 6 | 6 |
+| Head attack | 9.7850 → 9.7725 | 17.614 → 17.726 | 33 → 28 | 9 → 11 | 11 |
+| Protect values | 9.8100 → 9.7725 | 17.691 → 17.719 | 23 → 23 | 5 → 7 | 7 |
+| No response | 136.2600 → 136.2600 | 0 → 0 | 0 → 0 | 0 → 0 | 0 |
+
+A replay of the 64 runs with a retreat or exposure checked the shortest possible cost of each leg on the navigation graph. The earlier build exceeded its budget on 69 of 99 retreats. All 93 corrected retreats fit the budget. The Ooty example now costs 2.365 of 3.000 cells and the Mukurthi example costs 2.918 of 3.054 cells. The earlier code did not record blocked attempts. Removing infeasible escapes increased exposure counts for some strategies. The 30 blocked attempts remain in the evaluation. An exposure counts one simulated ground unit on a flaming cell at the end of one step. It cannot establish the consequences for people. The [supplied reference report](ORGANISERS_TEST.md) matched the earlier report after the correction. Blackout uses its own dispatcher.
+
+### Grouped comparison
+
+As an additional sensitivity check, keep all five conditions for each site and seed together. Using NumPy’s default generator seeded at 167, draw 10,000 samples of 80 groups with replacement. For greedy line minus minimum cut, the middle 95% of mean differences ranged from −0.30 to +0.37 ha, 14.86 to 16.17 actions, 12.14 to 14.89 km and 16.8 to 32.4 minutes. The four-site result supports a reduction in work. It cannot establish an area advantage on new terrain.
+
+### Doubled spread
+
+The faster-spread sensitivity run is a separate experiment. Each policy used the actual doubled rate for planning. An event can recur across units and steps in one incident.
+
+| Strategy | Mean area before → after (ha) | Contained before → after | Exposure events before → after | Cases with exposure after |
+|---|---:|---:|---:|---:|
+| Minimum cut | 46.0250 → 46.0975 | 394 → 393 | 9 → 65 | 41 / 400 |
+| Greedy line | 40.6350 → 39.7375 | 370 → 371 | 21 → 118 | 60 / 400 |
+
+Zero minimum-cut exposures at the reference rate cannot be extrapolated to more severe fires. Containment and crew exposure measure different things. These results support simulation exercises only. The [fixed first-order test](ROBUST.md) has a different information constraint.
+
+To reproduce the comparison, run `python scripts/reproduce.py --only baselines` in separate checkouts of both revisions and join `outputs/scorecard_real_six.csv` on condition, seed and strategy. Repeat with `--only double` and `outputs/scorecard_real_spread2.csv` for the sensitivity test. Use the full scorecards, including every blocked attempt. For the additional experiments see the [reproduction guide](REPRODUCE.md).
+
 [Implementation plan and prospective criteria](superpowers/plans/2026-12-21-fireline.md)
 
 ## Baseline recorded 21 December 2026
@@ -76,7 +112,7 @@ The [forecast comparison](TRIALS.md) holds dispatch fixed. Across its 360 primar
 - The first Linux container replay matched the contents of every Windows export member. The ZIPs differed at exactly four offsets, one host-system byte per file. A regression reproduced those differences. Setting the four host tags to the original Windows value gave matching archives on the two tested builds. The original submission payload and predictions stayed unchanged.
 - The [deck](deck/Fireline.pdf) passed the 17-slide check with 61 figures. The [updated 4K film](demo/VERIFY.md) passed a full decode. The [judge rehearsal](QUESTIONS.md) uses the submitted forecast first and keeps the exploratory forecast separate. The UI remains deferred.
 
-## 22 December · release checks
+## 22 December · release checks on the earlier build
 
 Commit `d949886` collects the last benchmark updates. Commit `838e32d` fixes verification and ZIP reproducibility. The first Windows test passed the application checks but encountered an open temporary folder at teardown. The folder was released. The first build had started before the metadata fix, so we built again in a fresh directory. The new executable matched all four changed application modules and 25 result files. Its offline test completed and shut down cleanly.
 
