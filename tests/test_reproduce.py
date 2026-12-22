@@ -1,6 +1,7 @@
 """Small, offline checks of the replay harness. No real simulation jobs or service calls."""
 import csv
 import json
+import os
 from pathlib import Path
 import shutil
 
@@ -142,3 +143,23 @@ def test_replay_uses_a_disposable_copy_and_detects_changed_results(tmp_path, mon
         assert not (tmp_path / "docs/RISK_MODEL.md").read_text(encoding="utf-8")
     command.write_text("pass\n", encoding="utf-8")
     assert reproduce.run_checks([step], {}) == 1
+
+
+def test_only_risk_replay_uses_the_recorded_blas_thread_count(tmp_path, monkeypatch):
+    monkeypatch.setenv("OPENBLAS_NUM_THREADS", "1")
+    monkeypatch.setattr(reproduce, "ROOT", tmp_path)
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "data/results/inputs").mkdir(parents=True)
+    selected = {s["key"]: s for s in reproduce.check_steps(1)}
+    for key, threads in (("risk", "16"), ("calibration", "1")):
+        step = selected[key]
+        name = step["writes"][0]
+        reference = "data/results/inputs/risk_metrics.json" if key == "risk" else name
+        (tmp_path / reference).write_text(json.dumps({"threads": threads}), encoding="utf-8")
+        (tmp_path / step["cmd"][0]).write_text(
+            "import os, json, pathlib\n"
+            f"pathlib.Path({name!r}).write_text(json.dumps(dict(threads=os.getenv('OPENBLAS_NUM_THREADS'))))\n",
+            encoding="utf-8",
+        )
+    assert reproduce.run_checks([selected["risk"], selected["calibration"]], {}) == 0
+    assert os.environ["OPENBLAS_NUM_THREADS"] == "1"

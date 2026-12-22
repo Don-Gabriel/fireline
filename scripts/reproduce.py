@@ -178,9 +178,13 @@ def run_checks(todo: list[dict], record: dict) -> int:
             print(f"\n== {key}: {step['what']}", flush=True)
             start = time.perf_counter()
             before = {p: p.stat().st_mtime_ns for name in step["writes"] if (p := work / name).is_file()}
+            env = {**os.environ, "PYTHONUTF8": "1", "FIRELINE_OFFLINE": "1"}
+            if key == "risk":
+                # The historical logistic baseline is sensitive to BLAS reduction order.
+                # Match the original OpenBLAS setting in this child process only.
+                env["OPENBLAS_NUM_THREADS"] = "16"
             done = subprocess.run([sys.executable, *step["cmd"]], cwd=work, capture_output=True,
-                                  text=True, encoding="utf-8", errors="replace",
-                                  env={**os.environ, "PYTHONUTF8": "1", "FIRELINE_OFFLINE": "1"})
+                                  text=True, encoding="utf-8", errors="replace", env=env)
             if done.returncode:
                 print(done.stdout[-2000:], done.stderr[-4000:])
                 print(f"Step {key} failed. The published results are unchanged.")

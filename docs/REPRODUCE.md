@@ -35,6 +35,8 @@ This runs 23 steps in a temporary directory. It starts with empty simulation out
 
 The script prints the elapsed time of each step and exits with a nonzero status on failure or disagreement. The full check includes slow growth simulations and training experiments. The historical [reproduction record](../data/results/reproduce.json) covers the shorter scorecard workflow. Its timings cannot predict how long the full check will take on another computer. The worker count controls parallel simulation jobs. Model builders retain their own training thread settings.
 
+The historical logistic regression baseline is sensitive to how OpenBLAS adds floating-point values. In a replay with Python 3.11 on Windows, changing from 16 threads to one changed its pooled average precision from 0.03784 to 0.03737. The gradient boosting scores stayed the same. The isolated `risk` check sets `OPENBLAS_NUM_THREADS=16` for that process to match the recorded environment. Other BLAS implementations or library versions can still give different results. The check reports any disagreement under the same comparison rules. To investigate that step alone, run `python scripts/reproduce.py --only risk --check`.
+
 | Stage | What the check does | Reference |
 |---|---|---|
 | Frozen settings | Verifies model hashes and configured defaults before the response experiments | [Freeze manifest](../data/model/FROZEN.json) |
