@@ -150,10 +150,13 @@ class FirelineEnv:
         self.pred: dict[int, np.ndarray] = {}
         ground = [u for u in self.units if not u.spec.air]
         if ground:
-            ok = (~self.sim.flaming & self.sc.land.passable).ravel().copy()
+            ok = (~self.sim.flaming & self.sc.land.passable).ravel()
             starts = np.array([u.pos[0] * w + u.pos[1] for u in ground])
-            ok[starts] = True
-            keep = ok[self._src] & ok[self._dst]
+            # A stranded unit may leave. No unit may enter that unsafe start,
+            # including as a shortcut through another crew's position.
+            origins = ok.copy()
+            origins[starts] = True
+            keep = origins[self._src] & ok[self._dst]
             for speed in sorted({u.spec.speed for u in ground}):
                 group = [u for u in ground if u.spec.speed == speed]
                 graph = csr_matrix((self._cost[speed][keep], (self._src[keep], self._dst[keep])), shape=(h * w, h * w))
@@ -327,7 +330,8 @@ class FirelineEnv:
     def apply(self, kind: str, payload) -> None:
         """Something reported from outside: a fire seen at a cell, a unit withdrawn, a unit delayed."""
         if kind == "ignite":
-            self.sim.ignite(payload)
+            if self.sim.ignite(payload):
+                self.refresh()  # orders already issued must route around the new flame
         elif kind == "lose_unit":
             for u in self.units:
                 if u.uid == payload:

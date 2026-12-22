@@ -203,7 +203,8 @@ def page(f: dict, lang: str, map_png: bytes | None, map_km: float, base: str) ->
     else:
         why = f.get("leave_why")
         late = f["fire_min"] is not None and f["fire_min"] <= f["start_min"]
-        route_conflict = why == "crossed" or (why == "way" and f["leave_min"] <= f["start_min"])
+        crossed = f.get("cross_min") is not None
+        route_conflict = crossed or (why == "way" and f["leave_min"] <= f["start_min"])
         if late or route_conflict:
             title = s["proposal"]
             reasons = [s["review"]]
@@ -239,10 +240,10 @@ def page(f: dict, lang: str, map_png: bytes | None, map_km: float, base: str) ->
                           f'<span class="w">{esc(s["about"].format(w=wall(f["opened_at"], f["leave_min"])))}</span></div>'
                           f'<p class="note">{esc(s["leave_way"])}</p>' + back
                           + (f'<p class="warn">{esc(s["leave_late"])}</p>' if too_late else ""))
-        elif why == "crossed":                               # the fire is across the way in before the unit gets there
+        if crossed:  # the way in can be crossed even when there is a separate deadline for leaving
             blocks.append(f'<div class="leave"><span class="k">{esc(s["wayin"])}</span><span class="t">{esc(clock(f["cross_min"], s))}</span>'
                           f'<span class="w">{esc(s["about"].format(w=wall(f["opened_at"], f["cross_min"])))}</span></div>'
-                          f'<p class="warn">{esc(s["leave_crossed"])}</p>' + back)
+                          f'<p class="warn">{esc(s["leave_crossed"])}</p>' + ("" if why == "way" else back))
         elif why == "clear":
             blocks.append(f'<div class="leave"><span class="k">{esc(s["wayout"])}</span><span class="w">{esc(s["leave_clear"])}</span></div>' + back)
         if f["fire_min"] is not None and not late:

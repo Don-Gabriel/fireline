@@ -219,7 +219,7 @@ export function TrialView({ active }: { active: boolean }) {
   }
 
   async function run(request: Settings) {
-    if (busy) return;
+    if (busy || !mode) return;
     setBusy(true);
     setPlaying(false);
     setError("");
@@ -251,7 +251,8 @@ export function TrialView({ active }: { active: boolean }) {
     setSettings(next);
     setPlaying(false);
     setError("");
-    if (trial && !changed && !sameRun(trial, next)) void run(next);
+    // Give the user a chance to read the method disclosure before launching an experiment.
+    if (trial && !changed && next.method === trial.method && !sameRun(trial, next)) void run(next);
   }
 
   return (
@@ -282,7 +283,7 @@ export function TrialView({ active }: { active: boolean }) {
           <div className="max-[371px]:col-span-2">
             <Pick id="trial-method" label="Updated forecast" options={choices(methods)} value={settings.method} onChange={(v) => change({ method: v as Settings["method"] })} />
           </div>
-          <Button type="submit" disabled={busy} className="col-span-full min-w-32 lg:col-span-1">
+          <Button type="submit" disabled={busy || !mode} className="col-span-full min-w-32 lg:col-span-1">
             {busy ? <><LoaderCircle aria-hidden data-icon="inline-start" className="animate-spin motion-reduce:animate-none" /> Running…</>
               : trial && !changed ? <><RotateCcw aria-hidden data-icon="inline-start" /> Run again</> : "Run trial"}
           </Button>
@@ -293,7 +294,7 @@ export function TrialView({ active }: { active: boolean }) {
         {busy ? "Computing both responses and the fire without intervention…" : trial && !changed ?
           trial.mode === "CAL01" ? "CAL01 model · Synthetic exercise. All outcomes are simulated." :
             "Practice model · Load the participant ZIP in Blackout to use the CAL01 model."
-          : changed ? "Run the trial to apply the new seed." : ""}
+          : changed ? "Run the trial to apply the new settings." : ""}
       </p>
       {trial && !busy && !changed ?
         <Replay trial={trial} base={base} step={step} seek={seek} playing={playing}

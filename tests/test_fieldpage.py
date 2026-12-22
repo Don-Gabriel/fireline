@@ -79,16 +79,17 @@ def _seen(page: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text))
 
 
-@pytest.mark.parametrize("fire,reason,leave,review", [
-    (0, "clear", None, True), (30, "clear", None, True), (40, "clear", None, False),
-    (None, "way", 30, True), (None, "crossed", None, True), (None, None, None, False),
+@pytest.mark.parametrize("fire,reason,leave,cross,review", [
+    (0, "clear", None, None, True), (30, "clear", None, None, True), (40, "clear", None, None, False),
+    (None, "way", 30, None, True), (None, "crossed", None, 20, True), (None, None, None, None, False),
+    (None, "way", 46, 20, True),
 ])
-def test_timing_conflict_precedes_task_in_both_languages(fire, reason, leave, review):
+def test_timing_conflict_precedes_task_in_both_languages(fire, reason, leave, cross, review):
     f = dict(incident_name="Exercise", name="Crew", order=1, issued_min=0,
              opened_at="2026-12-20T09:00:00+05:30", closed=False, withdrawn=False,
              has_task=True, line_m=300, attack=0, travel_km=1, bearing="east", latlon=(11, 76),
              start_min=30, fire_min=fire, fire_there=fire == 0, leave_why=reason,
-             leave_min=leave, cross_min=20, wind=(2, "east"), others=[])
+             leave_min=leave, cross_min=cross, wind=(2, "east"), others=[])
     pages = [fieldpage.page(f, lang, None, 6.4, "/order") for lang in ("en", "ta")]
     assert fieldpage.numbers_in(pages[0]) == fieldpage.numbers_in(pages[1])
     for page, marker in zip(pages, ["Review required", "மறுபரிசீலனை தேவை"]):
@@ -99,6 +100,8 @@ def test_timing_conflict_precedes_task_in_both_languages(fire, reason, leave, re
             assert "Build 300" not in page and "அமைக்கவும்" not in page
     if fire is not None and fire <= 30:
         assert "neighbour" in pages[0] and "Already there" not in pages[0]
+    if leave and cross:
+        assert "Fire across your way in" in pages[0] and "Leave your line by" in pages[0]
 
 
 @api

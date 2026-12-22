@@ -171,7 +171,7 @@ def test_the_phone_page_says_it_in_both_languages_with_the_same_numbers(tmp_path
     mine.update(leave_why="crossed", leave_min=None, cross_min=start - 10)
     en = seen("en")
     assert "Fire across your way in from" in en and "Do not go through flame" in en and "Leave your line by" not in en and seen("ta")
-    mine.update(leave_why="clear")
+    mine.update(leave_why="clear", cross_min=None)
     en = seen("en")
     assert "Your way out" in en and "Expected to stay open" in en and seen("ta")
     for key in ("leave_why", "leave_min", "back_min", "cross_min"):      # an order made before pull-back times existed

@@ -37,7 +37,7 @@ FIRST_TEST_YEAR = 2020           # each test year is predicted by a model traine
 SITING_TRAIN_UNTIL = 2021        # bases are chosen with data up to here and judged on the fires after it
 BLOCK_KM = 12                     # side of the blocks held out together in the space-and-time test
 EARLY_FOLD_FROM = 2020           # second fold for the simulator link: trained from here on, tested on fires before
-ALL = "everything known that morning"
+ALL = "recorded weather, terrain, history and recent detections"
 NEW = "boosting: without the last days' detections (new-fire risk)"
 
 
@@ -78,7 +78,7 @@ def fault_injection_test(clean: pd.DataFrame, rng) -> dict:
 def reading(R: dict) -> str:
     """Plain-language reading of the main table, decided by the numbers and not by us."""
     gb, lr, per, new = R["gradient boosting"], R["logistic regression"], R["yesterday's fires only"], R[NEW]
-    out = [f"Reading. Flagging the riskiest 5 % of cell-days, the next-day model catches "
+    out = [f"Reading. Flagging the riskiest 5 % of cell-days, the historical model catches "
            f"{gb['fires_in_top_5pct'] * 100:.0f} % of fires against {per['fires_in_top_5pct'] * 100:.0f} % for persistence "
            f"and {lr['fires_in_top_5pct'] * 100:.0f} % for logistic regression."]
     if gb["average_precision"] < max(per["average_precision"], lr["average_precision"]):
@@ -397,30 +397,32 @@ def main() -> None:
           f"({len(RECENT_FEATURES)}).", "",
           "## How it was tested", "",
           f"Each year from {FIRST_TEST_YEAR} to {years[-1]} was predicted by a model trained only on the years before it. "
-          "Nothing from a test year, or later, reaches the model that predicts it. The settings of the model were fixed "
+          "The retrospective test includes observed afternoon wind, daily extremes and total rain on the target day. "
+          "Those values would be unavailable that morning. The live bulletin uses forecast weather and has no "
+          "measured live accuracy. The settings of the model were fixed "
           "in advance and not tuned on the test years. The list of inputs was revised once after a first look at these "
           "results (the detections of the previous three days were added, with the persistence baseline to judge them "
           "against), so the scores are slightly kinder than a truly untouched test would give.", "",
           f"Pooled over the {len(set(yr_all))} test years ({main_m['cell_days']:,} cell-days, {main_m['fire_cell_days']} with fire):", "",
           "| Model | ROC AUC | Average precision | Times better than chance | Fires in the top 1 % of cell-days | top 5 % | top 10 % |",
           "|---|---|---|---|---|---|---|",
-          row("gradient boosting", "**Next-day fire: gradient boosting on everything known that morning**"),
+          row("gradient boosting", "**Detection ranking with recorded weather and recent fire reports**"),
           row(NEW, "**New-fire risk: the same without the last days' detections**"),
           row("logistic regression", "Logistic regression on everything"),
           row("yesterday's fires only", "Baseline: fire stays where the satellites last saw it"),
           row("past fires only", "Baseline: where it burned in earlier years"),
           row("dryness only", "Baseline: driest fuel first"), "",
-          "Two questions are answered here. *Next-day fire* knows where fire was detected over the last three days, "
+          "Two questions are answered here. *Historical detection ranking* knows where fire was detected over the last three days, "
           "so much of its skill is following fires that are already burning; the fair baseline for it is the "
-          "persistence row. *New-fire risk* knows nothing about current fires and is the one to use for deciding "
-          "where to station units before anything is burning.", "",
+          "persistence row. *New-fire risk* knows nothing about current fires and was tested separately "
+          "for pre-positioning in simulation.", "",
           reading(R), "",
           "What each kind of input contributes (same test, gradient boosting):", "",
           "| Inputs | ROC AUC | Average precision | Fires in the top 5 % |", "|---|---|---|---|"]
     for name in variants:
         k = "gradient boosting" if name == ALL else f"boosting: {name}"
         md.append(f"| {name} | {R[k]['roc_auc']:.3f} | {R[k]['average_precision'] * 100:.2f} % | {R[k]['fires_in_top_5pct'] * 100:.0f} % |")
-    md += ["", "Year by year (next-day model / new-fire model / persistence baseline):", "",
+    md += ["", "Year by year (historical model / new-fire model / persistence baseline):", "",
            "| Test year | Fire cell-days | ROC AUC | Average precision | Fires in the top 5 % |", "|---|---|---|---|---|"]
     for ty, m in results["by_year"].items():
         g, lg, pf = m["gradient boosting"], m[NEW], m["yesterday's fires only"]
@@ -440,11 +442,11 @@ def main() -> None:
            "year was predicted by a model that had seen neither that year nor any cell of that group.", "",
            "| Model | ROC AUC, year held out | ROC AUC, year and place held out | Fires in the top 5 %, year held out | year and place held out |",
            "|---|---|---|---|---|",
-           f"| Next-day fire | {main_m['roc_auc']:.3f} | {sb['gradient boosting']['roc_auc']:.3f} | "
+           f"| Historical detection ranking | {main_m['roc_auc']:.3f} | {sb['gradient boosting']['roc_auc']:.3f} | "
            f"{main_m['fires_in_top_5pct'] * 100:.0f} % | {sb['gradient boosting']['fires_in_top_5pct'] * 100:.0f} % |",
            f"| New-fire risk | {R[NEW]['roc_auc']:.3f} | {sb[NEW]['roc_auc']:.3f} | "
            f"{R[NEW]['fires_in_top_5pct'] * 100:.0f} % | {sb[NEW]['fires_in_top_5pct'] * 100:.0f} % |", "",
-           (f"Reading: holding the place out as well costs {drop:.3f} of ROC AUC for the next-day model and {drop_new:.3f} for "
+           (f"Reading: holding the place out as well costs {drop:.3f} of ROC AUC for the historical model and {drop_new:.3f} for "
             "the new-fire model. " + ("The skill is not just memory of places." if max(drop, drop_new) < 0.03 else
                                        "Part of the skill is knowing the place; the right-hand columns are the fairer figures "
                                        "for a place the model has no history of.")),

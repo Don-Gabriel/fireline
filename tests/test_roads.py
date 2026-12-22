@@ -129,15 +129,31 @@ def escape_case(start, flame, open_cells, road=None):
 def test_exhausted_step_cannot_buy_an_extra_escape():
     from fireline.env import Order
 
-    env = escape_case((20, 10), (20, 13), [(20, 11), (20, 12), (20, 14)])
-    env.sim.active[20, 13] = False
-    env.sim.ign[20, 13] = np.inf
-    env.refresh()
-    env.sc.events = [(0, "ignite", (20, 13))]
+    env = escape_case((20, 10), (20, 14), [(20, 11), (20, 12), (20, 13)])
+    # An almost-complete crossing ignites the endpoint during spread, after the ordinary move.
+    env.sim.frac[:, 20, 13] = 0.99999
     env.step({0: Order((20, 13), treat=False)})
     assert env.units[0].travelled == pytest.approx(3)
     assert env.units[0].pos == (20, 13)
     assert env.retreats == 0 and env.metrics()["blocked_retreats"] == 1
+
+
+@pytest.mark.parametrize("incident", ["held", "reported"])
+def test_new_flame_or_another_crews_unsafe_start_cannot_be_crossed(incident):
+    from fireline.env import Order
+
+    env = escape_case((20, 10), (20, 11), [(20, 12), (20, 13)])
+    if incident == "held":
+        env.sc.units.append((CREW, (20, 11)))
+    else:
+        env.sc.ignitions = []
+        env.sc.events = [(0, "ignite", (20, 11))]
+    env = FirelineEnv(env.sc)
+    if incident == "held":
+        env.hold(1, 1)
+    env.step({0: Order((20, 13), treat=False)})
+    assert env.units[0].pos == (20, 10)
+    assert env.units[0].travelled == 0
 
 
 @pytest.mark.parametrize("held", [True, False])
