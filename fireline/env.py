@@ -37,7 +37,6 @@ CREW = UnitSpec("crew", speed=3.0, capacity=12, cooldown_steps=2, attack_max_rat
 HELI = UnitSpec("heli", speed=15.0, capacity=2, cooldown_steps=4, actions_per_step=2, air=True,
                 move_in_cooldown=False, attack_max_rate=4.0)
 CONTAINED_TOL_CELLS = 20            # "contained" = fire can reach at most this many more cells, ever
-NEAR_FIRE_CELLS = 6                 # a ground unit this close to flames checks whether it must step back
 
 
 @dataclass
@@ -102,6 +101,7 @@ class FirelineEnv:
         self.grid = sc.land.grid
         self.sim = FireSim(sc.land, sc.weather, sc.ignitions, sc.fuel, spotting=sc.spotting, seed=sc.seed)
         self.retreats = 0
+        self.blocked_retreats = 0
         # Removing a unit ends its availability, not its contribution to the incident.
         self._retired_actions = self._retired_burnovers = 0
         self._retired_distance = 0.0
@@ -267,41 +267,52 @@ class FirelineEnv:
         u.credit = 0.0 if pos == goal else min(budget - used, 0.99)
         u.pos = pos
 
+    def _escape(self, u: Unit, safe: np.ndarray, arrive: np.ndarray, budget: float) -> bool:
+        """Search from the end of the ordinary move. Only the start may be unsafe."""
+        if budget <= 0:
+            return False
+        n, w = safe.size, self.grid.cols
+        start = u.pos[0] * w + u.pos[1]
+        allowed = safe.ravel()
+        keep = ((self._src == start) | allowed[self._src]) & allowed[self._dst]
+        graph = csr_matrix((self._cost[u.spec.speed][keep], (self._src[keep], self._dst[keep])), shape=(n, n))
+        cost, pred = dijkstra(graph, directed=True, indices=start, limit=budget + 1e-9, return_predecessors=True)
+        choices = np.flatnonzero(allowed & np.isfinite(cost))
+        if not choices.size:
+            return False
+        # Latest fire arrival, then least travel time, then row-major order.
+        times = arrive.ravel()[choices]
+        best = choices[times == times.max()]
+        node = int(best[np.argmin(cost[best])])
+        u.pos = divmod(node, w)
+        while node != start:
+            prev = int(pred[node])
+            u.travelled += float(np.hypot(node // w - prev // w, node % w - prev % w))
+            node = prev
+        u.credit = 0.0
+        return True
+
     def _retreat_from_fire(self) -> None:
-        """Safety rule applied to every strategy alike: a ground unit standing where the fire
-        will arrive during this step moves to the safest cell it can reach in one move."""
-        sim, dt = self.sim, self.grid.dt_min
+        """Check spread after treatment, including sources whose visible flames have faded."""
+        sim = self.sim
         ground = [u for u in self.units if not u.spec.air]
-        if not ground:
+        if not ground or not sim.active.any():
             return
-        fire = np.argwhere(sim.flaming)
-        if not fire.size:
-            return
-        near = [u for u in ground if np.abs(fire - np.array(u.pos)).max(axis=1).min() <= NEAR_FIRE_CELLS]
-        if not near:
-            return                                               # nobody is close enough to be caught this step
         ahead = sim.copy()
-        ahead.spotting = None                                    # crews can see the front coming, not where embers will land
+        ahead.spotting = None  # future ember draws are unavailable to crews
         ahead.step()
-        will_burn = ahead.burned & ~sim.burned
-        if not any(will_burn[u.pos] or sim.flaming[u.pos] for u in near):
+        threatened = sim.flaming | (ahead.burned & ~sim.burned)
+        exposed = [u for u in ground if threatened[u.pos]]
+        if not exposed:
             return
-        arrive = arrival_times(sim, sim.edge_times())            # after this step's treatments
-        h, w = self.grid.shape
-        ok = self.sc.land.passable & ~sim.flaming & ~will_burn
-        for u in near:
-            if not (will_burn[u.pos] or sim.flaming[u.pos]):
-                continue
-            reach = int(u.spec.speed)
-            r0, r1 = max(u.pos[0] - reach, 0), min(u.pos[0] + reach + 1, h)
-            c0, c1 = max(u.pos[1] - reach, 0), min(u.pos[1] + reach + 1, w)
-            score = np.where(ok[r0:r1, c0:c1], np.minimum(arrive[r0:r1, c0:c1], 1e6), -1.0)
-            k = np.unravel_index(int(np.argmax(score)), score.shape)
-            new = (r0 + int(k[0]), c0 + int(k[1]))
-            if score[k] >= 0:
-                u.travelled += float(np.hypot(new[0] - u.pos[0], new[1] - u.pos[1]))
-                u.pos = new
+        arrive = arrival_times(sim, sim.edge_times())
+        safe = self.sc.land.passable & ~threatened
+        for u in exposed:
+            if self._escape(u, safe, arrive, self._remaining_move[u.uid]):
                 self.retreats += 1
+            else:
+                # Remain in place. Actual exposure is counted after the real fire step.
+                self.blocked_retreats += 1
 
     def hold(self, uid: int, steps: int) -> None:
         """Keep a unit where it is for `steps` steps: it neither moves nor acts, and comes back with a full load.
@@ -334,12 +345,22 @@ class FirelineEnv:
         for when, kind, payload in self.sc.events:
             if when == sim.step_index:
                 self.apply(kind, payload)
-        if sim.step_index < self.sc.dispatch_delay:
+        dispatched = sim.step_index >= self.sc.dispatch_delay
+        if not dispatched:
             orders = {}
+        # One walking-equivalent budget across both legs. Capture credit before
+        # _move can clear it on reaching the requested destination.
+        self._remaining_move = {
+            u.uid: u.spec.speed + u.credit if dispatched and not u.held and
+            (not u.cooldown or u.spec.move_in_cooldown) else 0.0
+            for u in self.units if not u.spec.air
+        }
         for u in self.units:
             o = orders.get(u.uid)
             if o is not None and u.held == 0 and (u.cooldown == 0 or u.spec.move_in_cooldown):
                 self._move(u, o.target, o.treat)
+                if not u.spec.air:
+                    self._remaining_move[u.uid] -= float(self.dist[u.uid][u.pos])
         for u in self.units:
             o = orders.get(u.uid)
             if o is None or not o.treat or u.cooldown > 0:
@@ -422,6 +443,7 @@ class FirelineEnv:
             "extinguished_cells": int(self.counts["extinguish"]),
             "burnovers": int(self._retired_burnovers + sum(u.burnovers for u in self.units)),
             "retreats": int(self.retreats),
+            "blocked_retreats": int(self.blocked_retreats),
             "spot_fires": int(sim.spots),
             "steps_run": int(sim.step_index),
         }

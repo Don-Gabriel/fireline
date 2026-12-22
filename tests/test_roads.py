@@ -110,3 +110,69 @@ def test_route_is_found_by_unit_number_after_a_unit_is_withdrawn():
     env.units.pop(0)                                                                   # what a withdrawal does to the list
     env.refresh()
     assert np.isfinite(env.route_cells(last, env.units[-1].pos))
+
+
+def escape_case(start, flame, open_cells, road=None):
+    from fireline.env import Scenario
+    from fireline.landscape import Weather, flat_landscape
+
+    land = flat_landscape()
+    land.passable[:] = False
+    for pos in [start, flame, *open_cells]:
+        land.passable[pos] = True
+    land.road = road
+    env = FirelineEnv(Scenario("escape", land, Weather.constant(10, 0, 0), [flame], [(CREW, start)]))
+    # An incident report may light a cell after navigation was planned.
+    return env
+
+
+def test_exhausted_step_cannot_buy_an_extra_escape():
+    from fireline.env import Order
+
+    env = escape_case((20, 10), (20, 13), [(20, 11), (20, 12), (20, 14)])
+    env.sim.active[20, 13] = False
+    env.sim.ign[20, 13] = np.inf
+    env.refresh()
+    env.sc.events = [(0, "ignite", (20, 13))]
+    env.step({0: Order((20, 13), treat=False)})
+    assert env.units[0].travelled == pytest.approx(3)
+    assert env.units[0].pos == (20, 13)
+    assert env.retreats == 0 and env.metrics()["blocked_retreats"] == 1
+
+
+@pytest.mark.parametrize("held", [True, False])
+def test_hold_or_barrier_records_conflict_without_teleporting(held):
+    env = escape_case((20, 10), (20, 10), [(20, 11 if held else 12)])
+    if held:
+        env.hold(0, 1)
+    env.step({})
+    assert env.units[0].pos == (20, 10)
+    assert env.units[0].burnovers == env.metrics()["blocked_retreats"] == 1
+
+
+def test_road_retreat_cost_and_distance_are_distinct():
+    from dataclasses import replace
+
+    road = np.zeros((64, 64), dtype=np.uint8)
+    road[20, 10:12] = 3
+    env = escape_case((20, 10), (20, 10), [(20, 11)], road)
+    env.sc.units = [(replace(CREW, speed=0.5), (20, 10))]
+    env = FirelineEnv(env.sc)
+    env.step({})
+    assert env.units[0].pos == (20, 11)
+    assert env.units[0].travelled == pytest.approx(1)
+    assert env.units[0].credit == 0
+
+
+@pytest.mark.parametrize("credit,escaped", [(0.0, False), (0.5, True)])
+def test_diagonal_escape_charges_full_length_and_consumes_credit(credit, escaped):
+    from dataclasses import replace
+
+    env = escape_case((20, 10), (20, 10), [(21, 11)])
+    env.sc.units = [(replace(CREW, speed=1.0), (20, 10))]
+    env = FirelineEnv(env.sc)
+    env.units[0].credit = credit
+    env.step({})
+    assert env.retreats == int(escaped)
+    assert env.units[0].travelled == pytest.approx(np.sqrt(2) if escaped else 0)
+    assert env.units[0].credit == 0
