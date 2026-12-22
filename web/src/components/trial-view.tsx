@@ -550,7 +550,7 @@ function Replay({ trial, base, step, playing, seek, toggle }: {
             {" "}The same dispatch rules assign units in both runs.
           </p>
           {trial.method === "terrain" && <TerrainNote />}
-          <p className="mt-2 text-sm text-ink-soft">Changing a dropdown reruns the trial at the same seed. Set a new seed and run again for a different fire.</p>
+          <p className="mt-2 text-sm text-ink-soft">After changing the forecast method or seed, press Run trial. Other settings rerun the current fire automatically.</p>
         </div>
       </aside>
     </div>
