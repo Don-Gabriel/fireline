@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, CirclePlay, RotateCcw, X } from "lucide-react";
+import { useImperativeHandle, useRef, useState, type Ref } from "react";
+import { ArrowLeft, ArrowRight, RotateCcw, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { getSheet } from "@/lib/api";
 import { drawBase } from "@/lib/mapdraw";
 import replay from "@/lib/coonoor.json";
@@ -15,13 +16,16 @@ const stages = [
     text: "The desk cuts Coonoor’s assignment to two cells on the eastern edge. The revised plan now projects one more hectare burned." },
 ];
 
-export function GuidedDemo({ onEvidence }: { onEvidence: () => void }) {
+export type DemoHandle = { open: () => void };
+
+export function GuidedDemo({ ref, onEvidence }: { ref: Ref<DemoHandle>; onEvidence: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const terrain = useRef<HTMLCanvasElement>(null);
   const [index, setIndex] = useState(0);
   const [mapStatus, setMapStatus] = useState<"idle" | "loading" | "ready" | "failed">("idle");
   const stage = stages[index];
   const frame = replay.frames[index];
+  const before = index ? replay.frames[index - 1] : null;
   const last = index === stages.length - 1;
   const x = (col: number) => (col - replay.origin[1] + 10) * 40;
   const y = (row: number) => (row - replay.origin[0] + 6) * 40;
@@ -44,29 +48,29 @@ export function GuidedDemo({ onEvidence }: { onEvidence: () => void }) {
     }
   }
 
+  useImperativeHandle(ref, () => ({ open: () => void open() }));
+
   return (
     <>
-      <button type="button" onClick={open} aria-haspopup="dialog"
-        className="ml-auto flex min-h-11 items-center gap-2 rounded-md bg-[var(--ember)] px-3 text-sm font-bold text-ink hover:bg-white sm:px-5 print:hidden">
-        <CirclePlay size={18} aria-hidden /> Guided demo
-      </button>
       <dialog ref={dialog} aria-labelledby="demo-title" onKeyDown={(e) => e.stopPropagation()}
-        className="demo-dialog m-auto max-h-[94dvh] w-[min(1000px,96vw)] max-w-none overflow-y-auto rounded-xl bg-paper text-ink shadow-2xl backdrop:bg-ink/70">
-        <div className="flex items-center justify-between gap-2 bg-ink px-4 py-2 text-white sm:px-6">
-          <h2 id="demo-title" className="font-semibold">Coonoor · Simulated incident replay</h2>
-          <button type="button" className="grid size-11 shrink-0 place-items-center rounded-md hover:bg-white/15" aria-label="Close demo" onClick={() => dialog.current?.close()}><X /></button>
+        className="demo-dialog m-auto max-h-[96dvh] w-[min(1080px,96vw)] max-w-none overflow-y-auto rounded-2xl bg-paper text-ink shadow-2xl backdrop:bg-ink/75">
+        <div className="on-navy bg-ink text-white">
+          <div className="flex items-center justify-between gap-2 px-4 pt-1.5 sm:px-6">
+            <h2 id="demo-title" className="text-[0.9375rem] font-semibold">Coonoor, simulated incident replay</h2>
+            <button type="button" className="grid size-11 shrink-0 place-items-center rounded-md hover:bg-navy" aria-label="Close demo" onClick={() => dialog.current?.close()}><X /></button>
+          </div>
+          <div role="group" aria-label="Reports" className="grid grid-cols-3 sm:px-2">
+            {stages.map((s, i) => (
+              <button key={s.name} type="button" aria-pressed={i === index} onClick={() => setIndex(i)}
+                className="min-h-14 px-2 py-1.5 text-left text-sm font-medium text-white/80 transition-colors duration-150 hover:bg-navy aria-pressed:bg-navy aria-pressed:font-semibold aria-pressed:text-white aria-pressed:shadow-[inset_0_-3px_0_var(--ember)] sm:px-4 sm:text-base">
+                <span className="t-num block text-[0.8125rem] font-normal text-white/75">+{replay.frames[i].minute} min</span>{s.name}
+              </button>
+            ))}
+          </div>
         </div>
-        <div role="group" aria-label="Reports" className="grid grid-cols-3 border-b border-rule">
-          {stages.map((s, i) => (
-            <button key={s.name} type="button" aria-pressed={i === index} onClick={() => setIndex(i)}
-              className="min-h-16 border-b-[3px] border-transparent px-1 py-2 text-sm font-semibold text-ink-soft hover:bg-secondary aria-pressed:border-flame aria-pressed:bg-white aria-pressed:text-ink sm:text-base">
-              <span className="block text-xs font-medium tabular-nums">+{replay.frames[i].minute} min</span>{s.name}
-            </button>
-          ))}
-        </div>
-        <div className="grid items-center gap-4 p-4 sm:p-6 md:grid-cols-[1.35fr_1fr] md:gap-7">
+        <div className="grid items-start gap-5 p-4 sm:p-6 md:grid-cols-[1.55fr_1fr] md:gap-7">
           <figure>
-            <div className="relative overflow-hidden rounded-md border border-rule bg-sheet">
+            <div className="relative overflow-hidden bg-sheet outline outline-1 outline-ink">
               <canvas ref={terrain} width={640} height={440} aria-hidden className="block w-full" />
               <svg viewBox="0 0 640 440" className="absolute inset-0 size-full" role="img"
                 aria-label={`North up. Projected burned area ${frame.area} ha. Coonoor assigned ${frame.crew.length} cells.`}>
@@ -76,36 +80,43 @@ export function GuidedDemo({ onEvidence }: { onEvidence: () => void }) {
                 <rect width="640" height="440" fill="url(#demo-grid)" />
                 {frame.burn.map(([r, c]) => <rect key={r+"-"+c} x={x(c)} y={y(r)} width={40} height={40} fill="var(--flame)" opacity=".86" />)}
                 {frame.others.map(([r, c]) => <circle key={r+"-"+c} cx={x(c)+20} cy={y(r)+20} r={7} fill="var(--ink)" stroke="white" strokeWidth={2} />)}
-                {frame.crew.map(([r, c]) => <rect key={r+"-"+c} x={x(c)+6} y={y(r)+6} width={28} height={28} rx={5} fill="var(--s-mincut)" stroke="white" strokeWidth={4} />)}
-                <g transform={`translate(55 54) rotate(${stage.turn})`}>
-                  <circle r={34} fill="var(--ink)" />
-                  <path d="M-18 0H17M3 -14L17 0L3 14" fill="none" stroke="white" strokeWidth={5} />
+                {frame.crew.map(([r, c]) => <rect key={r+"-"+c} x={x(c)+6} y={y(r)+6} width={28} height={28} rx={3} fill="var(--s-mincut)" stroke="white" strokeWidth={4} />)}
+                <g transform={`translate(52 52) rotate(${stage.turn})`}>
+                  <circle r={32} fill="var(--ink)" />
+                  <path d="M-17 0H16M3 -13L16 0L3 13" fill="none" stroke="white" strokeWidth={4.5} strokeLinecap="round" strokeLinejoin="round" />
                 </g>
-                <text x="616" y="48" textAnchor="end" fill="var(--ink)" fontSize={26} fontWeight="bold">N ↑</text>
+                <text x="616" y="44" textAnchor="end" fill="var(--ink)" stroke="white" strokeWidth={5} paintOrder="stroke" fontSize={24} fontWeight="bold">N ↑</text>
               </svg>
-              <div className="absolute bottom-2 left-2 rounded bg-paper/95 px-2 py-1 text-xs font-semibold">{stage.wind}</div>
             </div>
-            <figcaption className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
-              <span><b className="text-s-mincut">■</b> Coonoor tasks</span><span>● Other tasks</span><span><b className="text-flame">■</b> Projected burn</span>
-              <span className="w-full text-ink-soft">100 m per cell · {mapStatus === "failed" ? "Terrain unavailable. Showing the simulation grid." : "Example roster · Very dry fuel"}</span>
+            <figcaption className="mt-2 text-[0.8125rem] leading-5">
+              <ul className="flex flex-wrap gap-x-4">
+                <li className="flex items-center gap-1.5"><span aria-hidden className="swatch size-3.5 rounded-[2px] bg-s-mincut outline outline-1 outline-edge outline-offset-1" />Coonoor tasks</li>
+                <li className="flex items-center gap-1.5"><span aria-hidden className="swatch size-3 rounded-full bg-ink" />Other tasks</li>
+                <li className="flex items-center gap-1.5"><span aria-hidden className="swatch size-3.5 bg-flame" />Projected burn</li>
+              </ul>
+              <p className="text-ink-soft">100 m per cell. {mapStatus === "failed" ? "Terrain unavailable. Showing the simulation grid." : "Example roster, very dry fuel."}</p>
             </figcaption>
           </figure>
           <div aria-live="polite" aria-atomic="true">
-            <h3 className="t-title text-xl sm:text-2xl">{stage.heading}</h3>
-            <p className="mt-3 text-[15px] leading-relaxed text-ink-soft">{stage.text}</p>
-            <dl className="mt-4 grid grid-cols-2 gap-2 border-t border-rule pt-4">
-              <div><dt className="text-sm">Projected burn</dt><dd className="t-figure mt-1 text-3xl">{frame.area} ha</dd></div>
-              <div><dt className="text-sm">Coonoor tasks</dt><dd className="t-figure mt-1 text-3xl text-s-mincut">{frame.crew.length} cells</dd></div>
+            <h3 className="t-title">{stage.heading}</h3>
+            <p className="mt-1 text-sm font-semibold">Wind {stage.wind}</p>
+            <p className="mt-2 text-[0.9375rem] leading-relaxed">{stage.text}</p>
+            <dl className="mt-4 grid grid-cols-2 gap-4 border-t border-edge pt-3">
+              <div><dt className="text-sm">Projected burn</dt><dd className="t-figure mt-1 text-3xl">{frame.area} ha</dd>
+                <dd className="t-caption min-h-[18px]">{before ? `Was ${before.area} ha` : ""}</dd></div>
+              <div><dt className="text-sm">Coonoor tasks</dt><dd className="t-figure mt-1 text-3xl">{frame.crew.length} cells</dd>
+                <dd className="t-caption min-h-[18px]">{before ? `Was ${before.crew.length} cells` : ""}</dd></div>
             </dl>
+            {last && <p className="t-caption mt-3">The crew gets fewer cells because it arrives later. The projected burn rises.</p>}
           </div>
         </div>
         <div className="sticky bottom-0 flex items-center justify-between gap-2 border-t border-rule bg-paper p-3 sm:px-6">
-          <button type="button" disabled={!index} onClick={() => setIndex(index - 1)} className="flex min-h-11 items-center gap-1 px-2 text-sm font-semibold disabled:opacity-40"><ArrowLeft size={16}/> Back</button>
-          {last && <button type="button" onClick={() => setIndex(0)} className="grid size-11 place-items-center" aria-label="Replay from start"><RotateCcw size={18}/></button>}
-          <button type="button" className="flex min-h-11 items-center gap-2 rounded-md bg-ink px-3 text-sm font-semibold text-white hover:bg-s-mincut sm:px-5"
-            onClick={() => { if (last) { dialog.current?.close(); onEvidence(); window.scrollTo(0, 0); } else setIndex(index + 1); }}>
-            {last ? "See the evidence" : index === 0 ? "Apply wind report" : "Apply crew delay"} <ArrowRight size={16} />
-          </button>
+          <Button type="button" variant="ghost" size="lg" disabled={!index} onClick={() => setIndex(index - 1)}><ArrowLeft aria-hidden /> Back</Button>
+          {last && <Button type="button" variant="ghost" size="lg" onClick={() => setIndex(0)} aria-label="Replay from start"><RotateCcw aria-hidden /><span className="max-sm:hidden">Replay</span></Button>}
+          <Button type="button" size="lg"
+            onClick={() => { if (last) { dialog.current?.close(); onEvidence(); } else setIndex(index + 1); }}>
+            {last ? "See the evidence" : index === 0 ? "Apply wind report" : "Apply crew delay"} <ArrowRight aria-hidden />
+          </Button>
         </div>
       </dialog>
     </>

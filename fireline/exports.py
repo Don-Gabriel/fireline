@@ -98,6 +98,25 @@ def _rgb(colour: str) -> tuple[int, int, int]:
     return int(colour[1:3], 16), int(colour[3:5], 16), int(colour[5:7], 16)
 
 
+def _roads(g, road, r0: int, c0: int, n: int, px: int) -> None:
+    """Roads as lines through the centres of the cells they cross, joined as the screen joins them (mapdraw.ts)."""
+    def at(r, c):
+        return int(road[r, c]) if 0 <= r < road.shape[0] and 0 <= c < road.shape[1] else 0
+
+    def middle(r, c):
+        return (c - c0) * px + px // 2, (r - r0) * px + px // 2
+
+    for kind, colour, width in ((2, (128, 134, 142), max(1, px // 10)), (3, (62, 74, 94), max(2, px // 6))):
+        for r in range(r0 - 1, r0 + n + 1):
+            for c in range(c0 - 1, c0 + n + 1):
+                if at(r, c) < 2:
+                    continue
+                for dr, dc, ok in ((0, 1, True), (1, 0, True), (1, 1, at(r, c + 1) < 2 and at(r + 1, c) < 2),
+                                   (1, -1, at(r, c - 1) < 2 and at(r + 1, c) < 2)):
+                    if ok and at(r + dr, c + dc) >= 2 and min(at(r, c), at(r + dr, c + dc)) == kind:
+                        g.line([middle(r, c), middle(r + dr, c + dc)], fill=colour, width=width)
+
+
 def map_image(layers: dict, run: dict, order: dict, ignition, side: int = 720, focus: int | None = None):
     """The working area as a picture: ground, what has burned when the order is given, the line each unit is to build.
 
@@ -133,14 +152,12 @@ def map_image(layers: dict, run: dict, order: dict, ignition, side: int = 720, f
     except TypeError:                                           # an older Pillow: one fixed size
         font = ImageFont.load_default()
     built = np.array(layers["built"]).reshape(rows, cols)
-    for r, c in np.argwhere(built >= 0.15):
+    for r, c in np.argwhere(built >= 0.15):                     # settlements, stronger where denser, as on the screen
         if inside(r, c):
-            g.rectangle(box(r, c), fill=(222, 170, 168))
+            k = min(0.6, 0.15 + 0.6 * float(built[r, c]))
+            g.rectangle(box(r, c), fill=tuple(int(a + (b - a) * k) for a, b in zip(tint[min(cover[r - r0, c - c0], 7)].tolist(), (196, 96, 96))))
     if layers.get("road"):
-        road = np.array(layers["road"]).reshape(rows, cols)
-        for r, c in np.argwhere(road >= 2):
-            if inside(r, c):
-                g.rectangle(box(r, c, px * 3 // 8), fill=INK if road[r, c] == 3 else (110, 118, 132))
+        _roads(g, np.array(layers["road"]).reshape(rows, cols), r0, c0, n, px)
     for r, c in np.argwhere(burned):
         g.rectangle(box(r, c), fill=FLAME if step - burn[r, c] < 3 else CHAR)
     for u in sorted(order["units"], key=lambda u: u in mine):          # the unit the picture is for is drawn last, on top
@@ -148,6 +165,8 @@ def map_image(layers: dict, run: dict, order: dict, ignition, side: int = 720, f
             if not inside(r, c):
                 continue
             if u in mine:
+                if kind == "line":                              # white under the blue, so the line holds on dark ground and in grey print
+                    g.rectangle(box(r, c, 0), outline=(255, 255, 255), fill=(214, 228, 248), width=1)
                 g.rectangle(box(r, c, 1), outline=PLAN if kind == "line" else FLAME, width=max(2, px // 8) + (1 if focus is not None else 0))
             else:
                 g.rectangle(box(r, c, 2), outline=(124, 132, 146), width=max(1, px // 12))
@@ -179,32 +198,39 @@ def order_pdf(inc: dict, n: int, layers: dict, run: dict, ignition) -> bytes:
 
     o = inc["orders"][n - 1]
     b = o["body"]
-    ink = colors.Color(20 / 255, 35 / 255, 58 / 255)
-    soft = colors.Color(75 / 255, 88 / 255, 107 / 255)
+    ink, soft = colors.HexColor("#14233a"), colors.HexColor("#47586c")
+    rule, caution, hold = colors.HexColor("#cdd7df"), colors.HexColor("#804500"), colors.HexColor("#fff3d9")
     base = ParagraphStyle("base", fontName="Helvetica", fontSize=9.5, leading=13, textColor=ink)
     small = ParagraphStyle("small", parent=base, fontSize=8, leading=10.5, textColor=soft)
-    label = ParagraphStyle("label", parent=base, fontSize=8.5, textColor=soft)
-    title = ParagraphStyle("title", parent=base, fontName="Helvetica-Bold", fontSize=19, leading=22, spaceAfter=3)
-    head = ParagraphStyle("head", parent=base, fontName="Helvetica-Bold", fontSize=11, leading=14, spaceBefore=8, spaceAfter=3)
+    cell = ParagraphStyle("cell", parent=base, fontSize=9.5, leading=12.5)
+    title = ParagraphStyle("title", parent=base, fontName="Helvetica-Bold", fontSize=17, leading=21, spaceBefore=6, spaceAfter=3)
+    head = ParagraphStyle("head", parent=base, fontName="Helvetica-Bold", fontSize=11, leading=14, spaceBefore=7, spaceAfter=2)
+    side_text = ParagraphStyle("side", parent=base, fontSize=9, leading=11.8)
+    warn = ParagraphStyle("warn", parent=base, fontName="Helvetica-Bold", fontSize=10.5, leading=14, textColor=caution, backColor=hold,
+                          borderColor=caution, borderWidth=1, borderPadding=(5, 7, 5, 7), spaceBefore=9, spaceAfter=9, leftIndent=7, rightIndent=7)
     esc = html.escape
-    story = [Paragraph(esc(f"Fire order {n}. {inc['name']}"), label),
-             Paragraph(esc(headline(b)), title),
-             Paragraph(esc(f"Incident {inc['id']}. Issued {clock(o['at_min'])} after the first report, at "
-                           f"{o['issued_at'].replace('T', ' ')}. Opened {inc['opened_at'].replace('T', ' ')}."), small)]
+    issued = f"Issued {clock(o['at_min'])} after the first report, at {o['issued_at'].replace('T', ' ')}."
+    story = [Paragraph(esc(headline(b)), title),
+             Paragraph(esc(f"{issued} Incident {inc['id']}, opened {inc['opened_at'].replace('T', ' ')}."), small)]
     if not b.get("feasible", True):
-        story.append(Paragraph("These units cannot finish the whole line before the fire reaches it. Ask for more units.", head))
+        story.append(Paragraph("These units cannot finish the whole line before the fire reaches it. Ask for more units.", warn))
+    late = [u["name"] for u in b["units"] if u.get("leave_why") == "way" and u.get("start_min") is not None and u["leave_min"] <= u["start_min"]]
+    if late:                                                    # the text order says this too; here it is above the table
+        story.append(Paragraph(esc(f"Time to leave comes before the task can start: {', '.join(late)}. Do not send by this way."), warn))
     rows = [["", "Unit", "Task", "From where it stands", "On task at", "Leave the line by"]]
     for u in b["units"]:
         out = {"way": lambda: clock(u["leave_min"]), "crossed": lambda: f"fire across way in at {clock(u['cross_min'])}",
                "clear": lambda: "way out open"}.get(u.get("leave_why"), lambda: "")()
-        rows.append([str(u["uid"] + 1), Paragraph(esc(u["name"]), base), Paragraph(esc(task(u)[0].upper() + task(u)[1:]), base),
+        rows.append([str(u["uid"] + 1), Paragraph(f"<b>{esc(u['name'])}</b>", cell), Paragraph(esc(task(u)[0].upper() + task(u)[1:]), cell),
                      f"{u['travel_km']} km {u['bearing']}" if u.get("first_cell") else "", clock(u.get("start_min")) if u.get("first_cell") else "",
-                     Paragraph(esc(out), base)])
-    table = Table(rows, colWidths=[8 * mm, 34 * mm, 52 * mm, 30 * mm, 22 * mm, 28 * mm])
+                     Paragraph(esc(out), cell)])
+    # The heading row repeats on a second page and no unit's row is split between two pages.
+    table = Table(rows, colWidths=[7 * mm, 31 * mm, 47 * mm, 36 * mm, 21 * mm, 27.7 * mm], repeatRows=1, splitInRow=0)
     table.setStyle(TableStyle([("FONT", (0, 0), (-1, 0), "Helvetica-Bold", 8.5), ("FONT", (0, 1), (-1, -1), "Helvetica", 9.5),
-                               ("TEXTCOLOR", (0, 0), (-1, -1), ink), ("LINEBELOW", (0, 0), (-1, 0), 0.8, ink),
-                               ("LINEBELOW", (0, 1), (-1, -1), 0.3, colors.Color(0.76, 0.79, 0.75)),
-                               ("VALIGN", (0, 0), (-1, -1), "TOP"), ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 3)]))
+                               ("FONT", (0, 1), (0, -1), "Helvetica-Bold", 9.5),
+                               ("TEXTCOLOR", (0, 0), (-1, -1), ink), ("LINEBELOW", (0, 0), (-1, 0), 1, ink),
+                               ("LINEBELOW", (0, 1), (-1, -1), 0.5, rule), ("LEFTPADDING", (0, 0), (0, -1), 0),
+                               ("VALIGN", (0, 0), (-1, -1), "TOP"), ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4)]))
     story += [Spacer(1, 6), table]
     buf = io.BytesIO()
     picture, across = map_image(layers, run, b, ignition)
@@ -214,19 +240,40 @@ def order_pdf(inc: dict, n: int, layers: dict, run: dict, ignition) -> bytes:
     outcome = (f"With this order: {e['final_ha']:.0f} ha burned, " +
                (f"contained after {clock(e['containment_min'])}." if e["contained"] else "not contained within 16 h.") +
                f" If nobody acts: {e['nobody_acts_ha']:.0f} ha in 16 h.")
-    side = [Paragraph("What changed", head)] + [Paragraph(esc("• " + t), base) for t in o["changes"]["lines"]] if not o["changes"].get("first") else []
-    side += [Paragraph("Expected", head), Paragraph(esc(outcome), base), Paragraph("Briefing", head), Paragraph(esc(b["text"]), base)]
-    body = Table([[RLImage(buf, width=86 * mm, height=86 * mm), side]], colWidths=[90 * mm, 84 * mm])
-    body.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 0)]))
-    story += [Spacer(1, 10), body, Spacer(1, 6),
+    side = [Paragraph("What changed", head)] + [Paragraph(esc(t), ParagraphStyle("item", parent=side_text, leftIndent=9, bulletIndent=0), bulletText="\u2022") for t in o["changes"]["lines"]] if not o["changes"].get("first") else []
+    side += [Paragraph("Expected", head), Paragraph(esc(outcome), side_text), Paragraph("Briefing", head), Paragraph(esc(b["text"]), side_text)]
+    body = Table([[RLImage(buf, width=86 * mm, height=86 * mm), side]], colWidths=[91 * mm, 78.7 * mm])
+    body.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (1, 0), (1, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 0)]))
+    story += [Spacer(1, 12), body, Spacer(1, 6),
               Paragraph(f"Map: north is up, {across / 10:.1f} km across, one square is 100 m. Dark is burned, orange is burning when the order is "
                         "given, blue squares are line to build, numbered marks are where each unit starts work, the ring is where the fire was "
-                        "first reported, small dark squares are roads.", small),
+                        "first reported, thin dark lines are roads.", small),
               Paragraph(esc(LEAVE_NOTE), small),
               Paragraph(esc(SIM_NOTE), small)]
+
+    def frame(c, doc) -> None:
+        """The band and the foot of every page: a loose sheet still says which order it is, and when it was given."""
+        w, h = A4
+        c.saveState()
+        c.setFillColor(ink)
+        c.rect(0, h - 17 * mm, w, 17 * mm, stroke=0, fill=1)
+        c.setFillColor(colors.white)
+        c.setFont("Helvetica-Bold", 14)
+        c.drawString(18 * mm, h - 11 * mm, f"Fire order {n}")
+        c.setFont("Helvetica", 10)
+        name = inc["name"]
+        while c.stringWidth(name, "Helvetica", 10) > 110 * mm:
+            name = name.rstrip("\u2026")[:-1].rstrip() + "\u2026"
+        c.drawRightString(w - 18 * mm, h - 11 * mm, name)
+        c.setFillColor(soft)
+        c.setFont("Helvetica", 8)
+        c.drawString(18 * mm, 8 * mm, f"Order {n}. {issued} Simulation exercise.")
+        c.drawRightString(w - 18 * mm, 8 * mm, f"Page {doc.page}")
+        c.restoreState()
+
     out = io.BytesIO()
-    SimpleDocTemplate(out, pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=16 * mm, bottomMargin=14 * mm,
-                      title=f"Fire order {n}: {inc['name']}", author="Fireline").build(story)
+    SimpleDocTemplate(out, pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=20 * mm, bottomMargin=15 * mm,
+                      title=f"Fire order {n}: {inc['name']}", author="Fireline").build(story, onFirstPage=frame, onLaterPages=frame)
     return out.getvalue()
 
 
@@ -327,7 +374,7 @@ def report_html(inc: dict, plan: dict) -> str:
         tasks = "".join(f"<li><b>{esc(u['name'])}</b>: {esc(task(u))}"
                         + (f", on task at {clock(u.get('start_min'))}" if u.get("first_cell") else "")
                         + (f", {esc(leave(u))}" if leave(u) else "") + ".</li>" for u in o["body"]["units"])
-        orders.append(f"<h3>Order {k + 1}, {clock(o['at_min'])} after the first report</h3><p>{esc(headline(o['body']))}.</p><ul>{tasks}</ul>")
+        orders.append(f"<div class='order'><h3>Order {k + 1}, {clock(o['at_min'])} after the first report</h3><p>{esc(headline(o['body']))}.</p><ul>{tasks}</ul></div>")
     units = "".join(f"<tr><td>{esc(u['name'])}</td><td>{'Helicopter' if u['kind'] == 'heli' else 'Ground crew'}</td>"
                     f"<td>{esc(u['home_name'])}</td><td>{esc(u['status'])}</td></tr>" for u in plan["roster"])
     forecast = (f"<tr><td>Expected when the first order was given</td><td class='n'>{first['final_ha']:.0f} ha</td>"
@@ -336,29 +383,36 @@ def report_html(inc: dict, plan: dict) -> str:
 <html lang="en"><head><meta charset="utf-8"><title>After-action report: {esc(inc['name'])}</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-  body {{ font: 15px/1.5 system-ui, "Segoe UI", sans-serif; color: #14233a; background: #f4f6f1; max-width: 46rem; margin: 2rem auto; padding: 0 1.25rem; }}
-  h1 {{ font-size: 1.7rem; line-height: 1.1; margin: .2rem 0 .4rem; }} h2 {{ font-size: 1.05rem; border-top: 1px solid #14233a; padding-top: .7rem; margin-top: 1.8rem; }}
-  h3 {{ font-size: .95rem; margin: 1rem 0 .1rem; }} p {{ margin: .3rem 0; }} ul {{ margin: .2rem 0 .4rem 1.1rem; padding: 0; }}
-  .k, .s {{ color: #4b586b; font-size: .85rem; }} table {{ border-collapse: collapse; width: 100%; }}
-  td, th {{ text-align: left; vertical-align: top; padding: .35rem .6rem .35rem 0; border-bottom: 1px solid #c3cabf; }}
-  th {{ font-size: .82rem; border-bottom-color: #14233a; }} .t, .n {{ white-space: nowrap; font-variant-numeric: tabular-nums; }} .o {{ font-weight: 600; }}
-  @media print {{ body {{ background: #fff; margin: 0; max-width: none; font-size: 11pt; }} h2 {{ break-after: avoid; }} tr {{ break-inside: avoid; }} }}
+  body {{ font: 15px/1.5 "Archivo Variable", Archivo, system-ui, "Segoe UI", sans-serif; color: #14233a; background: #fff; margin: 0; }}
+  header {{ background: #14233a; color: #fff; padding: 1.1rem 0 1.25rem; }} header p, header h1 {{ margin: 0; }}
+  header > div, main {{ max-width: 52rem; margin: 0 auto; padding: 0 1.25rem; }} main {{ padding-bottom: 2.5rem; }}
+  h1 {{ font-size: 1.75rem; line-height: 1.2; padding: .15rem 0 .35rem; }} h2 {{ font-size: 1.15rem; line-height: 1.4; margin: 2.2rem 0 .5rem; }}
+  h3 {{ font-size: .95rem; margin: 1.1rem 0 .1rem; }} p {{ margin: .3rem 0; }} ul {{ margin: .2rem 0 .4rem 1.1rem; padding: 0; }}
+  .s {{ color: #47586c; font-size: .87rem; }} .wide {{ overflow-x: auto; }} table {{ border-collapse: collapse; width: 100%; }}
+  td, th {{ text-align: left; vertical-align: top; padding: .5rem .9rem .5rem 0; border-bottom: 1px solid #cdd7df; }}
+  th {{ font-size: .87rem; border-bottom: 1.5px solid #14233a; }} .t, .n {{ white-space: nowrap; font-variant-numeric: tabular-nums; }} .o {{ font-weight: 600; }}
+  .cases td {{ vertical-align: baseline; }} .cases .n {{ font-size: 1.5rem; line-height: 1.2; font-weight: 700; }} .main td {{ background: #eaf2ff; }} .main td:first-child {{ font-weight: 600; box-shadow: inset 4px 0 #1f5fbf; padding-left: .9rem; }}
+  @media print {{
+    @page {{ margin: 15mm; }} body {{ font-size: 10.5pt; }} header {{ background: none; color: #14233a; border-bottom: 2pt solid #14233a; padding-top: 0; }}
+    header > div, main {{ max-width: none; padding-left: 0; padding-right: 0; }} .wide {{ overflow: visible; }}
+    thead {{ display: table-header-group; }} h2, h3 {{ break-after: avoid; }} tr, .order, li {{ break-inside: avoid; }} .order > ul {{ break-before: avoid; }}
+  }}
 </style></head><body>
-<p class="k">After-action report. Incident {inc['id']}</p>
+<header><div><p>After-action report. Incident {inc['id']}</p>
 <h1>{esc(inc['name'])}</h1>
-<p>Opened {esc(inc['opened_at'].replace('T', ' at '))}. {state} {len(inc['orders'])} {'order' if len(inc['orders']) == 1 else 'orders'} issued, {len(plan['roster'])} {'unit' if len(plan['roster']) == 1 else 'units'} committed.</p>
+<p>Opened {esc(inc['opened_at'].replace('T', ' at '))}. {state} {len(inc['orders'])} {'order' if len(inc['orders']) == 1 else 'orders'} issued, {len(plan['roster'])} {'unit' if len(plan['roster']) == 1 else 'units'} committed.</p></div></header><main>
 <h2>What it came to</h2>
-<table><tr><th>Case</th><th>Area burned</th><th>Containment</th></tr>
+<div class="wide" role="region" tabindex="0" aria-label="Table: Outcome"><table class="cases"><thead><tr><th>Case</th><th>Area burned</th><th>Containment</th></tr></thead><tbody>
 {forecast}
-<tr><td>With the orders as issued and every report on record</td><td class="n">{m['final_ha']:.0f} ha</td><td>{'contained after ' + clock(m['containment_min']) if m['contained'] else 'not contained within 16 h'}</td></tr>
-<tr><td>If nobody had acted</td><td class="n">{none['metrics']['final_ha']:.0f} ha</td><td>not contained</td></tr></table>
+<tr class="main"><td>With the orders as issued and every report on record</td><td class="n">{m['final_ha']:.0f} ha</td><td>{'contained after ' + clock(m['containment_min']) if m['contained'] else 'not contained within 16 h'}</td></tr>
+<tr><td>If nobody had acted</td><td class="n">{none['metrics']['final_ha']:.0f} ha</td><td>not contained</td></tr></tbody></table></div>
 <p>Line built: {m['line_cells'] * 100 / 1000:.1f} km. Burning edges put out: {m['extinguished_cells']}. Distance travelled by all units: {m['travel_km']:.0f} km.</p>
 <p class="s">{esc(SIM_NOTE)}</p>
 <h2>What was reported and when</h2>
-<table><tr><th>After first report</th><th>Entered</th><th>Entry</th></tr>{''.join(rows)}</table>
+<div class="wide" role="region" tabindex="0" aria-label="Table: Reports and orders"><table><thead><tr><th>After first report</th><th>Entered</th><th>Entry</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>
 <h2>Orders issued</h2>{''.join(orders)}
 <h2>Units</h2>
-<table><tr><th>Unit</th><th>Kind</th><th>Based at</th><th>At the last entry</th></tr>{units}</table>
+<div class="wide" role="region" tabindex="0" aria-label="Table: Units"><table><thead><tr><th>Unit</th><th>Kind</th><th>Based at</th><th>At the last entry</th></tr></thead><tbody>{units}</tbody></table></div>
 <p class="s">Made by Fireline from the incident record. Entries on the record are only ever added; none can be changed or removed.</p>
-</body></html>
+</main></body></html>
 """

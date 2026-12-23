@@ -1,14 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Copy, Languages, Printer, RotateCcw, Sparkles } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ChevronDown, Copy, Languages, Layers, Printer, RotateCcw, SlidersHorizontal, Sparkles, TriangleAlert } from "lucide-react";
+import { Blank, Choice, copyText, Fold, MapLegend, Notice, OutcomeRows, UnitMark, useMedia } from "@/components/desk";
 import { DistrictMap } from "@/components/district-map";
 import { FireMap } from "@/components/fire-map";
 import { Ledger } from "@/components/ledger";
 import { OpenIncident } from "@/components/open-incident";
 import { Dial, Pick } from "@/components/scenario-form";
-import { Timeline } from "@/components/timeline";
+import { Transport, TrendChart } from "@/components/timeline";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import {
   compass, getDistrict, getSheet, getSite, ha, postCopilot, postRun, todayText, whenText,
@@ -52,7 +54,8 @@ export function LeaveLine({ u }: { u: Order["units"][number] }) {
   const leave = leaveBy(u);
   if (!leave.text) return null;
   return (
-    <span className={`t-num mt-0.5 block text-[13px] font-semibold leading-snug ${leave.late ? "text-destructive" : "text-ink"}`}>
+    <span className={`t-num mt-0.5 flex items-start gap-1 text-[0.8125rem] font-semibold leading-[1.125rem] ${leave.late ? "text-danger" : "text-caution"}`}>
+      <TriangleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
       {leave.text.replace(/^./, (c) => c.toUpperCase()).replace(/(\d) (h|min)/g, "$1\u00a0$2").replace(/h (\d)/g, "h\u00a0$1")}
     </span>
   );
@@ -64,6 +67,49 @@ export function task(u: Order["units"][number]): string {
   if (line) parts.push(`build ${line} ${line === 1 ? "cell" : "cells"} of line`);
   if (attack) parts.push(`put out ${attack} burning ${attack === 1 ? "edge" : "edges"}`);
   return parts.length ? parts.join(", ").replace(/^./, (c) => c.toUpperCase()) : "Hold at the station";
+}
+
+/** The square of the sheet that holds the fire, the plan and where the fire probably goes. */
+export function focusOn(result: RunResult, layers: SiteLayers) {
+  const run = result.runs[2];
+  const { rows, cols } = layers;
+  const likely = result.forecast.burn_chance_pct[2];
+  let r0 = result.scenario.ignition[0], r1 = r0, c0 = result.scenario.ignition[1], c1 = c0;
+  for (let k = 0; k < run.burn_step.length; k++) {
+    if (run.burn_step[k] < 0 && run.line_step[k] < 0 && run.plan_step[k] < 0 && likely[k] < 50) continue;
+    const r = Math.floor(k / cols), c = k % cols;
+    r0 = Math.min(r0, r); r1 = Math.max(r1, r); c0 = Math.min(c0, c); c1 = Math.max(c1, c);
+  }
+  const size = Math.min(rows, cols, Math.max(24, Math.max(r1 - r0, c1 - c0) + 1 + 10));
+  const row = Math.max(0, Math.min(rows - size, Math.round((r0 + r1 + 1) / 2 - size / 2)));
+  const col = Math.max(0, Math.min(cols - size, Math.round((c0 + c1 + 1) / 2 - size / 2)));
+  return size >= Math.min(rows, cols) ? null : { row, col, size };
+}
+
+/** What the order says to do, in one line. */
+export function headlineOf(order: Order, cellM: number): string {
+  return [
+    order.line_cells ? `Build ${metres(order.line_cells, cellM)} of fire line` : "",
+    order.attack_cells ? `put out ${order.attack_cells} burning ${order.attack_cells === 1 ? "edge" : "edges"}` : "",
+  ].filter(Boolean).join(" and ").replace(/^./, (c) => c.toUpperCase()) || "Hold and watch";
+}
+
+/** The browser refused the clipboard: offer the same text to select. */
+export function CopyByHand({ text }: { text: string }) {
+  return (
+    <div role="alert" className="mt-2 text-sm print:hidden">
+      <label htmlFor="copy-by-hand" className="font-semibold">The browser did not allow copying. Select the text here:</label>
+      <textarea id="copy-by-hand" readOnly rows={6} value={text} onFocus={(e) => e.currentTarget.select()} className="field mt-1 h-auto py-2" />
+    </div>
+  );
+}
+
+export function Partial() {
+  return (
+    <Notice tone="danger" role="alert" className="mt-3">
+      These units cannot finish the whole line before the fire reaches it. The plan holds what it can. Ask for more units.
+    </Notice>
+  );
 }
 
 type SpreadCheck = {
@@ -81,40 +127,38 @@ function SpreadResult({ order, cellM }: { order: Order & { spread_check?: Spread
   if (!check) return null;
   const { held_through: limit, held_double: doubled, alternative } = check;
   return (
-    <div className="mt-3 text-sm">
-      <p role="status" className={limit === 2 ? "font-semibold" : "font-semibold text-destructive"}>
+    <section aria-labelledby="spread-check" className="text-sm">
+      <h3 id="spread-check" className="t-section">If the fire spreads faster</h3>
+      <p className={`mt-1 ${limit === 2 ? "" : "font-semibold text-danger"}`}>
         {limit === null
           ? "Without re-planning, the first order failed at the expected rate."
           : `The first order held through ${limit}× the expected spread rate.`}
         {limit !== 2 ? (doubled ? " It also passed at 2×." : " It failed at 2×.") : null}
       </p>
-      <p className="mt-1 text-ink-soft">
+      <p className="t-caption mt-0.5">
         This simulation tests fixed weather and assignments in 0.2× steps. The map allows re-planning.
       </p>
       {alternative ? (
-        <details>
-          <summary className="min-h-11 cursor-pointer py-3 font-semibold underline underline-offset-4 hover:text-s-mincut focus-visible:outline-2">
-            Review the {metres(alternative.line_cells, cellM)} line that held at 2×
-          </summary>
+        <Fold title={`Review the ${metres(alternative.line_cells, cellM)} line that held at 2×`}>
           <p>Simulation only. The map and order still show the original assignments.</p>
-          <ul className="mt-2 flex flex-col gap-1">
+          <ul className="mt-2 flex flex-col gap-1.5">
             {alternative.units.map(({ uid, jobs }) => {
               const unit = order.units.find((u) => u.uid === uid);
               return unit ? (
                 <li key={uid}>
-                  <strong>{unit.name}</strong> · {task({ ...unit, jobs })}
-                  <span className="t-num block text-ink-soft">
-                    {jobs.map(([r, c, kind]) => `${kind} at row ${r}, col ${c}`).join(" · ")}
+                  <strong>{unit.name}</strong>: {task({ ...unit, jobs })}
+                  <span className="t-caption t-num block">
+                    {jobs.map(([r, c, kind]) => `${kind} at row ${r}, col ${c}`).join("; ")}
                   </span>
                 </li>
               ) : null;
             })}
           </ul>
-        </details>
+        </Fold>
       ) : !doubled ? (
         <p className="mt-1">No tested alternative held at 2× with these units.</p>
       ) : null}
-    </div>
+    </section>
   );
 }
 
@@ -126,7 +170,7 @@ function OrderSheet({ result, meta }: { result: RunResult; meta: Meta }) {
   const settle = result.forecast.settlement;
   const [answer, setAnswer] = useState<CopilotAnswer | null>(null);
   const [asking, setAsking] = useState<"en" | "ta" | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<boolean | null>(null);
 
   const ask = useCallback(async (language: "en" | "ta") => {
     if (!order) return;
@@ -143,127 +187,130 @@ function OrderSheet({ result, meta }: { result: RunResult; meta: Meta }) {
   const text = answer?.ok && answer.text ? answer.text : order?.text ?? "";
   const headline = !order
     ? (sc.crews + sc.helis === 0 ? "No units to send" : "No order needed: the fire does not spread")
-    : [
-        order.line_cells ? `Build ${metres(order.line_cells, sc.cell_m)} of fire line` : "",
-        order.attack_cells ? `put out ${order.attack_cells} burning ${order.attack_cells === 1 ? "edge" : "edges"}` : "",
-      ].filter(Boolean).join(" and ").replace(/^./, (c) => c.toUpperCase()) || "Hold and watch";
+    : headlineOf(order, sc.cell_m);
+  const horizon = Math.round((sc.steps * sc.dt_min) / 60);
+  const ended = (run: RunResult["runs"][number]) => (run.metrics.contained && run.metrics.containment_min != null
+    ? `Contained after ${minutes(run.metrics.containment_min)}` : `Not contained in ${horizon} h`);
 
   const sheet = order
     ? [headline + ".", ...order.units.map((u) => `${u.name}: ${task(u)}${u.first_cell ? `, ${u.travel_km} km ${u.bearing}, on task ${minutes(u.start_min ?? 0)} after the fire started` : ""}${leaveBy(u).text ? `, ${leaveBy(u).text}` : ""}.`), "", text].join("\n")
     : headline;
 
   return (
-    <section aria-label="The order" className="order-summary flex flex-col gap-4">
-      <div>
-        <p className="t-label text-[13px] text-ink-soft">
-          The order{order ? `, ${minutes(order.minute)} after the fire started` : ""}
-        </p>
-        <h2 className="t-title mt-1 text-[1.45rem]">{headline}</h2>
-        {order && !order.feasible && (
-          <p role="alert" className="mt-2 border-l-4 border-flame bg-paper px-3 py-2 text-sm">
-            These units cannot finish the whole line before the fire reaches it. The plan holds what it can. Ask for more units.
-          </p>
-        )}
-        {order ? <SpreadResult order={order} cellM={sc.cell_m} /> : null}
-      </div>
-
-      <dl className="grid grid-cols-3 gap-x-4 border-y border-ink py-3">
-        {[
-          { label: "With this plan", run: mincut, strong: true },
-          { label: "Nearest flame", run: nearest, strong: false },
-          { label: "Nobody acts", run: none, strong: false },
-        ].map(({ label, run, strong }) => (
-          <div key={label}>
-            <dt className="t-label text-[13px] text-ink-soft">{label}</dt>
-            <dd>
-              <span className={`t-figure my-1 block ${strong ? "text-[2rem] text-s-mincut" : "text-[1.6rem] text-ink-soft"}`}>{ha(run.metrics.final_ha)}</span>
-              <span className="t-narrow block text-[13px] leading-tight text-ink-soft">
-                ha burned, {run.metrics.contained && run.metrics.containment_min != null ? `contained after ${minutes(run.metrics.containment_min)}` : `not contained in ${Math.round((sc.steps * sc.dt_min) / 60)} h`}
-              </span>
-            </dd>
-          </div>
-        ))}
-      </dl>
-
-      <p className="text-sm">
-        {!settle ? "There is no built-up ground on this sheet."
-          : settle.earliest_min == null || settle.chance_within_pct[settle.chance_within_pct.length - 1] === 0
-            ? `Left alone, the fire does not reach built-up ground within ${result.forecast.hours[result.forecast.hours.length - 1]} hours in any of the ${result.forecast.members} wind forecasts.`
-            : `Left alone, the fire reaches built-up ground after ${minutes(settle.earliest_min)} at the earliest: in ${result.forecast.hours.map((h, k) => ({ h, p: settle.chance_within_pct[k] })).filter((v) => v.p > 0).map((v) => `${v.p} % of forecasts within ${v.h} h`).join(", ")}.`}
-      </p>
-
-      {order && (
-        <table className="w-full border-collapse text-sm">
-          <caption className="t-label mb-1 text-left text-base">Who does what</caption>
-          <thead>
-            <tr className="border-b border-ink text-left">
-              <th scope="col" className="t-label py-1.5 pr-2 text-[13px] font-semibold">Unit</th>
-              <th scope="col" className="t-label py-1.5 pr-2 text-[13px] font-semibold">Task</th>
-              <th scope="col" className="t-label py-1.5 pr-2 text-[13px] font-semibold">Heading</th>
-              <th scope="col" className="t-label whitespace-nowrap py-1.5 text-right text-[13px] font-semibold">Starts</th>
-            </tr>
-          </thead>
-          <tbody>
-            {order.units.map((u) => (
-              <tr key={u.uid} className="border-b border-rule align-top">
-                <th scope="row" className="whitespace-nowrap py-1.5 pr-3 text-left font-semibold">
-                  <span className={`t-num mr-1.5 inline-flex h-5 w-5 items-center justify-center bg-ink text-[11px] text-paper ${u.kind === "heli" ? "rotate-45" : "rounded-full"}`} aria-hidden>
-                    <span className={u.kind === "heli" ? "-rotate-45" : ""}>{u.uid + 1}</span>
-                  </span>
-                  {u.name}
-                </th>
-                <td className="py-1.5 pr-2">{task(u)}<LeaveLine u={u} /></td>
-                <td className="t-num py-1.5 pr-2">{u.first_cell ? `${u.travel_km} km ${SHORT[u.bearing ?? ""] ?? u.bearing}` : ""}</td>
-                <td className="t-num whitespace-nowrap py-1.5 text-right">{u.first_cell ? minutes(u.start_min ?? 0) : ""}</td>
-              </tr>
-            ))}
-          </tbody>
-          {order.units.some((u) => leaveBy(u).text) && (
-            <tfoot><tr><td colSpan={4} className="pt-1.5 text-[12px] leading-snug text-ink-soft">{LEAVE_NOTE}</td></tr></tfoot>
-          )}
-        </table>
-      )}
-
-      {order && (
+    <section id="order" aria-label="The order" data-state="proposed" className="order scroll-mt-4">
+      <div className="order-edge" />
+      <div className="order-body flex flex-col gap-5">
         <div>
-          <h3 className="t-label text-base">Briefing for the commander</h3>
-          <p lang={answer?.ok ? answer.language : "en"} className={`mt-1 text-ink ${answer?.ok && answer.language === "ta" ? "text-[15px] leading-relaxed" : "t-dispatch"}`}>{text}</p>
-          <p className="t-num mt-2 text-[12px] leading-snug text-ink-soft" aria-live="polite">
-            {asking ? "Asking the hosted model."
-              : answer?.ok ? `Written by the hosted model ${answer.model} in ${answer.seconds} s. Every number in it was found in the incident state.`
-                : answer ? `Kept the checked text: ${answer.reason}${answer.unsupported_numbers?.length ? ` (${answer.unsupported_numbers.join(", ")})` : ""}.`
-                  : `Written from the plan by a fixed template. ${order.unsupported_numbers.length === 0 ? "Number check passed." : `Number check failed on: ${order.unsupported_numbers.join(", ")}.`}`}
+          <p className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm">
+            <strong className="text-s-mincut">Proposed response, not in force</strong>
+            {order && <span className="t-num text-ink-soft">Order at +{minutes(order.minute)}</span>}
           </p>
-          <div className="mt-3 flex flex-wrap gap-2 print:hidden">
-            <Button type="button" variant="outline" className="h-9 gap-1.5 rounded-sm" onClick={() => { void navigator.clipboard.writeText(sheet).then(() => setCopied(true)); }}>
-              <Copy /> {copied ? "Copied" : "Copy the order"}
-            </Button>
-            <Button type="button" variant="outline" className="h-9 gap-1.5 rounded-sm" onClick={() => window.print()}>
-              <Printer /> Print
-            </Button>
-            {meta.copilot && (
-              <>
-                <Button type="button" variant="outline" className="h-9 gap-1.5 rounded-sm" disabled={asking !== null} onClick={() => ask("en")}>
-                  <Sparkles /> Rewrite
-                </Button>
-                <Button type="button" variant="outline" className="h-9 gap-1.5 rounded-sm" disabled={asking !== null} onClick={() => ask("ta")}>
-                  <Languages /> In Tamil
-                </Button>
-                {answer && (
-                  <Button type="button" variant="ghost" className="h-9 gap-1.5 rounded-sm" onClick={() => setAnswer(null)}>
-                    <RotateCcw /> Template text
-                  </Button>
-                )}
-              </>
-            )}
-          </div>
-          {meta.copilot && (
-            <p className="mt-2 text-[12px] leading-snug text-ink-soft print:hidden">
-              Rewrite and In Tamil send this incident state to a hosted model ({meta.copilot_model}, Adaption) and need a connection. Everything else on this page runs on this machine.
-            </p>
-          )}
+          <h2 className="t-order mt-1">{headline}</h2>
+          {order && !order.feasible && <Partial />}
         </div>
-      )}
+
+        <div>
+          <div className="mb-2 flex flex-wrap items-end gap-x-3 gap-y-1">
+            <p className="t-figure text-[2.25rem]">{ha(mincut.metrics.final_ha)} <span className="text-xl">ha</span></p>
+            <p className="pb-0.5 text-sm leading-[1.125rem]">
+              projected to burn with this plan<br />
+              <strong className={mincut.metrics.contained ? "text-ok" : "text-danger"}>{mincut.metrics.contained ? `Contained in simulation after ${minutes(mincut.metrics.containment_min ?? 0)}` : ended(mincut)}</strong>
+            </p>
+          </div>
+          <OutcomeRows
+            caption="Projected area burned under each response"
+            rows={[
+              { key: "mincut", label: "This plan", area: mincut.metrics.final_ha, state: ended(mincut) },
+              { key: "nearest", label: "Nearest flame", area: nearest.metrics.final_ha, state: ended(nearest) },
+              { key: "none", label: "Nobody acts", area: none.metrics.final_ha, state: ended(none) },
+            ]}
+          />
+        </div>
+
+        {order && (
+          <table className="rows">
+            <caption className="t-section">Who does what</caption>
+            <thead>
+              <tr><th scope="col">Unit and task</th><th scope="col" className="num">Distance</th><th scope="col" className="num">Starts at</th></tr>
+            </thead>
+            <tbody>
+              {order.units.map((u) => (
+                <tr key={u.uid}>
+                  <th scope="row" className="font-normal">
+                    <span className="flex gap-2">
+                      <UnitMark n={u.uid + 1} air={u.kind === "heli"} off={!u.first_cell} />
+                      <span className="min-w-0 pt-0.5">
+                        <strong className="block font-semibold">{u.name}</strong>
+                        {task(u)}
+                        <LeaveLine u={u} />
+                      </span>
+                    </span>
+                  </th>
+                  <td className="num whitespace-nowrap">{u.first_cell ? `${u.travel_km} km ${SHORT[u.bearing ?? ""] ?? u.bearing}` : ""}</td>
+                  <td className="num whitespace-nowrap">{u.first_cell ? minutes(u.start_min ?? 0) : "No start"}</td>
+                </tr>
+              ))}
+            </tbody>
+            {order.units.some((u) => leaveBy(u).text) && (
+              <tfoot><tr><td colSpan={3} className="t-caption">{LEAVE_NOTE}</td></tr></tfoot>
+            )}
+          </table>
+        )}
+
+        {order ? <SpreadResult order={order} cellM={sc.cell_m} /> : null}
+
+        <section aria-labelledby="built-up" className="text-sm">
+          <h3 id="built-up" className="t-section">If nobody acts</h3>
+          <p className="mt-1">
+            {!settle ? "There is no built-up ground on this sheet."
+              : settle.earliest_min == null || settle.chance_within_pct[settle.chance_within_pct.length - 1] === 0
+                ? `The fire does not reach built-up ground within ${result.forecast.hours[result.forecast.hours.length - 1]} hours in any of the ${result.forecast.members} wind forecasts.`
+                : `The fire reaches built-up ground after ${minutes(settle.earliest_min)} at the earliest: in ${result.forecast.hours.map((h, k) => ({ h, p: settle.chance_within_pct[k] })).filter((v) => v.p > 0).map((v) => `${v.p} % of forecasts within ${v.h} h`).join(", ")}.`}
+          </p>
+        </section>
+
+        {order && (
+          <section aria-labelledby="briefing">
+            <h3 id="briefing" className="t-section">Briefing for the commander</h3>
+            <p lang={answer?.ok ? answer.language : "en"} className={`mt-1 ${answer?.ok && answer.language === "ta" ? "leading-relaxed" : "t-dispatch"}`}>{text}</p>
+            <p className="t-caption t-num mt-1.5" aria-live="polite">
+              {asking ? "Asking the hosted model."
+                : answer?.ok ? `Written by the hosted model ${answer.model} in ${answer.seconds} s. Every number in it was found in the incident state. Read it through before using it.`
+                  : answer ? `Kept the checked text: ${answer.reason}${answer.unsupported_numbers?.length ? ` (${answer.unsupported_numbers.join(", ")})` : ""}.`
+                    : `Written from the plan by a fixed template. ${order.unsupported_numbers.length === 0 ? "Number check passed." : `Number check failed on: ${order.unsupported_numbers.join(", ")}.`}`}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2 print:hidden">
+              <Button type="button" variant="outline" onClick={() => { void copyText(sheet).then(setCopied); }}>
+                <Copy aria-hidden /> {copied ? "Copied" : "Copy the order"}
+              </Button>
+              <Button type="button" variant="outline" onClick={() => window.print()}>
+                <Printer aria-hidden /> Print
+              </Button>
+              {meta.copilot && (
+                <>
+                  <Button type="button" variant="outline" disabled={asking !== null} onClick={() => ask("en")}>
+                    <Sparkles aria-hidden /> Rewrite
+                  </Button>
+                  <Button type="button" variant="outline" disabled={asking !== null} onClick={() => ask("ta")}>
+                    <Languages aria-hidden /> In Tamil
+                  </Button>
+                  {answer && (
+                    <Button type="button" variant="ghost" onClick={() => setAnswer(null)}>
+                      <RotateCcw aria-hidden /> Template text
+                    </Button>
+                  )}
+                </>
+              )}
+            </div>
+            {copied === false && <CopyByHand text={sheet} />}
+            {meta.copilot && (
+              <p className="t-caption mt-2 print:hidden">
+                Rewrite and In Tamil send this incident state to a hosted model ({meta.copilot_model}, Adaption) and need a connection. Everything else on this page runs on this machine.
+              </p>
+            )}
+          </section>
+        )}
+      </div>
     </section>
   );
 }
@@ -288,18 +335,16 @@ export function IncidentView({ meta, active, live, onOpened }: { meta: Meta; act
   const [horizon, setHorizon] = useState(2);
   const [closeUp, setCloseUp] = useState(true);
   const [district, setDistrict] = useState<District | null>(null);
+  const [noRegion, setNoRegion] = useState(false);
   const [latText, setLatText] = useState("");
   const [lonText, setLonText] = useState("");
   const started = useRef(false);
-  const wide = useSyncExternalStore(
-    (notify) => {
-      const mq = window.matchMedia("(min-width: 1280px)");
-      mq.addEventListener("change", notify);
-      return () => mq.removeEventListener("change", notify);
-    },
-    () => window.matchMedia("(min-width: 1280px)").matches,
-    () => true,
-  );
+  const latest = useRef(0);                                    // a slow answer must never replace a newer one
+  const [reading, setReading] = useState(false);               // clicks only read the map
+  const [editing, setEditing] = useState(false);               // below three columns, the settings fold away
+  const editor = useRef<HTMLButtonElement>(null);
+  const [large, setLarge] = useState(false);
+  const wide = useMedia("(min-width: 1280px)") && !large;
 
   const body = useCallback((v: RunRequest, src: Source): RunRequest => (
     src === "forecast" && hour ? { ...v, wind_speed: null, wind_from: null, forecast_start: hour }
@@ -310,21 +355,24 @@ export function IncidentView({ meta, active, live, onOpened }: { meta: Meta; act
   const dirty = ran !== JSON.stringify(body(q, source));
 
   const run = useCallback(async (v: RunRequest, src: Source) => {
+    if (v.crews + v.helis === 0) { setError("Set at least one ground crew or helicopter. With no units there is no response to plan."); return; }
     const send = body(v, src);
+    const mine = ++latest.current;
     setBusy(true);
     setError(null);
     try {
       const anywhere = send.lat != null && send.lon != null;
       const [res, lay] = await Promise.all([postRun(send), anywhere ? getSheet(send.lat!, send.lon!) : getSite(send.site)]);
+      if (mine !== latest.current) return;
       setLayers(lay);
       setResult(res);
       setRan(JSON.stringify(send));
       setStep(res.runs[2].order?.step ?? 0);      // open on the moment the order is given
       setPlaying(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong planning this fire.");
+      if (mine === latest.current) setError(e instanceof Error ? e.message : "Something went wrong planning this fire.");
     } finally {
-      setBusy(false);
+      if (mine === latest.current) setBusy(false);
     }
   }, [body]);
 
@@ -337,7 +385,7 @@ export function IncidentView({ meta, active, live, onOpened }: { meta: Meta; act
   useEffect(() => {
     if (!meta.district) return;
     let live = true;
-    getDistrict().then((d) => { if (live) setDistrict(d); }).catch(() => { /* the four sheets still work without the region map */ });
+    getDistrict().then((d) => { if (live) setDistrict(d); }).catch(() => { if (live) setNoRegion(true); /* the four sheets still work without the region map */ });
     return () => { live = false; };
   }, [meta.district]);
 
@@ -356,7 +404,7 @@ export function IncidentView({ meta, active, live, onOpened }: { meta: Meta; act
     if (!active) return;
     function onKey(e: KeyboardEvent) {
       const el = e.target as HTMLElement | null;
-      if (!result || (el && el.closest("input, select, textarea, button, [role=slider], [role=combobox], [role=listbox], [role=tab]"))) return;
+      if (!result || (el && el.closest("input, select, textarea, button, canvas, summary, a, dialog, [role=slider], [role=combobox], [role=listbox], [role=tab], [role=dialog]"))) return;
       if (e.key === "ArrowRight") { setPlaying(false); setStep((s) => Math.min(maxStep, s + 1)); e.preventDefault(); }
       if (e.key === "ArrowLeft") { setPlaying(false); setStep((s) => Math.max(0, s - 1)); e.preventDefault(); }
       if (e.key === " ") { setPlaying((p) => !p); e.preventDefault(); }
@@ -398,22 +446,7 @@ export function IncidentView({ meta, active, live, onOpened }: { meta: Meta; act
   }), [showChance, result, horizon, busy, dirty, q.ignition_cell]);
 
   // Close-up: a square window around the fire, the planned line and the ground likely to burn in four hours.
-  const view = useMemo(() => {
-    if (!closeUp || !result || !layers) return null;
-    const run = result.runs[2];
-    const { rows, cols } = layers;
-    const likely = result.forecast.burn_chance_pct[2];
-    let r0 = result.scenario.ignition[0], r1 = r0, c0 = result.scenario.ignition[1], c1 = c0;
-    for (let k = 0; k < run.burn_step.length; k++) {
-      if (run.burn_step[k] < 0 && run.line_step[k] < 0 && run.plan_step[k] < 0 && likely[k] < 50) continue;
-      const r = Math.floor(k / cols), c = k % cols;
-      r0 = Math.min(r0, r); r1 = Math.max(r1, r); c0 = Math.min(c0, c); c1 = Math.max(c1, c);
-    }
-    const size = Math.min(rows, cols, Math.max(24, Math.max(r1 - r0, c1 - c0) + 1 + 10));
-    const row = Math.max(0, Math.min(rows - size, Math.round((r0 + r1 + 1) / 2 - size / 2)));
-    const col = Math.max(0, Math.min(cols - size, Math.round((c0 + c1 + 1) / 2 - size / 2)));
-    return size >= Math.min(rows, cols) ? null : { row, col, size };
-  }, [closeUp, result, layers]);
+  const view = useMemo(() => (closeUp && result && layers ? focusOn(result, layers) : null), [closeUp, result, layers]);
 
   const where = useMemo(() => {
     if (!result) return "";
@@ -424,41 +457,28 @@ export function IncidentView({ meta, active, live, onOpened }: { meta: Meta; act
     return `${km.toFixed(1)} km ${compass((Math.atan2(dc, -dr) * 180) / Math.PI)} of the station`;
   }, [result]);
 
+  const sc = result?.scenario;
+  const windText = sc && (sc.forecast
+    ? { speed: sc.forecast.now.wind_speed, from: sc.forecast.now.wind_from } : { speed: sc.wind_speed[0], from: sc.wind_from[0] });
+  const sourceName = sc && (sc.forecast ? "from the forecast" : sc.observed_weather ? "as typed" : "as recorded");
+  const plan = result?.runs[2];
+
+  function goTyped() {
+    const lat = Number(latText), lon = Number(lonText);
+    if (!latText.trim() || !lonText.trim() || !Number.isFinite(lat) || !Number.isFinite(lon)) {
+      setError("Type the latitude and the longitude as numbers, for example 11.41 and 76.70.");
+      return;
+    }
+    goTo(lat, lon);
+  }
+
   const form = (
-    <form className="flex flex-col gap-5 print:hidden" onSubmit={(e) => { e.preventDefault(); void run(q, source); }}>
+    <form className="flex flex-col gap-4 min-[960px]:max-[1279px]:grid min-[960px]:max-[1279px]:grid-cols-3 min-[960px]:max-[1279px]:gap-x-8" onSubmit={(e) => { e.preventDefault(); void run(q, source); if (!wide) { setEditing(false); editor.current?.focus(); } }}>
       <fieldset className="flex min-w-0 flex-col gap-3">
-        <legend className="t-label mb-2 text-base">Where</legend>
+        <legend className="t-section mb-2">Location</legend>
         {district && <DistrictMap district={district} box={onRegion.box} fire={onRegion.fire} onPick={goTo} />}
-        {district && (
-          <div>
-            <span id="inc-pos-label" className="t-label mb-1 block text-[13px] text-ink-soft">Or type a position</span>
-            <div className="flex gap-2" role="group" aria-labelledby="inc-pos-label">
-              <input
-                inputMode="decimal" placeholder="Lat" aria-label="Latitude, degrees north" value={latText}
-                onChange={(e) => setLatText(e.target.value)}
-                className="t-num h-9 w-0 min-w-0 flex-1 rounded-sm border border-input bg-paper px-2 text-sm"
-              />
-              <input
-                inputMode="decimal" placeholder="Lon" aria-label="Longitude, degrees east" value={lonText}
-                onChange={(e) => setLonText(e.target.value)}
-                className="t-num h-9 w-0 min-w-0 flex-1 rounded-sm border border-input bg-paper px-2 text-sm"
-              />
-              <Button
-                type="button" variant="outline" className="h-9 shrink-0 rounded-sm px-3"
-                onClick={() => {
-                  const lat = Number(latText), lon = Number(lonText);
-                  if (!latText.trim() || !lonText.trim() || !Number.isFinite(lat) || !Number.isFinite(lon)) {
-                    setError("Type the latitude and the longitude as numbers, for example 11.41 and 76.70.");
-                    return;
-                  }
-                  goTo(lat, lon);
-                }}
-              >
-                Go
-              </Button>
-            </div>
-          </div>
-        )}
+        {/* The place the region map will take, so the settings under it do not move when it arrives. */}
+        {!district && meta.district && !noRegion && <div aria-hidden><div className="aspect-[144/158] bg-[#cbd7e0]" /><div className="mt-1 h-[18px]" /></div>}
         <Pick
           id="inc-site" label="Map sheet"
           options={anywhere ? [{ id: "district", name: "Marked on the region map" }, ...meta.sites] : meta.sites}
@@ -472,17 +492,38 @@ export function IncidentView({ meta, active, live, onOpened }: { meta: Meta; act
             void run(v, source);
           }}
         />
-        <p className="text-[13px] leading-snug text-ink-soft">
+        <p className="t-caption">
           {district
             ? (anywhere || q.ignition_cell
               ? "Fire marked. Click the large map to place it more exactly, or the region map to go somewhere else."
               : "Click the region map, or type a position, to plan a fire anywhere. Until you do, an example fire is shown.")
             : (q.ignition_cell ? "Fire marked on the map. Click again to move it." : "Click the map where the fire is. Until you do, an example fire is shown.")}
         </p>
+        {district && (
+          <Fold title={anywhere ? `At ${latText}° N, ${lonText}° E` : "Type a position"} className="-my-2">
+            <div className="grid grid-cols-[1fr_1fr_auto] items-end gap-2" role="group" aria-label="Position of the fire"
+              // Enter goes to the typed position. Left to the form, it would plan the old fire again.
+              onKeyDown={(e) => { if (e.key === "Enter" && e.target instanceof HTMLInputElement) { e.preventDefault(); goTyped(); } }}
+            >
+              <label className="t-label min-w-0 text-ink-soft">Latitude, ° N
+                <input inputMode="decimal" placeholder="11.41" value={latText} onChange={(e) => setLatText(e.target.value)} className="field mt-1" />
+              </label>
+              <label className="t-label min-w-0 text-ink-soft">Longitude, ° E
+                <input inputMode="decimal" placeholder="76.70" value={lonText} onChange={(e) => setLonText(e.target.value)} className="field mt-1" />
+              </label>
+              <Button
+                type="button" variant="outline"
+                onClick={goTyped}
+              >
+                Go
+              </Button>
+            </div>
+          </Fold>
+        )}
       </fieldset>
 
-      <fieldset className="flex min-w-0 flex-col gap-3.5">
-        <legend className="t-label mb-2 text-base">Weather</legend>
+      <fieldset className="flex min-w-0 flex-col gap-3">
+        <legend className="t-section mb-2">Weather</legend>
         <Pick
           id="inc-source" label="Use"
           options={SOURCES.filter((s) => s.id !== "forecast" || hour)}
@@ -496,7 +537,7 @@ export function IncidentView({ meta, active, live, onOpened }: { meta: Meta; act
               text={ahead === 0 ? "now" : `${hm(hour)} ${dayWord(hour, nowHour)}`}
               onChange={setAhead}
             />
-            <p className="text-[13px] leading-snug text-ink-soft">
+            <p className="t-caption">
               Wind and fuel moisture follow the forecast hour by hour from {hm(hour)}. Fetched {whenText(live.fetched_at ?? nowHour, todayText())}
               {live.stale ? `, ${Math.round((live.age_min ?? 0) / 60)} h ago: check it against what you see` : ""}.
             </p>
@@ -515,113 +556,140 @@ export function IncidentView({ meta, active, live, onOpened }: { meta: Meta; act
         )}
       </fieldset>
 
-      <fieldset className="flex min-w-0 flex-col gap-3.5">
-        <legend className="t-label mb-2 text-base">Units</legend>
+      <fieldset className="flex min-w-0 flex-col gap-3">
+        <legend className="t-section mb-2">Units</legend>
         <Dial label="Ground crews" value={q.crews} min={0} max={8} text={String(q.crews)} onChange={(crews) => change({ crews })} />
         <Dial label="Helicopters" value={q.helis} min={0} max={3} text={String(q.helis)} onChange={(helis) => change({ helis })} />
         <Dial label="Set out after" value={q.dispatch_min} min={0} max={120} step={10} text={`${q.dispatch_min} min`} onChange={(dispatch_min) => change({ dispatch_min })} />
         {anywhere
-          ? <p className="text-[13px] leading-snug text-ink-soft">Units wait at the most built-up block on the sheet, or at its south edge where nothing is built.</p>
+          ? <p className="t-caption">Units wait at the most built-up block on the sheet, or at its south edge where nothing is built.</p>
           : <Pick id="inc-station" label="Waiting at" options={meta.stations} value={q.station} onChange={(station) => change({ station })} />}
       </fieldset>
 
-      <Button type="submit" disabled={busy} className="h-10 rounded-sm text-[15px]">
-        {busy ? "Planning" : dirty ? "Plan the response" : "Plan again"}
-      </Button>
+      <div className="sticky bottom-0 z-10 -mx-4 -mb-4 rounded-b-xl bg-rail px-4 pt-2 pb-4 min-[960px]:max-[1279px]:static min-[960px]:max-[1279px]:col-start-3 min-[960px]:max-[1279px]:p-0">
+        <Button type="submit" disabled={busy} size="lg" className="w-full">
+          {busy ? "Planning…" : dirty ? "Plan the response" : "Plan again"}
+        </Button>
+      </div>
     </form>
   );
 
   return (
-    <div className="grid grid-cols-1 gap-x-6 gap-y-4 xl:grid-cols-[236px_minmax(0,1fr)_minmax(360px,420px)]">
-      <aside className="xl:border-r xl:border-rule xl:pr-7 print:hidden">
-        {wide ? form : (
-          <details>
-            <summary className="t-label flex min-h-11 cursor-pointer items-center text-base">Place, weather and units</summary>
-            <div className="mt-3 max-w-md">{form}</div>
-          </details>
-        )}
-      </aside>
-
-      <div className="min-w-0">
-        {error && <p role="alert" className="mb-4 border-l-4 border-destructive bg-paper px-4 py-3 text-sm">{error}</p>}
-        {!result || !layers ? (
-          <p className="t-label py-24 text-center text-ink-soft">{busy ? "Planning the response" : "Mark a fire to plan a response."}</p>
+    <div className="work" data-large={large}>
+      <div className="work-head">
+        {!result || !layers || !sc || !windText || !plan ? (
+          <>
+            <h2 className="t-title">{busy ? "Planning the response" : "Plan a response"}</h2>
+            {busy && <div aria-hidden className="h-[6.625rem] min-[640px]:h-[3.375rem] min-[960px]:h-[1.875rem]" />}
+          </>
         ) : (
           <>
-            <h2 className="t-title text-[clamp(1.1rem,1.5vw,1.4rem)]">
-              {result.scenario.place_text
-                ? `Fire reported ${result.scenario.place_text}${where ? `, ${where}` : ""}`
-                : `${result.scenario.site_name} · ${result.scenario.reported_cell ? "Reported fire" : "Example fire"}`}
-            </h2>
-            <p className="mt-1.5 max-w-[78ch] text-sm text-ink-soft">
-              {!result.scenario.place_text && where && <>{where}. </>}
-              {result.scenario.forecast
-                ? `Forecast from ${hm(result.scenario.forecast.start)} on ${result.scenario.forecast.start.slice(8, 10)}.${result.scenario.forecast.start.slice(5, 7)}.: wind ${result.scenario.forecast.now.wind_speed.toFixed(1)} m/s from the ${compass(result.scenario.forecast.now.wind_from)}, ${result.scenario.forecast.now.temperature.toFixed(0)} °C, humidity ${result.scenario.forecast.now.humidity} %, changing hour by hour. Fuel ${result.scenario.forecast.dryness_text}.${result.scenario.forecast.rain_in_run_mm > 0 ? ` ${result.scenario.forecast.rain_in_run_mm} mm of rain in the following 16 h.` : ""} Fetched ${whenText(result.scenario.forecast.fetched_at, todayText())}, for a point ${result.scenario.forecast.point_km.toFixed(0)} km away.`
-                : result.scenario.observed_weather
-                ? `Wind ${result.scenario.wind_speed[0].toFixed(1)} m/s from the ${compass(result.scenario.wind_from[0])}. Fuel ${result.scenario.dryness_text ?? ""}. Both assumed to hold.`
-                : `${result.scenario.condition_text}, on the recorded weather of ${result.scenario.weather_start.slice(6, 8)}.${result.scenario.weather_start.slice(4, 6)}.${result.scenario.weather_start.slice(0, 4)}.`}
-              {" "}{result.scenario.crews} ground {result.scenario.crews === 1 ? "crew" : "crews"} and {result.scenario.helis} {result.scenario.helis === 1 ? "helicopter" : "helicopters"} set out after {result.scenario.dispatch_delay * result.scenario.dt_min} minutes.
-              {result.scenario.place_text && ` ${result.scenario.forecast ? "Dryness scale" : "Weather record and dryness scale"}: ${result.scenario.weather_site_name}, ${result.scenario.weather_km.toFixed(0)} km away.`}
-            </p>
-
-            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-medium">
-              <span>★ Ignition</span><span><b className="text-flame">■</b> Burning</span>
-              <span><b className="text-s-mincut">╌</b> Planned line</span><span>● Units</span>
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
+              <h2 className="t-title">
+                {sc.place_text ? `Fire reported ${sc.place_text}` : `${sc.site_name}, ${sc.reported_cell ? "reported fire" : "example fire"}`}
+              </h2>
+              <Popover>
+                <PopoverTrigger className="quiet shrink-0 print:hidden">Conditions {sourceName}<ChevronDown aria-hidden className="size-3.5" /></PopoverTrigger>
+                <PopoverContent side="bottom">
+                  <PopoverTitle className="t-section mb-1">Where these conditions come from</PopoverTitle>
+                  <Conditions sc={sc} where={where} />
+                </PopoverContent>
+              </Popover>
             </div>
-            <div className={`mt-2 max-w-[min(100%,66vh)] ${busy ? "opacity-60" : ""}`}>
+            <p className="text-[0.9375rem] min-[960px]:hidden print:hidden">
+              <strong className="t-num">{ha(plan.metrics.final_ha)} ha projected</strong>, {plan.metrics.contained ? `contained after ${minutes(plan.metrics.containment_min ?? 0)}` : "not contained"}
+            </p>
+            <dl className="facts">
+              <div><dt>Wind</dt><dd>{windText.speed.toFixed(1)} m/s from {compass(windText.from)}</dd></div>
+              <div><dt>Fuel</dt><dd>{(sc.forecast?.dryness_text ?? sc.dryness_text ?? "as recorded").split(",")[0]}</dd></div>
+              <div><dt className="sr-only">Units</dt><dd>{sc.crews} {sc.crews === 1 ? "crew" : "crews"}, {sc.helis} {sc.helis === 1 ? "helicopter" : "helicopters"} at +{sc.dispatch_delay * sc.dt_min} min</dd></div>
+            </dl>
+            <div className="hidden text-sm print:block"><Conditions sc={sc} where={where} /></div>
+            {(dirty || busy) && (
+              <Notice tone="info" role="status" className="mt-2 print:flex">
+                {busy ? "Planning… The map and order still show the last plan." : "Inputs changed. Plan the response to update this map and order."}
+              </Notice>
+            )}
+          </>
+        )}
+        {error && <Notice tone="danger" role="alert" className="mt-2">{error}</Notice>}
+        {!wide && (
+          <div className="mt-1.5 flex items-center gap-5 print:hidden">
+            <Button ref={editor} variant="outline" aria-expanded={editing} aria-controls="plan-settings" onClick={() => setEditing(!editing)}>
+              <SlidersHorizontal aria-hidden /> {editing ? "Close the settings" : "Edit scenario"}
+            </Button>
+            {result && <a href="#order" className="quiet min-h-11! min-[960px]:hidden">Review the response</a>}
+          </div>
+        )}
+      </div>
+
+      <aside id="plan-settings" aria-label="Scenario" data-open={!wide && editing} hidden={!wide && !editing} className="work-rail rail print:hidden">{form}</aside>
+
+      <div className="work-center">
+        {!result || !layers || !sc ? (
+          <Blank busy={busy} className={busy ? "min-h-[min(100vw,85dvh)]" : ""} title={busy ? "Planning the response" : "No plan yet"}>
+            {busy ? "Simulating the fire and three responses on this machine." : "Mark a fire on the region map or type its position, then plan the response."}
+          </Blank>
+        ) : (
+          <>
+            <div className={`work-map ${busy ? "opacity-60" : ""}`}>
               <FireMap
+                collar
                 layers={layers}
-                scenario={result.scenario}
+                scenario={sc}
                 run={result.runs[2]}
                 step={step}
                 marks={marks}
                 view={view}
-                onPick={(cell) => { const v = { ...q, ignition_cell: cell }; setQ(v); void run(v, source); }}
-                label={`Map of ${result.scenario.site_name} at ${Math.round(step * result.scenario.dt_min)} minutes under the planned response. Click to mark where the fire is.`}
+                hint={reading ? "Read only: click a cell to inspect it." : "Click the map to move the fire."}
+                onPick={reading || busy ? undefined : (cell) => { const v = { ...q, ignition_cell: cell }; setQ(v); void run(v, source); }}
+                label={`Map of ${sc.site_name} at ${Math.round(step * sc.dt_min)} minutes under the planned response.`}
               />
-            </div>
-
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm print:hidden">
-              <label className="flex min-h-8 items-center gap-2">
-                <Switch checked={closeUp} onCheckedChange={setCloseUp} />
-                Close-up{view ? `, ${((view.size * result.scenario.cell_m) / 1000).toFixed(1)} km across` : ""}
-              </label>
-              <label className="flex min-h-8 items-center gap-2">
-                <Switch checked={showChance} onCheckedChange={setShowChance} />
-                Shade where the fire goes if nobody acts, within
-              </label>
-              <div role="radiogroup" aria-label="Forecast time" className="flex gap-1">
-                {result.forecast.hours.map((h, i) => (
-                  <button
-                    key={h}
-                    type="button"
-                    role="radio"
-                    aria-checked={horizon === i}
-                    disabled={!showChance}
-                    onClick={() => setHorizon(i)}
-                    className={`t-num min-h-8 min-w-11 rounded-sm border px-2 text-sm disabled:opacity-40 ${horizon === i ? "border-ink bg-ink text-paper" : "border-input bg-paper"}`}
-                  >
-                    {h} h
-                  </button>
-                ))}
+              <div className="mt-1.5">
+                <Transport scenario={sc} step={step} maxStep={maxStep} playing={playing} onStep={setStep} onPlay={setPlaying} />
               </div>
-            </div>
-            <p className="mt-1 max-w-[78ch] text-[12px] leading-snug text-ink-soft print:hidden">
-              Orange shading is the share of {result.forecast.members} forecasts, with the wind varied by 15° and 20 %, in which a cell burns in that time. The outline marks one half. Dashed blue is line still to be built, numbered marks are the units.
-            </p>
-
-            <div className="mt-4 border-t border-ink pt-3 print:hidden">
-              <Timeline result={result} step={step} maxStep={maxStep} playing={playing} showNone onStep={setStep} onPlay={setPlaying} />
+              <div className="mt-2 flex items-start gap-4">
+                <div className="min-w-0 flex-1"><MapLegend core /></div>
+                <Popover>
+                  <PopoverTrigger render={<Button variant="outline" className="shrink-0 print:hidden" />}><Layers aria-hidden /> Map options</PopoverTrigger>
+                  <PopoverContent className="flex flex-col gap-3">
+                    <PopoverTitle className="t-section">Map options</PopoverTitle>
+                    <label className="flex min-h-8 cursor-pointer items-start justify-between gap-3">
+                      <span>Close-up<span className="t-caption block">{view ? `Showing ${((view.size * sc.cell_m) / 1000).toFixed(1)} of ${((layers.cols * sc.cell_m) / 1000).toFixed(1)} km` : `Showing the full ${((layers.cols * sc.cell_m) / 1000).toFixed(1)} km sheet`}</span></span>
+                      <Switch checked={closeUp} onCheckedChange={setCloseUp} />
+                    </label>
+                    <label className="hidden min-h-8 cursor-pointer items-start justify-between gap-3 min-[1280px]:flex">
+                      <span>Larger map<span className="t-caption block">Folds the settings away</span></span>
+                      <Switch checked={large} onCheckedChange={setLarge} />
+                    </label>
+                    <label className="flex min-h-8 cursor-pointer items-start justify-between gap-3">
+                      <span>Shade where the fire goes if nobody acts<span className="t-caption block">Share of {result.forecast.members} forecasts, wind varied by 15° and 20 %</span></span>
+                      <Switch checked={showChance} onCheckedChange={setShowChance} />
+                    </label>
+                    <Choice label="Shade the chance of burning within" disabled={!showChance} value={horizon} onChange={setHorizon} options={result.forecast.hours.map((h, i) => ({ id: i, name: `${h} h` }))} />
+                    <label className="flex min-h-8 cursor-pointer items-start justify-between gap-3">
+                      <span>Read only<span className="t-caption block">Clicks inspect a cell and never move the fire</span></span>
+                      <Switch checked={reading} onCheckedChange={setReading} />
+                    </label>
+                  </PopoverContent>
+                </Popover>
+              </div>
+              {showChance && (
+                <p className="mt-2 flex items-center gap-2 text-[0.8125rem] leading-[1.125rem]">
+                  <span aria-hidden className="swatch h-3 w-14 shrink-0 border border-flame" style={{ background: "linear-gradient(to right, rgba(240,80,30,.08), rgba(240,80,30,.35))" }} />
+                  <span>Forecast, not the fire at +{minutes(step * sc.dt_min)}: chance of burning within {result.forecast.hours[horizon]} h if nobody acts. The outline marks one half.</span>
+                </p>
+              )}
             </div>
           </>
         )}
       </div>
 
-      <aside className="min-w-0">
+      <div className="work-order flex min-w-0 flex-col gap-4">
         {/* keyed on the request, so a new plan starts from the template text again */}
-        {result && <OrderSheet key={ran} result={result} meta={meta} />}
+        {result && <div className={dirty || busy ? "opacity-60" : ""}><OrderSheet key={ran} result={result} meta={meta} /></div>}
         {result && ranRequest && (
-          <div className="mt-8 border-t border-ink pt-5 print:hidden">
+          <div className="rail print:hidden">
             <OpenIncident
               key={ran} request={ranRequest} crews={ranRequest.crews} helis={ranRequest.helis} stale={dirty || busy} onOpened={onOpened}
               fire={ranRequest.lat != null && ranRequest.lon != null
@@ -630,12 +698,31 @@ export function IncidentView({ meta, active, live, onOpened }: { meta: Meta; act
             />
           </div>
         )}
-        {result && (
-          <div className="mt-8 border-t border-ink pt-5 print:hidden">
-            <Ledger result={result} />
-          </div>
-        )}
-      </aside>
+      </div>
+
+      {result && (
+        <div className="work-more flex min-w-0 flex-col gap-7 pt-3 print:hidden">
+          <TrendChart result={result} step={step} maxStep={maxStep} showNone onStep={setStep} onPlay={setPlaying} />
+          <Ledger result={result} />
+        </div>
+      )}
     </div>
+  );
+}
+
+/** The full account of the weather and place behind a plan: source, time, distance and what is assumed. */
+function Conditions({ sc, where }: { sc: RunResult["scenario"]; where: string }) {
+  const f = sc.forecast;
+  return (
+    <p className="leading-relaxed">
+      {where && <>The fire is {where}. </>}
+      {f
+        ? `Forecast from ${hm(f.start)} on ${f.start.slice(8, 10)}.${f.start.slice(5, 7)}.: wind ${f.now.wind_speed.toFixed(1)} m/s from the ${compass(f.now.wind_from)}, ${f.now.temperature.toFixed(0)} °C, humidity ${f.now.humidity} %, changing hour by hour. Fuel ${f.dryness_text}.${f.rain_in_run_mm > 0 ? ` ${f.rain_in_run_mm} mm of rain in the following 16 h.` : ""} Fetched ${whenText(f.fetched_at, todayText())}, for a point ${f.point_km.toFixed(0)} km away.`
+        : sc.observed_weather
+          ? `Wind ${sc.wind_speed[0].toFixed(1)} m/s from the ${compass(sc.wind_from[0])} and fuel ${sc.dryness_text ?? ""}, as typed on this desk. Both are assumed to hold.`
+          : `${sc.condition_text}, on the recorded weather of ${sc.weather_start.slice(6, 8)}.${sc.weather_start.slice(4, 6)}.${sc.weather_start.slice(0, 4)}.`}
+      {" "}{sc.crews} ground {sc.crews === 1 ? "crew" : "crews"} and {sc.helis} {sc.helis === 1 ? "helicopter" : "helicopters"} set out after {sc.dispatch_delay * sc.dt_min} minutes.
+      {sc.place_text && ` ${f ? "Dryness scale" : "Weather record and dryness scale"}: ${sc.weather_site_name}, ${sc.weather_km.toFixed(0)} km away.`}
+    </p>
   );
 }

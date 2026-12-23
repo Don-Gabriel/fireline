@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUp, Flame, Flag, LoaderCircle, Pause, Play, RadioTower, RotateCcw, Waypoints } from "lucide-react";
+import { Choice, Fold, Notice, useMedia } from "@/components/desk";
 import { Pick } from "@/components/scenario-form";
 import { Button } from "@/components/ui/button";
 import { clock, compass, fileUrl, getSite, type SiteLayers } from "@/lib/api";
@@ -82,24 +83,24 @@ function EvidencePanel({ method }: { method: Settings["method"] }) {
   const r = results?.[method];
   if (!r) return null;
   return (
-    <section aria-labelledby="trial-evidence" className="mt-7 border-y border-ink py-5">
-      <h3 id="trial-evidence" className="t-title text-xl">{methods[method]} across {r.n} paired simulations</h3>
-      <p className="mt-2 text-ink-soft text-sm">
-        CAL01-trained models · Seeds {method === "terrain" ? "3200–3211" : "3100–3111"} · Five landscapes · 90° and 180° turns · Partial outage · All three spread rates.
+    <section aria-labelledby="trial-evidence" className="mt-10 border-t border-edge pt-5">
+      <h3 id="trial-evidence" className="t-title">{methods[method]} across {r.n} paired simulations</h3>
+      <p className="mt-1 text-sm text-ink-soft">
+        CAL01-trained models, seeds {method === "terrain" ? "3200–3211" : "3100–3111"}, five landscapes, 90° and 180° turns, partial outage, all three spread rates.
         {" "}These figures stay fixed when you change the live fire.
       </p>
       <dl className="mt-4 grid gap-4 sm:grid-cols-3">
         {[
-          [`${r.delta_ha.toFixed(2)} ha less`, `Mean area burned vs previous at 8 h · 95% interval ${r.ci95_ha.map(v => v.toFixed(2)).join(" to ")} ha less`],
+          [`${r.delta_ha.toFixed(2)} ha less`, `Mean area burned vs previous at 8 h, 95% interval ${r.ci95_ha.map(v => v.toFixed(2)).join(" to ")} ha less`],
           [`${r.wins} / ${r.ties} / ${r.losses}`, "Wins / ties / losses on area"],
-          [`${r.previous_stops} / ${r.terrain_stops ?? r.updated_stops}`, "Fires fully stopped by 8 h · Previous / updated"],
+          [`${r.previous_stops} / ${r.terrain_stops ?? r.updated_stops}`, "Fires fully stopped by 8 h, previous / updated"],
         ].map(([value, label]) => (
           <div key={label} className="flex flex-col-reverse justify-end gap-1">
             <dt className="text-sm text-ink-soft">{label}</dt><dd className="t-figure text-2xl">{value}</dd>
           </div>
         ))}
       </dl>
-      <p className="mt-4 text-sm text-ink-soft">
+      <p className="mt-4 text-sm">
         The simulations show a smaller average fire. Faster containment remains unproven.
         {method === "terrain" && " The terrain forecast shares spread assumptions with the simulator."}
       </p>
@@ -139,34 +140,32 @@ function Briefing({ settings, base }: { settings: Settings; base: HTMLCanvasElem
     { time: "8 h", Icon: Flag, title: "Compare outcomes", detail: "Check the area affected and the time spread stopped. A third run shows what happens without a response." },
   ];
   return (
-    <div className="mx-auto mt-7 grid max-w-5xl items-center gap-7 sm:grid-cols-[.9fr_1.1fr] sm:gap-12">
-      <figure className="mx-1">
-        <div className="neatline grid aspect-square place-items-center bg-paper">
+    <div className="mt-5 grid gap-x-10 gap-y-6 md:grid-cols-[auto_minmax(0,1fr)]">
+      <figure className="w-full max-w-[520px] md:w-[min(46vw,calc(100dvh-330px),640px)] md:max-w-none md:min-w-[320px]">
+        <div className="grid aspect-square place-items-center bg-paper outline outline-1 outline-ink">
           {base ? <canvas ref={preview} width={width} height={width} className="block w-full"
             role="img" aria-label={`Terrain and contours around ${sites[settings.site]} before ignition`} />
             : <div className="max-w-64 px-4 text-center">
-              <h3 className="t-title text-xl">{sites[settings.site]}</h3>
-              <p className="mt-2 text-ink-soft">The vegetation map appears when the trial runs.</p>
+              <h3 className="t-title">{sites[settings.site]}</h3>
+              <p className="mt-2 text-sm text-ink-soft">The vegetation map appears when the trial runs.</p>
             </div>}
         </div>
-        <figcaption className="t-label mt-3 flex justify-between gap-2 text-sm text-ink-soft">
-          <span>{sites[settings.site]} · 6.4 km across</span><span>North ↑</span>
+        <figcaption className="mt-2 flex justify-between gap-2 text-[0.8125rem]">
+          <span>{sites[settings.site]}, 6.4 km across</span><span className="font-semibold">N ↑</span>
         </figcaption>
       </figure>
-      <div>
-        <h3 className="t-title text-xl">Eight hours on one clock</h3>
-        <ol className="my-4">
+      <div className="max-w-[62ch]">
+        <h3 className="t-title">Eight hours on one clock</h3>
+        <ol className="mt-3 border-l-2 border-edge pl-5">
           {events.map(({ time, Icon, title, detail }) => (
-            <li key={time} className="grid grid-cols-[auto_1fr] gap-3 pb-5 last:pb-0">
-              <Icon aria-hidden className="mt-0.5 size-5 text-s-mincut" />
-              <div>
-                <h4 className="t-label text-lg leading-6">{title} <span className="ml-2 text-sm text-ink-soft">{time}</span></h4>
-                <p className="mt-1 text-ink-soft">{detail}</p>
-              </div>
+            <li key={time} className="relative pb-5 last:pb-0">
+              <span aria-hidden className="absolute top-0 -left-[33px] grid size-6 place-items-center rounded-full bg-ink text-white"><Icon className="size-3.5" /></span>
+              <h4 className="font-semibold"><span className="t-num mr-2">{time}</span>{title}</h4>
+              <p className="text-sm text-ink-soft">{detail}</p>
             </li>
           ))}
         </ol>
-        <p className="border-t border-rule pt-3 text-sm text-ink-soft">
+        <p className="t-caption mt-5">
           Runs locally with the CAL01 model if loaded in Blackout. Otherwise, the practice model compares wind alone with wind and heat at the fire edge.
         </p>
         {settings.method === "terrain" && <TerrainNote />}
@@ -255,47 +254,49 @@ export function TrialView({ active }: { active: boolean }) {
     if (trial && !changed && next.method === trial.method && !sameRun(trial, next)) void run(next);
   }
 
+  const wide = useMedia("(min-width: 960px)");
+
   return (
     <section aria-labelledby="trial-title">
-      <h2 id="trial-title" className="t-title text-[clamp(1.35rem,2.2vw,1.9rem)]">Live trial · Blackout</h2>
-      {!trial && <p className="mt-2 text-ink-soft">Does the updated forecast help six units contain the fire? Test both forecasts on the same simulated fire.</p>}
-      <p className="mt-2 text-sm" role="status">
-        <strong>{settings.method === "edge" ? "Blackout edge · Submission method" : "Terrain + edge · Experimental"}</strong>
-        {" · "}{mode === "CAL01" ? "CAL01 model loaded for this session." :
+      <h2 id="trial-title" className="t-title">Does the updated forecast help six units contain the fire?</h2>
+      <p className="mt-0.5 text-sm text-ink-soft" role="status">
+        Live trial of The Blackout: both forecasts on the same simulated fire.{" "}
+        <strong className="text-ink">{settings.method === "edge" ? "Blackout edge, the submission method." : "Terrain + edge, experimental."}</strong>{" "}
+        {mode === "CAL01" ? "CAL01 model loaded for this session." :
           mode === "practice" ? "Practice model. Load the original ZIP in Blackout for a CAL01 trial." :
           mode === "unknown" ? "Model status unavailable. Check the result after running." : "Checking the local model…"}
       </p>
-      <form className="my-4 border-y border-rule py-3" onSubmit={(event) => { event.preventDefault(); void run(draft); }}>
-        <fieldset disabled={busy} className="grid min-w-0 grid-cols-2 items-end gap-3 sm:grid-cols-3 lg:grid-cols-[1fr_.6fr_1fr_1fr_1.34fr_1.2fr_auto] [&_button]:min-h-11 [&_[data-slot=select-trigger]]:px-2">
-          <legend className="sr-only">Trial settings</legend>
-          <Pick id="trial-site" label="Terrain" options={choices(sites)} value={settings.site} onChange={(site) => change({ site: site as Settings["site"] })} />
-          <label className="t-label min-w-0 text-[13px] text-ink-soft">
-            Fire seed
-            <input type="number" min={0} max={9999} required inputMode="numeric" value={seed}
-              onChange={(event) => { setSeed(event.target.value); setPlaying(false); }}
-              className="t-num mt-1 block h-11 w-full rounded-sm border border-input bg-paper px-2 text-base text-ink" />
-          </label>
-          <Pick id="trial-factor" label="Spread rate" options={choices(factors)} value={String(settings.factor)} onChange={(v) => change({ factor: Number(v) as Settings["factor"] })} />
-          <Pick id="trial-turn" label="Wind at 2 h" options={choices(turns)} value={String(settings.turn)} onChange={(v) => change({ turn: Number(v) as Settings["turn"] })} />
-          <div className="max-[371px]:col-span-2">
-            <Pick id="trial-outage" label="Sensor outage at 2 h" options={choices(outages)} value={settings.outage} onChange={(v) => change({ outage: v as Settings["outage"] })} />
-          </div>
-          <div className="max-[371px]:col-span-2">
-            <Pick id="trial-method" label="Updated forecast" options={choices(methods)} value={settings.method} onChange={(v) => change({ method: v as Settings["method"] })} />
-          </div>
-          <Button type="submit" disabled={busy || !mode} className="col-span-full min-w-32 lg:col-span-1">
-            {busy ? <><LoaderCircle aria-hidden data-icon="inline-start" className="animate-spin motion-reduce:animate-none" /> Running…</>
-              : trial && !changed ? <><RotateCcw aria-hidden data-icon="inline-start" /> Run again</> : "Run trial"}
-          </Button>
-        </fieldset>
-      </form>
-      {error && <p role="alert" className="border-l-4 border-destructive bg-paper px-4 py-3">{error}</p>}
-      <p role="status" className="text-sm text-ink-soft">
-        {busy ? "Computing both responses and the fire without intervention…" : trial && !changed ?
-          trial.mode === "CAL01" ? "CAL01 model · Synthetic exercise. All outcomes are simulated." :
-            "Practice model · Load the participant ZIP in Blackout to use the CAL01 model."
-          : changed ? "Run the trial to apply the new settings." : ""}
-      </p>
+      <Fold key={wide || !trial ? "open" : "closed"} open={wide || !trial} title="Trial settings" className="rail mt-3 py-2 min-[960px]:py-3 min-[960px]:[&>summary]:hidden min-[960px]:[&>div]:pb-0">
+        <form onSubmit={(event) => { event.preventDefault(); void run(draft); }}>
+          <fieldset disabled={busy} className="mt-0! grid min-w-0 grid-cols-2 items-end gap-3 sm:grid-cols-3 lg:grid-cols-[1fr_.6fr_1fr_1fr_1.34fr_1.2fr_auto]">
+            <legend className="sr-only">Trial settings</legend>
+            <Pick id="trial-site" label="Terrain" options={choices(sites)} value={settings.site} onChange={(site) => change({ site: site as Settings["site"] })} />
+            <label className="t-label min-w-0 text-ink-soft">
+              Fire seed
+              <input type="number" min={0} max={9999} required inputMode="numeric" value={seed}
+                onChange={(event) => { setSeed(event.target.value); setPlaying(false); }}
+                className="field mt-1 block" />
+            </label>
+            <Pick id="trial-factor" label="Spread rate" options={choices(factors)} value={String(settings.factor)} onChange={(v) => change({ factor: Number(v) as Settings["factor"] })} />
+            <Pick id="trial-turn" label="Wind at 2 h" options={choices(turns)} value={String(settings.turn)} onChange={(v) => change({ turn: Number(v) as Settings["turn"] })} />
+            <div className="max-[371px]:col-span-2">
+              <Pick id="trial-outage" label="Sensor outage at 2 h" options={choices(outages)} value={settings.outage} onChange={(v) => change({ outage: v as Settings["outage"] })} />
+            </div>
+            <div className="max-[371px]:col-span-2">
+              <Pick id="trial-method" label="Updated forecast" options={choices(methods)} value={settings.method} onChange={(v) => change({ method: v as Settings["method"] })} />
+            </div>
+            <Button type="submit" disabled={busy || !mode} className="col-span-full min-w-32 lg:col-span-1">
+              {busy ? <><LoaderCircle aria-hidden data-icon="inline-start" className="animate-spin motion-reduce:animate-none" /> Running…</>
+                : trial && !changed ? <><RotateCcw aria-hidden data-icon="inline-start" /> Run again</> : "Run trial"}
+            </Button>
+          </fieldset>
+        </form>
+      </Fold>
+      {error && <Notice tone="danger" role="alert" className="mt-3">{error}</Notice>}
+      <div role="status">
+        {busy ? <Notice tone="info" className="mt-3">Computing both responses and the fire without intervention…</Notice>
+          : changed ? <Notice tone="info" className="mt-3">Inputs changed. Run the trial to apply the new settings.</Notice> : null}
+      </div>
       {trial && !busy && !changed ?
         <Replay trial={trial} base={base} step={step} seek={seek} playing={playing}
           toggle={() => { if (step === end) setStep(0); setPlaying(!playing); }} />
@@ -364,13 +365,13 @@ function TrialMap({ label, frame, trial, base, cell, inspect }: {
 
   return (
     <figure className="min-w-0">
-      <figcaption className="mb-3 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-        <h3 className="t-title text-base sm:text-xl">{label}</h3>
-        <span className="t-figure text-xl sm:text-2xl">{frame.area} ha</span>
+      <figcaption className="mb-1.5 flex items-baseline justify-between gap-x-2">
+        <h3 className="t-section">{label} forecast</h3>
+        <span className="t-figure text-xl">{frame.area} ha</span>
       </figcaption>
-      <div className="neatline relative bg-paper">
+      <div className="relative bg-paper outline outline-1 outline-ink">
         <canvas ref={canvas} width={width} height={width} role="img" tabIndex={0}
-          className="block w-full cursor-crosshair focus-visible:outline-offset-6"
+          className="block w-full cursor-crosshair"
           aria-label={`${label} fire map. Use arrow keys to inspect the same cell on both maps.`}
           onClick={(event) => {
             const box = event.currentTarget.getBoundingClientRect();
@@ -409,7 +410,7 @@ function TrialMap({ label, frame, trial, base, cell, inspect }: {
           </g>}
         </svg>
       </div>
-      <p className="t-num mt-3 flex flex-wrap justify-between gap-x-2 text-sm">
+      <p className="t-num mt-1.5 flex flex-wrap gap-x-4 text-[0.8125rem] text-ink-soft">
         <span>{frame.flames.length} burning</span><span>{frame.lines.length} treated</span><span>{frame.attempts} attempts</span>
       </p>
     </figure>
@@ -428,9 +429,9 @@ function Outcome({ trial }: { trial: Trial }) {
     ["Updated", updated.area, "bg-s-mincut"],
   ] as const;
   return (
-    <section aria-labelledby="trial-outcome" className="border-t-2 border-ink bg-paper p-4">
-      <h3 id="trial-outcome" className="t-label">Area affected after 8 h</h3>
-      <p className="t-title my-3 text-2xl">
+    <section aria-labelledby="trial-outcome" className="rounded-xl bg-paper p-4">
+      <h3 id="trial-outcome" className="t-label text-ink-soft">Area affected after 8 h</h3>
+      <p className="t-title mb-3">
         {difference === 0 ? "Tied on area" : `${Math.abs(difference)} ha ${difference > 0 ? "less" : "more"} with the update`}
       </p>
       <dl className="t-num grid gap-3">
@@ -439,7 +440,7 @@ function Outcome({ trial }: { trial: Trial }) {
             <dt>{name}</dt>
             <dd className="contents">
               <strong>{area} ha</strong>
-              <span aria-hidden className="block h-2 w-full bg-muted">
+              <span aria-hidden className="meter block h-2 w-full bg-rule">
                 <span className={`block h-full ${colour}`} style={{ width: `${100 * area / scale}%` }} />
               </span>
               {name !== "No response" && <span className="text-ink-soft">{stop(name === "Previous" ? previous : updated)}</span>}
@@ -447,13 +448,13 @@ function Outcome({ trial }: { trial: Trial }) {
           </div>
         ))}
       </dl>
-      <h4 className="t-label mt-4 border-t border-rule pt-3">30-minute forecast at 3 h</h4>
+      <h4 className="mt-4 text-sm font-semibold">30-minute forecast at 3 h</h4>
       {trial.previous_ap !== null && trial.updated_ap !== null ?
         <p className="mt-1 text-sm">
-          Average precision · Previous <b>{trial.previous_ap.toFixed(3)}</b> · Updated <b>{trial.updated_ap.toFixed(3)}</b>
+          Average precision: previous <b>{trial.previous_ap.toFixed(3)}</b>, updated <b>{trial.updated_ap.toFixed(3)}</b>
           <span className="mt-1 block text-ink-soft">Higher is better. Scored against {trial.positives} new cells in the run without intervention.</span>
         </p> : <p className="mt-1 text-sm">No new spread to rank in the next 30 minutes.</p>}
-      <p className="mt-4 border-t border-rule pt-3 text-sm text-ink-soft">
+      <p className="t-caption mt-3">
         Area counts every cell reached. In this simulator, slow spread can continue after visible flames fade.
       </p>
     </section>
@@ -463,7 +464,7 @@ function Outcome({ trial }: { trial: Trial }) {
 function describeCell(frame: Frame, cell: number) {
   const state = frame.flames.includes(cell) ? "burning" : frame.burned.includes(cell) ? "burned" :
     frame.lines.includes(cell) ? "treated" : "unaffected";
-  return frame.prob30.length ? `${state} · ${frame.prob30[cell]}% forecast` : state;
+  return frame.prob30.length ? `${state}, ${frame.prob30[cell]}% forecast` : state;
 }
 
 function Replay({ trial, base, step, playing, seek, toggle }: {
@@ -477,80 +478,80 @@ function Replay({ trial, base, step, playing, seek, toggle }: {
   const showForecast = previous.prob30.length > 0;
   const jumps = [0, trial.shift_step, trial.start_step, 30, 42, trial.end_step];
   const inspect = (index: number) => { seek(step); setCell(index); };
+  const both = useMedia("(min-width: 640px)");
+  const [shown, setShown] = useState<"previous" | "updated">("updated");
 
   return (
-    <div className="mt-4 grid items-start gap-6 lg:grid-cols-[1fr_minmax(18rem,26%)] xl:gap-9">
-      <div className="min-w-0">
-        <section aria-label="Replay both forecasts" className="border-y border-ink py-2">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <Button className="min-h-11 w-24" onClick={toggle}>
+    <div className="mt-4 grid items-start gap-x-8 gap-y-6 lg:grid-cols-[auto_minmax(17rem,30rem)]">
+      <div className="w-full min-w-0 lg:w-[clamp(600px,calc((100dvh-392px)*2+24px),calc(min(100vw,var(--page-max))-24.5rem))]">
+        {!both && (
+          <Choice label="Forecast shown" hideLabel className="mb-3" value={shown} onChange={setShown}
+            options={[{ id: "previous", name: `Previous, ${previous.area} ha` }, { id: "updated", name: `Updated, ${updated.area} ha` }]} />
+        )}
+        <div className="grid gap-6 sm:grid-cols-2">
+          {(both || shown === "previous") && <TrialMap label="Previous" trial={trial} frame={previous} base={base} cell={cell} inspect={inspect} />}
+          {(both || shown === "updated") && <TrialMap label="Updated" trial={trial} frame={updated} base={base} cell={cell} inspect={inspect} />}
+        </div>
+
+        <section aria-label="Replay both forecasts" className="mt-3">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-0">
+            <Button className="w-24" onClick={toggle}>
               {playing ? <Pause aria-hidden data-icon="inline-start" /> : <Play aria-hidden data-icon="inline-start" />}
               {playing ? "Pause" : step === trial.end_step ? "Replay" : "Play"}
             </Button>
-            <p className="t-figure min-w-28 text-xl">{clock(step, 10)}</p>
             <input type="range" min={0} max={trial.end_step} value={step}
               aria-label="Time since ignition" aria-valuetext={clock(step, 10)}
-              onChange={(event) => seek(Number(event.target.value))} className="order-last block h-11 w-full cursor-pointer accent-ink sm:order-none sm:w-auto sm:min-w-20 sm:flex-1" />
-            <p className="t-num ml-auto flex items-center gap-1.5 text-sm text-ink-soft">
-              <ArrowUp aria-hidden className="size-5 shrink-0 text-ink" style={{ transform: `rotate(${wind_from + 180}deg)` }} />
-              Simulated wind from the {compass(wind_from)} · {wind_ms.toFixed(1)} m/s
-            </p>
+              onChange={(event) => seek(Number(event.target.value))} className="block h-9 min-w-20 cursor-pointer accent-ink max-sm:order-last max-sm:w-full sm:flex-1" />
+            <p className="t-figure ml-auto min-w-24 text-right text-lg">+{clock(step, 10)}</p>
           </div>
-          <div className="mt-1 grid grid-cols-6 gap-1">
+          <div className="mt-1 grid grid-cols-6 gap-[3px] rounded-md bg-[#cbd7e0] p-[3px]">
             {jumps.map((time, index) => (
               <button type="button" key={time} aria-current={time === step ? "step" : undefined}
-                className="t-label min-h-11 cursor-pointer border border-rule bg-paper px-0.5 text-sm hover:bg-accent aria-[current=step]:border-ink aria-[current=step]:bg-ink aria-[current=step]:text-paper"
+                className="min-h-8 rounded-[4px] px-0.5 text-sm font-semibold text-ink-soft transition-colors duration-150 hover:text-ink aria-[current=step]:bg-ink aria-[current=step]:text-white max-[639px]:min-h-11"
                 onClick={() => seek(time)}>
                 {time / 6} h{" "}
-                <span className="max-sm:sr-only">{["Start", "Sensors", "Forecast", "Forecast", "Forecast", "Final"][index]}</span>
+                <span className="font-medium max-sm:sr-only">{["Start", "Sensors", "Forecast", "Forecast", "Forecast", "Final"][index]}</span>
               </button>
             ))}
           </div>
+          <p className="t-num mt-2 flex items-center gap-1.5 text-sm">
+            <ArrowUp aria-hidden className="size-4 shrink-0" style={{ transform: `rotate(${wind_from + 180}deg)` }} />
+            Simulated wind from the {compass(wind_from)}, {wind_ms.toFixed(1)} m/s
+          </p>
         </section>
 
-        <div className="mx-1 mt-5 grid grid-cols-2 gap-5 sm:gap-7">
-          <TrialMap label="Previous" trial={trial} frame={previous} base={base} cell={cell} inspect={inspect} />
-          <TrialMap label="Updated" trial={trial} frame={updated} base={base} cell={cell} inspect={inspect} />
-        </div>
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-rule pt-3 text-sm">
-          <span className="flex items-center gap-1.5"><span className="size-3 border-[3px] border-flame bg-(--ember)" />Burning</span>
-          <span className="flex items-center gap-1.5"><span className="size-3 bg-char" />Earlier burn</span>
-          <span className="flex items-center gap-1.5"><span className="size-3 border-4 border-s-mincut bg-paper" />Treated line</span>
-          <span className="flex items-center gap-1.5">
-            <span aria-hidden className="grid size-4 place-items-center rounded-full bg-ink text-xs text-paper">1</span>Unit
-          </span>
-          <span><span aria-hidden>┄○ </span>Next target</span>
-          <span className="ml-auto">North ↑ · 100 m cells</span>
-        </div>
-        <p className="mt-2 flex items-center gap-2 text-sm text-ink-soft">
-          {showForecast ? <>
-            <span className="size-3 shrink-0 bg-(--ember)" />
-            Chance of a new burn from {clock(issue, 10)} to {clock(issue + 3, 10)}. Darker gold means higher probability.
-          </> : "Jump to 3, 5 or 7 h to see the 30-minute forecast issued then."}
+        <p className="t-num mt-2 min-h-10 text-sm" aria-live="polite">
+          {cell === null ? <span className="text-ink-soft">Select a cell on either map or use arrow keys to inspect both responses.</span> :
+            <>Row {Math.floor(cell / side) + 1}, column {cell % side + 1}. Previous: {describeCell(previous, cell)}. Updated: {describeCell(updated, cell)}.</>}
         </p>
-        <p className="t-num mt-2 text-sm" aria-live="polite">
-          {cell === null ? "Select a cell on either map or use arrow keys to inspect both responses." :
-            <>Row {Math.floor(cell / side) + 1}, column {cell % side + 1} · Previous {describeCell(previous, cell)} · Updated {describeCell(updated, cell)}</>}
-        </p>
+        <ul aria-label="Map legend" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.8125rem]">
+          <li className="flex items-center gap-1.5"><span className="swatch size-3.5 border-[3px] border-flame bg-(--ember)" />Burning</li>
+          <li className="flex items-center gap-1.5"><span className="swatch size-3.5 bg-char" />Earlier burn</li>
+          <li className="flex items-center gap-1.5"><span className="swatch size-3.5 border-4 border-s-mincut bg-paper" />Treated line</li>
+          <li className="flex items-center gap-1.5"><span aria-hidden className="grid size-4 place-items-center rounded-full bg-ink text-[0.6875rem] text-white">1</span>Unit</li>
+          <li><span aria-hidden>┄○ </span>Next target</li>
+          <li className="flex items-center gap-1.5"><span className="swatch size-3.5 bg-(--ember)" />{showForecast ? `Chance of a new burn from ${clock(issue, 10)} to ${clock(issue + 3, 10)}, darker is likelier` : "30-minute forecast, shown from 3, 5 and 7 h"}</li>
+          <li className="text-ink-soft">100 m cells, north up</li>
+        </ul>
       </div>
 
       <aside className="grid min-w-0 gap-5 sm:grid-cols-2 lg:grid-cols-1">
         <Outcome trial={trial} />
-        <div className="border-t-2 border-s-mincut pt-4">
-          <h3 className="t-title text-lg">Sensor coverage</h3>
-          <p className="t-num mt-2 text-sm">
-            {shifted ? trial.source_count : 4} of 4 thermal feeds · Weather {shifted && trial.outage === "total" ? "offline" : "online"}
+        <div>
+          <h3 className="t-section">Sensor coverage</h3>
+          <p className="t-num mt-1 text-sm">
+            {shifted ? trial.source_count : 4} of 4 thermal feeds. Weather {shifted && trial.outage === "total" ? "offline" : "online"}.{" "}
+            <span className="text-ink-soft">{shifted ? effects[trial.outage] : "The selected conditions take effect at 2 h."}</span>
           </p>
-          <p className="mt-2 text-sm text-ink-soft">{shifted ? effects[trial.outage] : "The selected conditions take effect at 2 h."}</p>
-          <h3 className="t-title mt-5 text-lg">What changed?</h3>
-          <p className="mt-2 text-sm text-ink-soft">
+          <h3 className="t-section mt-4">What changed?</h3>
+          <p className="mt-1 text-sm text-ink-soft">
             {trial.mode === "practice" ?
               "The previous forecast uses wind. The update adds heat observations near the fire edge when available." :
               "Both forecasts use the CAL01 model. The update adds evidence from recent heat reports near the fire edge."}
             {" "}The same dispatch rules assign units in both runs.
           </p>
           {trial.method === "terrain" && <TerrainNote />}
-          <p className="mt-2 text-sm text-ink-soft">After changing the forecast method or seed, press Run trial. Other settings rerun the current fire automatically.</p>
+          <p className="t-caption mt-2">After changing the forecast method or seed, press Run trial. Other settings rerun the current fire automatically.</p>
         </div>
       </aside>
     </div>

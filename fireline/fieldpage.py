@@ -18,7 +18,8 @@ import numpy as np
 from . import exports
 
 # Colours of the page. Chosen for sunlight: dark ink on white, checked in tests/test_fieldpage.py.
-PAPER, INK, SOFT, LINE, WARN = "#ffffff", "#0f1b2d", "#36414f", "#1b56b0", "#a23408"
+# HOLD is the ground behind an instruction not to start; its text is INK, its edge WARN.
+PAPER, INK, SOFT, LINE, WARN, HOLD = "#ffffff", "#0f1b2d", "#36414f", "#1b56b0", "#a23408", "#fff0dc"
 
 BEARING_TA = {"north": "வடக்கு", "north-east": "வடகிழக்கு", "east": "கிழக்கு", "south-east": "தென்கிழக்கு",
               "south": "தெற்கு", "south-west": "தென்மேற்கு", "west": "மேற்கு", "north-west": "வடமேற்கு"}
@@ -184,6 +185,14 @@ def _task(f_line: int, f_attack: int, s: dict) -> str:
     return s["and"].join(parts)
 
 
+def _time(label: str, big: str, small: str = "", cls: str = "") -> str:
+    """One row of the page: what the time is for, the time after the first report, and the time on the clock."""
+    e = html.escape
+    big = f'<span class="t">{e(big)}</span>' if big else ""
+    return (f'<div class="time{" " + cls if cls else ""}"><span class="k">{e(label)}</span><span class="v">{big}'
+            f'<span class="w">{e(small)}</span></span></div>')
+
+
 def page(f: dict, lang: str, map_png: bytes | None, map_km: float, base: str) -> str:
     """The page for one unit in one language. `base` is the address of this page without its language."""
     s = STRINGS[lang]
@@ -207,12 +216,12 @@ def page(f: dict, lang: str, map_png: bytes | None, map_km: float, base: str) ->
         route_conflict = crossed or (why == "way" and f["leave_min"] <= f["start_min"])
         if late or route_conflict:
             title = s["proposal"]
-            reasons = [s["review"]]
+            reasons = []
             if late:
                 reasons.append(s["fire_first"])
             if route_conflict:
                 reasons.append(s["route_conflict"])
-            warning = f'<p class="warn">{esc(" ".join(reasons))}</p>'
+            warning = f'<div class="hold"><p>{esc(s["review"])}</p>' + "".join(f"<p>{esc(r)}</p>" for r in reasons) + "</div>"
             task = s["and"].join(text for text in (
                 s["proposed_line"].format(m=f["line_m"]) if f["line_m"] else "",
                 s["proposed_attack"].format(n=f["attack"]) if f["attack"] else "",
@@ -225,37 +234,36 @@ def page(f: dict, lang: str, map_png: bytes | None, map_km: float, base: str) ->
             lat, lon = f["latlon"]
             blocks.append(f'<p class="where"><span class="k">{esc(s["start"])}</span> <span class="n">{lat:.5f}, {lon:.5f}</span></p>')
             if not warning:
-                blocks.append(f'<p class="noprint"><a class="btn" href="geo:{lat:.5f},{lon:.5f}?q={lat:.5f},{lon:.5f}">{esc(s["mapapp"])}</a></p>')
-        fire = (f'<span class="w">{esc(s["never"])}</span>' if f["fire_min"] is None
-                else f'<span class="w">{esc(s["there"])}</span>' if f["fire_there"]
-                else f'<span class="t">{esc(clock(f["fire_min"], s))}</span><span class="w">{esc(s["about"].format(w=wall(f["opened_at"], f["fire_min"])))}</span>')
-        blocks.append('<div class="times">'
-                      f'<div><span class="k">{esc(s["ontask"])}</span><span class="t">{esc(clock(f["start_min"], s))}</span>'
-                      f'<span class="w">{esc(s["about"].format(w=wall(f["opened_at"], f["start_min"])))}</span></div>'
-                      f'<div><span class="k">{esc(s["fire"])}</span>{fire}</div></div>')
+                blocks.append(f'<p class="noprint"><a class="btn main" href="geo:{lat:.5f},{lon:.5f}?q={lat:.5f},{lon:.5f}">{esc(s["mapapp"])}</a></p>')
+        def at(label: str, minutes: float, cls: str = "") -> str:
+            return _time(label, clock(minutes, s), s["about"].format(w=wall(f["opened_at"], minutes)), cls)
+
+        fire = (_time(s["fire"], "", s["never"]) if f["fire_min"] is None else _time(s["fire"], "", s["there"]) if f["fire_there"]
+                else at(s["fire"], f["fire_min"]))
+        rows = at(s["ontask"], f["start_min"]) + fire
         back = f'<p class="note">{esc(s["back"].format(t=clock(f["back_min"], s)))}</p>' if f.get("back_min") is not None else ""
+        after = ""
         if why == "way":                                     # the fire is expected across the way out: the pull-back time
             too_late = f["leave_min"] <= f["start_min"]
-            blocks.append(f'<div class="leave"><span class="k">{esc(s["leave"])}</span><span class="t">{esc(clock(f["leave_min"], s))}</span>'
-                          f'<span class="w">{esc(s["about"].format(w=wall(f["opened_at"], f["leave_min"])))}</span></div>'
-                          f'<p class="note">{esc(s["leave_way"])}</p>' + back
-                          + (f'<p class="warn">{esc(s["leave_late"])}</p>' if too_late else ""))
+            rows += at(s["leave"], f["leave_min"], "leave")
+            after += (f'<p class="warn">{esc(s["leave_late"])}</p>' if too_late else "") + f'<p class="note">{esc(s["leave_way"])}</p>' + back
         if crossed:  # the way in can be crossed even when there is a separate deadline for leaving
-            blocks.append(f'<div class="leave"><span class="k">{esc(s["wayin"])}</span><span class="t">{esc(clock(f["cross_min"], s))}</span>'
-                          f'<span class="w">{esc(s["about"].format(w=wall(f["opened_at"], f["cross_min"])))}</span></div>'
-                          f'<p class="warn">{esc(s["leave_crossed"])}</p>' + ("" if why == "way" else back))
+            rows += at(s["wayin"], f["cross_min"], "leave")
+            after += f'<p class="warn">{esc(s["leave_crossed"])}</p>' + ("" if why == "way" else back)
         elif why == "clear":
-            blocks.append(f'<div class="leave"><span class="k">{esc(s["wayout"])}</span><span class="w">{esc(s["leave_clear"])}</span></div>' + back)
+            rows += _time(s["wayout"], "", s["leave_clear"])
+            after += back
+        blocks.append(f'<div class="times">{rows}</div>{after}')
         if f["fire_min"] is not None and not late:
             blocks.append(f'<p class="note">{esc(s["fire_note"])}</p>')
     picture = ""
     if map_png and not f["closed"]:
-        picture = (f'<h2>{esc(s["map"])}</h2><img alt="" src="data:image/png;base64,{base64.b64encode(map_png).decode()}">'
-                   f'<p class="note">{esc(s["legend"].format(km=f"{map_km:.1f}"))}</p>')
+        picture = (f'<section class="map"><h2>{esc(s["map"])}</h2><img alt="" src="data:image/png;base64,{base64.b64encode(map_png).decode()}">'
+                   f'<p class="note">{esc(s["legend"].format(km=f"{map_km:.1f}"))}</p></section>')
     others = ""
     if f["others"] and not f["closed"]:
         rows = "".join(f"<li><b>{esc(name)}</b>: {esc(_task(m, a, s))}</li>" for name, m, a in f["others"])
-        others = f'<h2>{esc(s["others"])}</h2><ul>{rows}</ul>'
+        others = f'<section><h2>{esc(s["others"])}</h2><ul>{rows}</ul></section>'
     v, b = f["wind"]
     other = "en" if lang == "ta" else "ta"
     return f"""<!doctype html>
@@ -263,45 +271,66 @@ def page(f: dict, lang: str, map_png: bytes | None, map_km: float, base: str) ->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(f['name'])}: {esc(s['title'])}</title>
 <style>
-  :root {{ --paper: {PAPER}; --ink: {INK}; --soft: {SOFT}; --line: {LINE}; --warn: {WARN}; }}
+  :root {{ --paper: {PAPER}; --ink: {INK}; --soft: {SOFT}; --line: {LINE}; --warn: {WARN}; --hold: {HOLD}; }}
   * {{ box-sizing: border-box; }}
-  body {{ margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.45 system-ui, "Noto Sans Tamil", "Nirmala UI", Latha, sans-serif; }}
-  main {{ max-width: 34rem; margin: 0 auto; padding: 14px 16px 28px; }}
-  header {{ display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; border-bottom: 3px solid var(--ink); padding-bottom: 10px; }}
-  h1 {{ font-size: 1.75rem; line-height: 1.1; margin: 2px 0 0; }}
-  h2 {{ font-size: 1rem; margin: 22px 0 6px; padding-top: 12px; border-top: 1px solid var(--ink); }}
-  p {{ margin: 6px 0; }} ul {{ margin: 4px 0 0; padding-left: 1.1rem; }} li {{ margin: 3px 0; }}
-  .k {{ display: block; color: var(--soft); font-size: .9rem; }} .n, .t {{ font-variant-numeric: tabular-nums; }}
-  .big {{ font-size: 1.6rem; line-height: 1.2; font-weight: 700; margin: 4px 0 8px; }}
-  .where .k {{ display: inline; }} .where .n {{ font-weight: 600; white-space: nowrap; }}
-  .times {{ display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 6px; padding: 12px 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }}
-  .times .t {{ display: block; font-size: 1.45rem; font-weight: 700; line-height: 1.2; }} .times .w {{ display: block; font-weight: 600; }}
-  .leave {{ margin: 10px 0 4px; padding: 8px 0 8px 12px; border-left: 6px solid var(--ink); }}
-  .leave .t {{ display: block; font-size: 1.45rem; font-weight: 700; line-height: 1.2; }} .leave .w {{ display: block; font-weight: 600; }}
-  .note {{ color: var(--soft); font-size: .92rem; }}
-  .warn {{ border-left: 6px solid var(--warn); padding: 6px 0 6px 10px; font-weight: 600; }}
+  body {{ margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.45 system-ui, "Noto Sans Tamil", "Nirmala UI", Latha, sans-serif;
+          overflow-wrap: break-word; -webkit-text-size-adjust: 100%; }}
+  header, main {{ padding-left: max(16px, calc(50vw - 17rem)); padding-right: max(16px, calc(50vw - 17rem)); }}
+  header {{ background: var(--ink); color: var(--paper); padding-top: 12px; padding-bottom: 14px; }}
+  .id {{ display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 12px; }}
+  .id > div {{ flex: 1 1 12rem; min-width: 0; }}
+  .id span {{ display: block; font-size: .9rem; }}
+  h1 {{ font-size: 1.85rem; line-height: 1.15; margin: 2px 0 0; }}
+  .head {{ margin: 8px 0 0; font-weight: 600; font-size: 1rem; }}
+  main {{ padding-top: 16px; padding-bottom: 28px; }}
+  h2 {{ font-size: 1rem; line-height: 1.4; margin: 0 0 4px; }}
+  section {{ margin-top: 26px; }}
+  p {{ margin: 6px 0; }} ul {{ margin: 0; padding: 0; list-style: none; }} li {{ padding: 8px 0; border-top: 1px solid #b8c2cc; }}
+  .k {{ color: var(--soft); font-size: .95rem; }} .n, .t {{ font-variant-numeric: tabular-nums; }}
+  .big {{ font-size: 1.75rem; line-height: 1.25; font-weight: 700; margin: 0 0 6px; text-wrap: balance; }}
+  .where .n {{ font-weight: 600; }}
+  .times {{ margin: 18px 0 10px; border-bottom: 1px solid var(--ink); }}
+  .time {{ display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; padding: 9px 0; border-top: 1px solid var(--ink); }}
+  .time .k {{ flex: 1 1 8rem; }} .time .v {{ flex: 0 1 11.5rem; }}
+  .t {{ display: block; font-size: 1.45rem; font-weight: 700; line-height: 1.25; }} .w {{ display: block; font-weight: 600; }}
+  .leave {{ border-top-width: 4px; }} .leave .k {{ color: var(--ink); font-weight: 700; }}
+  .note {{ color: var(--soft); font-size: .95rem; }}
+  .hold {{ margin: 0 0 20px; padding: 12px 14px; background: var(--hold); border: 2px solid var(--warn); border-left-width: 10px; }}
+  .hold p:first-child {{ margin-top: 0; font-size: 1.25rem; line-height: 1.35; font-weight: 700; }} .hold p:last-child {{ margin-bottom: 0; }}
+  .warn {{ background: var(--hold); border-left: 10px solid var(--warn); padding: 10px 12px; font-weight: 600; }}
   img {{ display: block; width: 100%; height: auto; border: 2px solid var(--ink); }}
-  .btn {{ display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 16px; border: 2px solid var(--ink);
-          color: var(--ink); background: var(--paper); font: inherit; font-weight: 600; text-decoration: none; border-radius: 4px; }}
-  .btn:focus-visible {{ outline: 3px solid var(--line); outline-offset: 2px; }}
+  .btn {{ display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 6px 18px; border: 2px solid var(--ink);
+          color: var(--ink); background: var(--paper); font: inherit; font-weight: 600; line-height: 1.3; text-align: center; text-decoration: none; border-radius: 6px; }}
+  .main {{ background: var(--ink); color: var(--paper); }} header .btn {{ background: none; border-color: var(--paper); color: var(--paper); }}
+  .btn:focus-visible {{ outline: 3px solid var(--line); outline-offset: 2px; }} header .btn:focus-visible {{ outline-color: var(--paper); }}
   .bar {{ display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }}
-  #state {{ display: none; margin: 12px 0 0; padding: 10px 12px; border: 2px solid var(--ink); font-weight: 600; }}
+  #state {{ display: none; position: sticky; top: 0; z-index: 1; margin: -16px -16px 16px; padding: 12px 16px; background: var(--hold);
+            border-bottom: 3px solid var(--warn); font-weight: 700; }}
   #state.on {{ display: block; }} #state .btn {{ margin-top: 8px; background: var(--ink); color: var(--paper); }}
-  @media print {{ .noprint, .bar, #state {{ display: none !important; }} body {{ font-size: 12pt; }} main {{ max-width: none; padding: 0; }} img {{ width: 60%; }} }}
+  @media print {{
+    @page {{ margin: 14mm; }}
+    .noprint, .bar {{ display: none !important; }}
+    body {{ font-size: 11.5pt; }} header, main {{ padding-left: 0; padding-right: 0; }}
+    header {{ background: none; color: var(--ink); border-bottom: 2pt solid var(--ink); padding-top: 0; }}
+    #state {{ position: static; margin: 0 0 12pt; border: 2pt solid var(--warn); }}
+    .hold, .warn, .time, .map, li {{ break-inside: avoid; }} h2 {{ break-after: avoid; }} section {{ margin-top: 14pt; }}
+    img {{ width: 95mm; }}
+  }}
 </style></head>
-<body><main>
-<header><div><span class="k">{esc(s['title'])}. {esc(f['incident_name'])}</span><h1>{esc(f['name'])}</h1></div>
-<a class="btn noprint" href="{esc(base)}?lang={other}" lang="{other}">{esc(s['other_lang'])}</a></header>
-<p class="note">{esc(head)}</p>
+<body>
+<header><div class="id"><div><span>{esc(s['title'])}. {esc(f['incident_name'])}</span><h1>{esc(f['name'])}</h1></div>
+<a class="btn noprint" href="{esc(base)}?lang={other}" lang="{other}">{esc(s['other_lang'])}</a></div>
+<p class="head">{esc(head)}</p></header>
+<main>
 <div id="state" role="status"></div>
 {warning}
 <h2>{esc(title)}</h2>
 {''.join(blocks)}
 {picture}
-<h2>{esc(s['wind'])}</h2>
-<p>{esc(s['wind_v'].format(v=f"{v:.1f}", b=bearing(b)))}</p>
+<section><h2>{esc(s['wind'])}</h2>
+<p>{esc(s['wind_v'].format(v=f"{v:.1f}", b=bearing(b)))}</p></section>
 {others}
-<p class="note" style="margin-top:22px">{esc(s['sim'])}</p>
+<section><p class="note">{esc(s['sim'])}</p></section>
 <div class="bar"><a class="btn" href="{esc(base)}?lang={lang}">{esc(s['reload'])}</a>
 <button class="btn" type="button" onclick="window.print()">{esc(s['print'])}</button></div>
 </main>
@@ -323,7 +352,10 @@ def page(f: dict, lang: str, map_png: bytes | None, map_km: float, base: str) ->
       show({_js(s['nosignal'])}.replace("{{t}}", lost), false);
     }});
   }}
+  check();                                                   // a page kept on the phone may already have been replaced
   setInterval(check, 60000);
+  addEventListener("online", check); addEventListener("offline", check);
+  document.addEventListener("visibilitychange", function () {{ if (!document.hidden) check(); }});
 }})();
 </script>
 </body></html>

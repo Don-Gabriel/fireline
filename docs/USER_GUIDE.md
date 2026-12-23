@@ -64,10 +64,10 @@ Reports cover the preceding 24 hours. Check the source and refresh time. A check
 
 ### 1. Mark where the fire is
 
-Open **Plan an incident**. On the left, under *Where*:
+Open **Plan an incident**. On the left, under *Location* (on a phone, press **Edit scenario** first if it is folded away):
 
 - click the place on the small map of the region, or
-- type the latitude and longitude under *Or type a position* and press **Go**, or
+- open **Type a position**, enter the latitude and longitude and press **Go**, or
 - choose one of the four prepared map sheets under **Map sheet**.
 
 The large map in the middle moves to a sheet 6.4 km across around that point, with roads, villages
@@ -93,8 +93,10 @@ Press **Plan the response**.
 
 - **The map** shows the fire and the units. Drag the time slider, or press **Play**, to watch the
   fire and the units move.
-- **Forecast time** shows where the fire would be after 1, 2, 4 and 8 hours if nobody acts, and how
-  sure that is.
+- **Map options**, under the map, holds the close-up, the larger map, a read-only mode in which a click
+  never moves the fire, and **Shade where the fire goes if nobody acts** for 1, 2, 4 or 8 hours ahead.
+- A dashed blue edge on the order means it is proposed. Once an incident is open, a solid dark edge
+  marks the order in force.
 - **The order**, on the right, says in one line what is to be done, then for each unit what it
   builds, how far away and in which direction, and when it can be on task. If the units cannot
   finish the line before the fire reaches it, a marked sentence says so: ask for more units.

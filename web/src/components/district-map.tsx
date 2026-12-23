@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fileUrl, type District } from "@/lib/api";
 import { COVER_LABEL, drawOverview } from "@/lib/mapdraw";
+import { Fold } from "@/components/desk";
 import { Button } from "@/components/ui/button";
 
 type HeatPoint = { x: number; y: number; lat: number; lon: number; time: string; confidence: string };
@@ -97,10 +98,14 @@ export function DistrictMap({ district, box, fire, onPick }: Props) {
     if (!width) return [];
     const height = (width * district.rows) / district.cols;
     const sx = width / district.cols, sy = height / district.rows;
-    const taken: [number, number, number, number][] = [];
-    return district.towns.map((t) => {
-      const x = (t.col + 0.5) * sx, y = (t.row + 0.5) * sy, w = t.name.length * 5.6 + 8, h = 13;
-      const tries: [number, number][] = [[x + 5, y - h / 2], [x - 5 - w, y - h / 2], [x + 3, y - h - 3], [x + 3, y + 4], [x - 3 - w, y - h - 3], [x - 3 - w, y + 4]];
+    const pen = document.createElement("canvas").getContext("2d")!;
+    pen.font = '600 11px "Archivo Variable", sans-serif';
+    const at = district.towns.map((t) => ({ name: t.name, x: (t.col + 0.5) * sx, y: (t.row + 0.5) * sy }));
+    // Every town's own mark is kept clear before any name is placed.
+    const taken: [number, number, number, number][] = at.map(({ x, y }) => [x - 3, y - 3, x + 3, y + 3]);
+    return at.map((t) => {
+      const { x, y } = t, w = pen.measureText(t.name).width + 5, h = 14;
+      const tries: [number, number][] = [[x + 5, y - h / 2], [x - 5 - w, y - h / 2], [x - w / 2, y - h - 4], [x - w / 2, y + 5], [x + 4, y - h - 2], [x + 4, y + 3], [x - 4 - w, y - h - 2], [x - 4 - w, y + 3]];
       const spot = tries.find(([l, top]) => l >= 0 && l + w <= width && top >= 0 && top + h <= height
         && !taken.some(([a, b, c, e]) => l < c && l + w > a && top < e && top + h > b));
       if (spot) taken.push([spot[0], spot[1], spot[0] + w, spot[1] + h]);
@@ -123,7 +128,7 @@ export function DistrictMap({ district, box, fire, onPick }: Props) {
 
   return (
     <div ref={wrap} className="min-w-0">
-      <div className="neatline bg-paper">
+      <div className="outline outline-1 outline-ink">
         <div className="relative">
           <canvas
             ref={canvas}
@@ -146,7 +151,7 @@ export function DistrictMap({ district, box, fire, onPick }: Props) {
               <span className="absolute size-1.5 -translate-x-1/2 -translate-y-1/2 bg-ink ring-1 ring-paper" style={{ left: t.x, top: t.y }} />
               {t.spot && (
                 <span
-                  className="t-narrow absolute bg-paper/80 px-[3px] text-[10.5px] leading-[13px] font-semibold whitespace-nowrap text-ink"
+                  className="absolute px-[2.5px] text-[11px] leading-[14px] font-semibold whitespace-nowrap text-ink [text-shadow:0_0_2px_#fff,0_0_2px_#fff,0_0_3px_#fff,0_0_3px_#fff]"
                   style={{ left: t.spot[0], top: t.spot[1] }}
                 >
                   {t.name}
@@ -174,25 +179,24 @@ export function DistrictMap({ district, box, fire, onPick }: Props) {
           )}
         </div>
       </div>
-      <p className="t-narrow mt-1.5 h-4 truncate text-[12px] text-ink-soft" aria-live="off">{hover ?? "\u00a0"}</p>
-      <details className="t-narrow my-2 border-y border-rule py-2 text-sm" open={reports?.points.length ? true : undefined}>
-        <summary className="cursor-pointer font-semibold">Satellite reports{reports?.have ? " (" + reports.points.length + ")" : ""}</summary>
-        <p className="mt-2 text-ink-soft">VIIRS heat detections in the past 24 hours. Confirm locally before opening an incident. Coverage may be incomplete.</p>
-        <Button variant="outline" type="button" className="my-2 min-h-11" disabled={busy}
+      <p className="t-caption mt-1 min-h-[18px]" aria-live="off">{hover ?? `${Math.round(district.cols * district.cell_km)} km across, sheet in use outlined`}</p>
+      <Fold className="-mb-2" open={reports?.points.length ? true : undefined} title={`Satellite reports${reports?.have ? ` (${reports.points.length})` : ""}`}>
+        <p className="t-caption">VIIRS heat detections in the past 24 hours. Confirm locally before opening an incident. Coverage may be incomplete.</p>
+        <Button variant="outline" type="button" className="my-2" disabled={busy}
           onClick={() => { setBusy(true); void checkReports(true); }}>
           {busy ? "Checking…" : "Check satellite reports"}
         </Button>
         <p role="status">{failure || reports?.reason || reports?.text}</p>
         {reports?.have && !reports.points.length && <p>No reports in the time window. Fires may still be present.</p>}
         {reports?.points.slice(0, expanded ? undefined : 4).map((p, i) => (
-          <button key={i} type="button" className="mt-1 block min-h-11 w-full cursor-pointer border-t border-rule py-1 text-left underline underline-offset-2 hover:bg-paper"
+          <button key={i} type="button" className="mt-1 block min-h-11 w-full border-t border-rule py-1 text-left underline underline-offset-2 hover:bg-paper"
             onClick={() => onPick(p.lat, p.lon)}>
             Mark {p.lat.toFixed(4)}° N, {p.lon.toFixed(4)}° E<br />
             {p.time.slice(5,16).replace("T", " ")} IST · {p.confidence} confidence
           </button>
         ))}
         {reports && reports.points.length > 4 && <Button type="button" variant="ghost" onClick={() => setExpanded(!expanded)}>{expanded ? "Show fewer" : "Show all reports"}</Button>}
-      </details>
+      </Fold>
     </div>
   );
 }

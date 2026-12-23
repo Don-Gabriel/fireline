@@ -19,9 +19,9 @@ export function Pick({ id, label, options, value, onChange }: { id: string; labe
   const items = options.map((o) => ({ value: o.id, label: o.name }));
   return (
     <div className="min-w-0">
-      <label id={`${id}-label`} className="t-label mb-1 block text-[13px] text-ink-soft">{label}</label>
+      <label id={`${id}-label`} className="t-label mb-1 block text-ink-soft">{label}</label>
       <Select items={items} value={value} onValueChange={(v) => v && onChange(v as string)}>
-        <SelectTrigger aria-labelledby={`${id}-label`} className="h-9 w-full min-w-0 rounded-sm bg-paper [&>span]:truncate">
+        <SelectTrigger aria-labelledby={`${id}-label`} className="w-full min-w-0">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -37,12 +37,13 @@ export function Pick({ id, label, options, value, onChange }: { id: string; labe
 export function Dial({ label, value, min, max, step = 1, text, onChange }: { label: string; value: number; min: number; max: number; step?: number; text: string; onChange: (v: number) => void }) {
   return (
     <div>
-      <div className="mb-1.5 flex items-baseline justify-between gap-3">
-        <span className="t-label text-[13px] text-ink-soft">{label}</span>
-        <span className="t-num text-sm">{text}</span>
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="t-label text-ink-soft">{label}</span>
+        <span className="t-num text-sm font-semibold">{text}</span>
       </div>
       <Slider
         aria-label={label}
+        valueText={text}
         min={min}
         max={max}
         step={step}
@@ -59,54 +60,54 @@ const hour = (h: number) => (h === 0 ? "Off" : `${h} h in`);
 export function ScenarioForm({ meta, value, busy, dirty, onChange, onRun }: Props) {
   return (
     <form
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-4 min-[640px]:max-[1599px]:grid min-[640px]:max-[1599px]:grid-cols-3 min-[640px]:max-[1599px]:gap-x-8"
       onSubmit={(e) => { e.preventDefault(); onRun(); }}
     >
       <fieldset className="flex min-w-0 flex-col gap-3">
-        <legend className="t-label mb-2 text-base">The fire</legend>
+        <legend className="t-section mb-2">The fire</legend>
         <Pick id="site" label="Place" options={meta.sites} value={value.site} onChange={(site) => onChange({ site })} />
         <Pick id="condition" label="Weather" options={meta.conditions} value={value.condition} onChange={(condition) => onChange({ condition })} />
         <Pick id="ignition" label="Fire starts" options={meta.ignitions} value={value.ignition} onChange={(ignition) => onChange({ ignition })} />
         <div>
-          <span className="t-label mb-1 block text-[13px] text-ink-soft">Fire number</span>
+          <label htmlFor="fire-number" className="t-label mb-1 block text-ink-soft">Fire number</label>
           <div className="flex gap-2">
             <input
               type="number"
               min={0}
               max={9999}
               value={value.seed}
-              aria-label="Fire number"
+              id="fire-number"
               onChange={(e) => onChange({ seed: Math.max(0, Math.min(9999, Number(e.target.value) || 0)) })}
-              className="t-num h-9 w-0 min-w-0 flex-1 rounded-sm border border-input bg-paper px-2.5 text-sm"
+              className="field flex-1"
             />
-            <Button type="button" variant="outline" className="h-9 shrink-0 gap-1.5 rounded-sm px-2.5" aria-label="Another fire" onClick={() => onChange({ seed: Math.floor(Math.random() * 500) })}>
-              <Shuffle /> Another
+            <Button type="button" variant="outline" onClick={() => onChange({ seed: Math.floor(Math.random() * 500) })}>
+              <Shuffle aria-hidden /> Another fire
             </Button>
           </div>
-          <p className="mt-1 text-[12px] leading-snug text-ink-soft">The same number always gives the same fire and weather.</p>
+          <p className="t-caption mt-1">The same number always gives the same fire and weather.</p>
         </div>
       </fieldset>
 
-      <fieldset className="flex min-w-0 flex-col gap-3.5">
-        <legend className="t-label mb-2 text-base">The response</legend>
+      <fieldset className="flex min-w-0 flex-col gap-3">
+        <legend className="t-section mb-2">The response</legend>
         <Dial label="Ground crews" value={value.crews} min={0} max={8} text={String(value.crews)} onChange={(crews) => onChange({ crews })} />
         <Dial label="Helicopters" value={value.helis} min={0} max={3} text={String(value.helis)} onChange={(helis) => onChange({ helis })} />
         <Pick id="station" label="Units wait at" options={meta.stations} value={value.station} onChange={(station) => onChange({ station })} />
       </fieldset>
 
-      <fieldset className="flex min-w-0 flex-col gap-3.5">
-        <legend className="t-label mb-2 text-base">Make it harder</legend>
+      <fieldset className="flex min-w-0 flex-col gap-3">
+        <legend className="t-section mb-2">Make it harder</legend>
         <Dial label="Wind turns 90°" value={value.wind_shift_hour} min={0} max={8} step={0.5} text={hour(value.wind_shift_hour)} onChange={(wind_shift_hour) => onChange({ wind_shift_hour })} />
         <Dial label="A crew is withdrawn" value={value.lose_crew_hour} min={0} max={8} step={0.5} text={hour(value.lose_crew_hour)} onChange={(lose_crew_hour) => onChange({ lose_crew_hour })} />
         <Dial label="A second fire starts" value={value.second_fire_hour} min={0} max={8} step={0.5} text={hour(value.second_fire_hour)} onChange={(second_fire_hour) => onChange({ second_fire_hour, second_fire_cell: null })} />
         {value.second_fire_hour > 0 && (
-          <p className="text-[12px] leading-snug text-ink-soft">
+          <p className="t-caption">
             {value.second_fire_cell ? `Starting at the cell you clicked (${value.second_fire_cell[0]}, ${value.second_fire_cell[1]}).` : "Click a map to choose where it starts, or leave it to chance."}
           </p>
         )}
       </fieldset>
 
-      <Button type="submit" disabled={busy} className="h-10 rounded-sm text-[15px]">
+      <Button type="submit" disabled={busy} size="lg" className="min-[640px]:max-[1599px]:col-start-3">
         {busy ? "Running the three responses" : dirty ? "Run this fire" : "Run again"}
       </Button>
     </form>

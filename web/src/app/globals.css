@@ -7,33 +7,31 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: "Archivo Variable", system-ui, sans-serif;
+  --font-sans: "Archivo Variable", system-ui, "Noto Sans Tamil", "Nirmala UI", Latha, sans-serif;
   --font-serif: "Newsreader Variable", Georgia, serif;
   --color-sheet: var(--sheet);
+  --color-rail: var(--rail);
   --color-paper: var(--paper);
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
+  --color-navy: var(--navy);
   --color-rule: var(--rule);
+  --color-edge: var(--edge);
   --color-contour: var(--contour);
   --color-flame: var(--flame);
+  --color-ember: var(--ember);
   --color-char: var(--char);
   --color-s-none: var(--s-none);
   --color-s-nearest: var(--s-nearest);
   --color-s-mincut: var(--s-mincut);
+  --color-plan-tint: var(--plan-tint);
+  --color-caution: var(--caution);
+  --color-caution-tint: var(--caution-tint);
+  --color-ok: var(--ok);
+  --color-ok-tint: var(--ok-tint);
+  --color-danger: var(--danger);
+  --color-danger-tint: var(--danger-tint);
   --font-heading: var(--font-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -50,120 +48,231 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 6px;
+  --radius-xl: 10px;
+  --radius-2xl: 12px;
+  --radius-3xl: 16px;
 }
 
-/* Design tokens. The look is a printed survey map sheet: cool paper, indigo ink, sepia contours,
-   and fire as an overprint. Raw colours live here only; components use the names. */
+/* Design tokens. A survey desk: navy frame, slate where you type, white where a decision is written, and the map
+   between them. Raw colours live here only; components use the names. The canvas keeps its own copies of ink, flame,
+   ember, char and plan blue in lib/mapdraw.ts, and tests/test_interface.py fails if the two drift apart. */
 :root {
-  --sheet: #f0f3ef;        /* the page */
-  --paper: #fcfdfb;        /* panels and map margins */
-  --ink: #14233a;          /* text and drawn line */
-  --ink-soft: #4b586b;     /* secondary text (7:1 on paper) */
-  --rule: #c3cabf;         /* hairlines */
-  --contour: #9a7b5b;      /* contour sepia */
+  --sheet: #eff3f5;        /* the page */
+  --rail: #e2eaf0;         /* where inputs live */
+  --paper: #ffffff;        /* where decisions and results are written */
+  --ink: #14233a;          /* text, masthead, line that is built, an order in force */
+  --navy: #2a4063;         /* selected and hovered on the masthead */
+  --ink-soft: #47586c;     /* supporting text */
+  --rule: #cdd7df;         /* decorative divider */
+  --edge: #687c8e;         /* the edge of a control */
+  --contour: #9a7b5b;      /* contour sepia, maps only */
   --flame: #f0501e;        /* burning now */
-  --ember: #ffc247;
-  --char: #3b3632;         /* burned out */
-  --s-none: #7a8088;       /* no response: context, drawn dashed */
-  --s-nearest: #c4661a;    /* nearest flame */
-  --s-mincut: #1f5fbf;     /* minimum cut */
+  --ember: #ffc247;        /* heart of a burning cell; the marker on navy */
+  --char: #3b3632;         /* burned */
+  --s-none: #6d7681;       /* no response: context, always dashed */
+  --s-nearest: #b85a12;    /* nearest flame */
+  --s-mincut: #1f5fbf;     /* minimum cut; planned work, always dashed on a map until built */
+  --plan-tint: #eaf2ff;
+  --caution: #804500;
+  --caution-tint: #fff3d9;
+  --ok: #126245;
+  --ok-tint: #e5f5ed;
+  --danger: #a32621;
+  --danger-tint: #fdece9;
 
   --background: var(--sheet);
   --foreground: var(--ink);
   --card: var(--paper);
   --card-foreground: var(--ink);
-  --popover: #fbfcf9;
+  --popover: var(--paper);
   --popover-foreground: var(--ink);
   --primary: var(--ink);
-  --primary-foreground: #f4f6f1;
-  --secondary: #dde3d8;
+  --primary-foreground: #ffffff;
+  --secondary: #dbe4eb;
   --secondary-foreground: var(--ink);
-  --muted: #dde3d8;
+  --muted: #dbe4eb;
   --muted-foreground: var(--ink-soft);
-  --accent: #d9e2ee;
+  --accent: var(--plan-tint);
   --accent-foreground: var(--ink);
-  --destructive: #b3261e;
+  --destructive: var(--danger);
   --border: var(--rule);
-  --input: #a9b2a5;
+  --input: var(--edge);
   --ring: var(--s-mincut);
-  --chart-1: var(--s-none);
-  --chart-2: var(--s-nearest);
-  --chart-3: var(--s-mincut);
-  --chart-4: var(--contour);
-  --chart-5: var(--char);
-  --radius: 0.25rem;
-  --sidebar: var(--paper);
-  --sidebar-foreground: var(--ink);
-  --sidebar-primary: var(--ink);
-  --sidebar-primary-foreground: #f4f6f1;
-  --sidebar-accent: #d9e2ee;
-  --sidebar-accent-foreground: var(--ink);
-  --sidebar-border: var(--rule);
-  --sidebar-ring: var(--s-mincut);
+  --radius: 0.375rem;
+
+  /* Geometry. The map is sized from the room left after the masthead, its heading and one transport row,
+     so the order, the map and the play control share the first screen. */
+  --gutter: 16px;
+  --page: 12px;
+  --chrome: 254px;
+  --page-max: 1680px;
+  --rail-w: 276px;
+  --map-max: 900px;
+  --map: clamp(440px, calc(100dvh - var(--chrome)), var(--map-max));
 }
+@media (min-width: 640px) { :root { --page: 20px; } }
+@media (min-width: 1440px) { :root { --page: 24px; --gutter: 20px; } }
+/* A wall screen: the map grows with it, so do the columns beside it. */
+@media (min-width: 2200px) { :root { --page-max: 2160px; --map-max: 1160px; --rail-w: 340px; --gutter: 28px; } }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
+  * { @apply border-border outline-ring/50; }
+  html { @apply font-sans; scroll-padding-block: 16px 88px; }
   body {
     @apply bg-background text-foreground;
     font-size: 15px;
-    line-height: 1.45;
+    line-height: 1.375rem;
   }
-  html {
-    @apply font-sans;
-  }
-  :focus-visible {
-    outline: 2px solid var(--s-mincut);
-    outline-offset: 2px;
-  }
+  :focus-visible { outline: 2px solid var(--s-mincut); outline-offset: 2px; }
+  summary, button:not(:disabled), [role="button"] { cursor: pointer; }
+  ::selection { background: #cfe0fb; }
 }
 
 /* Type roles. Archivo carries everything; its width axis does the work a second sans would. */
-.t-title { font-stretch: 118%; font-weight: 700; letter-spacing: -0.015em; line-height: 1.05; }
-.t-figure { font-stretch: 100%; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 1; }
-.t-label { font-stretch: 88%; font-weight: 560; }
-.t-narrow { font-stretch: 87%; }
-.t-num { font-variant-numeric: tabular-nums; }
-.t-dispatch { font-family: var(--font-serif); font-style: italic; font-size: 1.06rem; line-height: 1.55; }
+@layer components {
+  .t-title { font-stretch: 110%; font-weight: 680; letter-spacing: -0.012em; font-size: 1.375rem; line-height: 1.75rem; text-wrap: balance; }
+  .t-order { font-stretch: 106%; font-weight: 660; letter-spacing: -0.01em; font-size: 1.3125rem; line-height: 1.6875rem; text-wrap: balance; }
+  .t-section { font-weight: 620; font-size: 1rem; line-height: 1.375rem; }
+  .t-figure { font-weight: 660; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 1.1; }
+  .t-label { font-weight: 560; font-size: .8125rem; line-height: 1.125rem; }
+  .t-caption { font-size: .8125rem; line-height: 1.125rem; color: var(--ink-soft); }
+  .t-num { font-variant-numeric: tabular-nums; }
+  .t-dispatch { font-family: var(--font-serif); font-size: 1.0625rem; line-height: 1.6rem; }
 
-/* The neatline: the double frame a printed map carries around its face. */
-.neatline { border: 1px solid var(--input); border-radius: .5rem; overflow: hidden; }
-
-@media screen {
-  .desk-head {
-    background: var(--ink);
-    color: var(--paper);
-    box-shadow: 0 0 0 100vmax var(--ink);
-    clip-path: inset(0 -100vmax);
+  /* One text field, everywhere. */
+  .field {
+    width: 100%; min-width: 0; height: 2.25rem; padding: 0 .625rem; border: 1px solid var(--input); border-radius: 6px;
+    background: var(--paper); color: var(--ink); font-size: .875rem; font-variant-numeric: tabular-nums;
   }
-  .desk-head button:focus-visible { outline-color: var(--ember); }
-  .demo-dialog button:focus-visible { outline: 3px solid var(--s-mincut); outline-offset: -3px; }
-  .demo-dialog button:hover:not(:disabled), .desk-head button { cursor: pointer; }
-  html:has(.demo-dialog[open]) { overflow: hidden; }
-  .order-summary {
-    background: var(--paper);
-    padding: 1.2rem;
-    border: 1px solid var(--rule);
-    border-top: 4px solid var(--s-mincut);
-    border-radius: .5rem;
+  .field::placeholder { color: var(--ink-soft); }
+  .field:disabled { opacity: .55; }
+
+  /* A quiet text action or link. */
+  .quiet { display: inline-flex; align-items: center; gap: .375rem; min-height: 2.25rem; font-weight: 560; font-size: .875rem; text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 4px; }
+  .quiet:hover { color: var(--s-mincut); text-decoration-color: currentColor; }
+
+  .page { margin-inline: auto; max-width: var(--page-max); padding-inline: var(--page); }
+
+  /* The input region: slate, no border. */
+  .rail { background: var(--rail); border-radius: 10px; padding: 16px; }
+  .rail fieldset + fieldset { margin-top: 8px; }
+  .rail-part + .rail-part { border-top: 1px solid #bccad5; padding-top: 16px; }
+
+  /* The work area shared by Plan and Incidents: inputs, map, decision. */
+  .work { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px var(--gutter); }
+  .work > * { min-width: 0; }
+  .work-map { width: 100%; max-width: var(--map); margin-inline: auto; }
+
+  /* A map that shares its row with a list: as tall as the screen allows, never wider than half of it. */
+  .wide-map { width: 100%; max-width: 740px; }
+
+  /* The decision surface. Its top edge speaks the map's language: dashed blue is planned, solid ink is in force. */
+  .order { background: var(--paper); border-radius: 10px; overflow: clip; }
+  .order-edge { height: 6px; }
+  .order[data-state="proposed"] .order-edge { background: repeating-linear-gradient(to right, var(--s-mincut) 0 22px, transparent 22px 34px); }
+  .order[data-state="force"] .order-edge { background: var(--ink); }
+  .order[data-state="past"] .order-edge { background: var(--rule); }
+  .order-body { padding: 14px 16px 18px; }
+
+  /* A row in a table of units, cases or datasets. */
+  .rows { width: 100%; border-collapse: collapse; font-size: .875rem; line-height: 1.25rem; }
+  .rows caption { text-align: left; }
+  .rows th, .rows td { padding: .4375rem .625rem .4375rem 0; text-align: left; vertical-align: top; }
+  .rows th:last-child, .rows td:last-child { padding-right: 0; }
+  .rows thead th { font-weight: 560; font-size: .8125rem; line-height: 1.125rem; color: var(--ink-soft); vertical-align: bottom; border-bottom: 1px solid var(--edge); }
+  .rows tbody tr + tr > * { border-top: 1px solid var(--rule); }
+  .rows .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* Disclosure rows: one look for every details element. */
+  .fold > summary { display: flex; align-items: center; gap: .5rem; min-height: 2.5rem; list-style: none; font-weight: 560; font-size: .875rem; }
+  .fold > summary::-webkit-details-marker { display: none; }
+  .fold > summary::before { content: ""; width: .4375rem; height: .4375rem; margin: 0 .1875rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .18s; }
+  .fold[open] > summary::before { transform: translateY(-2px) rotate(45deg); }
+  .fold > summary:hover { color: var(--s-mincut); }
+
+  /* Conditions in one line: quiet names, strong values. */
+  .facts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1rem; font-size: .875rem; line-height: 1.5rem; }
+  .facts > div { display: flex; gap: .375rem; }
+  .facts dt { color: var(--ink-soft); }
+  .facts dd { font-weight: 560; font-variant-numeric: tabular-nums; }
+
+  /* A changed order names what changed, and says so once. */
+  .fresh { animation: fresh 1.6s ease-out 1; }
+}
+@media (min-width: 1280px) and (max-width: 1359.98px) { .facts { gap: 0 .625rem; font-size: .8125rem; } }
+@keyframes fresh { from { background-color: #cfe0fb; } }
+@keyframes slide { to { transform: translateX(200%); } }
+
+@media (max-width: 639px) {
+  .field { height: 2.75rem; font-size: 1rem; }
+  .t-title { font-size: 1.375rem; }
+  :root { --chrome: 0px; }
+}
+@media (min-width: 960px) {
+  .work { grid-template-columns: minmax(0, var(--map)) minmax(360px, 1fr); grid-template-rows: auto auto auto 1fr; }
+  .work-head { grid-area: 1 / 1; }
+  .work-rail { grid-area: 2 / 1 / auto / -1; }
+  .work-center { grid-area: 3 / 1; }
+  .work-more { grid-area: 4 / 1; }
+  .work-order { grid-area: 1 / 2 / span 4; }
+  .work[data-large="true"]:has(.work-rail:not([hidden])) .work-order { grid-row: 3 / span 2; }
+  .t-title { font-size: 1.5rem; line-height: 1.875rem; }
+}
+@media (min-width: 960px) and (max-width: 1279.98px) {
+  .work:has(.work-rail:not([hidden])) .work-order { grid-row: 3 / span 2; }
+}
+/* The larger map gives the settings column to the map and keeps the order beside it. */
+.work[data-large="true"] { --chrome: 164px; }
+@media (min-width: 1280px) {
+  .work:not([data-large="true"]) {
+    grid-template-columns: minmax(248px, var(--rail-w)) minmax(0, var(--map)) minmax(400px, 1fr); grid-template-rows: auto auto 1fr;
+    .work-rail { grid-area: 1 / 1 / span 3; align-self: start; }
+    .work-head { grid-area: 1 / 2; }
+    .work-center { grid-area: 2 / 2; }
+    .work-more { grid-area: 3 / 2; }
+    .work-order { grid-area: 1 / 3 / span 3; }
   }
 }
 
-@media (max-width: 420px) {
-  .desk-head { gap: .4rem; }
-  .desk-head > svg { width: 1.25rem; }
-  .order-summary { padding: .85rem; }
-}
+@media (min-width: 1024px) { .wide-map { max-width: none; width: min(52vw, calc((100dvh - 250px) * var(--ratio, 1)), var(--map-max)); min-width: 400px; } }
 
+/* Nothing chosen yet: the message takes the empty order column too. */
+@media (min-width: 960px) { .work .work-center[data-empty="true"] { grid-column-end: -1; } }
+
+.demo-dialog button:focus-visible { outline: 3px solid var(--s-mincut); outline-offset: -3px; }
+.on-navy :focus-visible { outline-color: var(--ember); }
+html:has(.demo-dialog[open]) { overflow: hidden; }
+
+@media (forced-colors: active) {
+  .order-edge, .meter > span, .swatch { forced-color-adjust: none; }
+}
+@media (prefers-contrast: more) {
+  :root { --ink-soft: #2c3a4b; --rule: #687c8e; --edge: #14233a; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}
+
+/* On paper: the decision first, white ground, nothing that only works on a screen. */
+@media print {
+  @page { margin: 14mm; }
+  :root { --sheet: #ffffff; --rail: #ffffff; --plan-tint: #ffffff; --caution-tint: #ffffff; --ok-tint: #ffffff; --danger-tint: #ffffff; }
+  html { font-size: 13px; }
+  body { font-size: 10.5pt; line-height: 1.4; }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .page { max-width: none; padding: 0; }
+  .work, .work:not([data-large="true"]) { display: flex; flex-direction: column; gap: 5mm; }
+  .work-head { order: -2; }
+  .work-order { order: -1; }
+  .work-map { max-width: 112mm; margin-inline: 0; padding-top: 4mm; }
+  .work-center, .work-map { break-inside: avoid; }
+  footer { margin-top: 4mm; }
+  .order, .order-body { border-radius: 0; padding-inline: 0; overflow: visible; }
+  .fold::details-content { content-visibility: visible; block-size: auto; }
+  thead { display: table-header-group; }
+  tr, figure, .notice, li, dl > div { break-inside: avoid; }
+  h1, h2, h3, h4, caption { break-after: avoid; }
 }

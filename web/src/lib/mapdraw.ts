@@ -197,6 +197,8 @@ export type Marks = {
   pending?: [number, number] | null;
   /** Draw units larger, with their number, for the single large map. */
   unitLabels?: boolean;
+  /** The line an order in force names. The run only marks a planned cell it goes on to build; an order stands either way. */
+  ordered?: { step: number; cells: [number, number][] } | null;
 };
 
 /** The fire and the response at `step`, over the terrain. */
@@ -262,6 +264,13 @@ export function drawFrame(
     const burned = run.burn_step[i] >= 0 && run.burn_step[i] <= t;
     if (built || burned || run.line_step[i] < 0) continue;
     g.strokeRect((i % cols) * px + px * 0.15, Math.floor(i / cols) * px + px * 0.15, px * 0.7, px * 0.7);
+  }
+  if (marks.ordered && step >= marks.ordered.step) {
+    for (const [r, c] of marks.ordered.cells) {
+      const i = r * cols + c;
+      if ((run.line_step[i] >= 0 && run.line_step[i] <= t) || (run.burn_step[i] >= 0 && run.burn_step[i] <= t)) continue;
+      g.strokeRect(c * px + px * 0.15, r * px + px * 0.15, px * 0.7, px * 0.7);
+    }
   }
   g.setLineDash([]);
 
@@ -376,7 +385,7 @@ function star(g: CanvasRenderingContext2D, x: number, y: number, r: number) {
 }
 
 /** What is at a cell at `step`, in words, for the hover readout. */
-export function describeCell(layers: SiteLayers, sc: Scenario, run: Run, step: number, r: number, c: number): string[] {
+export function describeCell(layers: SiteLayers, sc: Scenario, run: Run, step: number, r: number, c: number, ordered?: Marks["ordered"]): string[] {
   const i = r * layers.cols + c;
   const t = Math.min(step, run.burned_ha.length - 1);
   const out = [`${COVER_LABEL[layers.cover[i]]}, ${layers.elevation[i]} m`];
@@ -390,6 +399,8 @@ export function describeCell(layers: SiteLayers, sc: Scenario, run: Run, step: n
     out.push(`Fire line built at ${Math.round(run.line_step[i] * sc.dt_min)} min`);
   } else if (run.plan_step[i] >= 0 && run.plan_step[i] <= t && run.line_step[i] >= 0) {
     out.push("Fire line planned here");
+  } else if (ordered && step >= ordered.step && ordered.cells.some(([y, x]) => y === r && x === c)) {
+    out.push("Fire line ordered here");
   } else if (!layers.burnable[i]) {
     out.push("Cannot burn");
   } else {

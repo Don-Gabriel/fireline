@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Blank, Notice } from "@/components/desk";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { getEvidence, getRegion, type Evidence, type Meta, type Region } from "@/lib/api";
@@ -72,6 +73,8 @@ export function RegionView({ meta, onOpenSite }: { meta: Meta; onOpenSite: (site
   const [ev, setEv] = useState<Evidence | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showFires, setShowFires] = useState(true);
+  const [hover, setHover] = useState<number | null>(null);
+  const [cell, setCell] = useState<number | null>(null);
 
   useEffect(() => {
     getRegion().then(setRegion).catch((e: Error) => setError(e.message));
@@ -81,8 +84,8 @@ export function RegionView({ meta, onOpenSite }: { meta: Meta; onOpenSite: (site
     if (canvas.current && region) draw(canvas.current, region, showFires);
   }, [region, showFires]);
 
-  if (error) return <p role="alert" className="border-l-4 border-destructive bg-paper px-4 py-3 text-sm">{error}</p>;
-  if (!region) return <p className="t-label py-24 text-center text-ink-soft">Loading the regional map</p>;
+  if (error) return <Notice tone="danger" role="alert">{error}</Notice>;
+  if (!region) return <Blank busy title="Reading the regional map" />;
 
   const max = Math.max(...region.risk_per_1000_days);
   const pooled = ev?.risk?.pooled;
@@ -90,49 +93,77 @@ export function RegionView({ meta, onOpenSite }: { meta: Meta; onOpenSite: (site
   const cal = ev?.risk?.calibration;
   const link = ev?.link?.pooled;
 
-  return (
-    <div className="grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-      <div className="min-w-0">
-        <h2 className="t-title max-w-[30ch] text-[clamp(1.35rem,2.2vw,1.9rem)]">
-          Where a fire is likely on a dry-season day, across {region.rows * region.cell_km} by {region.cols * region.cell_km} km of the Nilgiris
-        </h2>
-        <p className="mt-2 max-w-[70ch] text-sm text-ink-soft">
-          Each square is one kilometre. The shade is the model&apos;s estimate, learned from eight dry seasons of weather, terrain, land cover and
-          satellite fire records ({region.sensors.map((s) => s.toUpperCase()).join(" and ")}).
-        </p>
-        <div className="neatline mt-5 max-w-[600px] bg-paper">
-          <canvas ref={canvas} role="img" aria-label="Map of predicted fire risk over the Nilgiris region with the four simulation sites outlined" className="block w-full" />
-        </div>
-        <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3 text-[13px] text-ink-soft">
-          <div className="flex items-center gap-2">
-            <span className="t-num">0</span>
-            <span className="block h-3 w-40" style={{ background: `linear-gradient(to right, ${[0, 0.25, 0.5, 0.75, 1].map((t) => ramp(Math.sqrt(t))).join(",")})` }} aria-hidden />
-            <span className="t-num">{max.toFixed(1)} fires per 1,000 days in a square</span>
-          </div>
-          <label className="flex min-h-8 items-center gap-2 text-sm text-ink"><Switch checked={showFires} onCheckedChange={setShowFires} />Dot the squares where satellites recorded fire, 2017 to 2024</label>
-        </div>
-        <div className="mt-5">
-          <p className="t-label mb-2 text-sm">Open a site in the simulator</p>
-          <div className="flex flex-wrap gap-2">
-            {meta.sites.map((s) => (
-              <Button key={s.id} variant="outline" className="h-10 rounded-sm" onClick={() => onOpenSite(s.id)}>{s.name}</Button>
-            ))}
-          </div>
-        </div>
-      </div>
+  const { rows, cols } = region;
+  const read = hover ?? cell;
+  const under = (e: React.PointerEvent | React.MouseEvent) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    const c = Math.min(cols - 1, Math.floor(((e.clientX - box.left) / box.width) * cols)), r = Math.min(rows - 1, Math.floor(((e.clientY - box.top) / box.height) * rows));
+    return Math.max(0, r) * cols + Math.max(0, c);
+  };
 
-      <div className="min-w-0">
-        {!pooled ? (
-          <p className="text-sm text-ink-soft">The validation numbers are not built yet. Run scripts/build_evidence.py.</p>
-        ) : (
-          <>
-            <h3 className="t-label text-base">Tested on years it had not seen</h3>
-            <p className="mt-1 max-w-[62ch] text-sm text-ink-soft">
-              Each year from 2020 to 2024 was predicted from earlier years only: {main.cell_days.toLocaleString("en")} square-days, of which{" "}
-              {main.fire_cell_days} had a fire, one in {Math.round(1 / main.base_rate).toLocaleString("en")}. The bars show how many of those fires
-              fall in the riskiest 5 % of square-days.
-            </p>
-            <ul className="mt-4 flex flex-col gap-3">
+  return (
+    <section aria-labelledby="risk-heading">
+      <h2 id="risk-heading" className="t-title">Where a fire is likely on a dry-season day</h2>
+      <p className="mt-0.5 max-w-[110ch] text-sm text-ink-soft">
+        {rows * region.cell_km} by {cols * region.cell_km} km of the Nilgiris in one-kilometre squares. The shade is the model&apos;s estimate, learned from eight dry seasons of weather, terrain, land cover and
+        satellite fire records ({region.sensors.map((s) => s.toUpperCase()).join(" and ")}).
+      </p>
+      <div className="mt-3 grid gap-x-8 gap-y-6 lg:grid-cols-[auto_minmax(0,1fr)]">
+        <figure className="wide-map" style={{ "--ratio": cols / rows } as React.CSSProperties}>
+          <div className="relative bg-paper outline outline-1 outline-ink">
+            <canvas ref={canvas} role="img" tabIndex={0} aria-label="Map of predicted fire risk over the Nilgiris region with the four simulation sites outlined. Arrow keys read it square by square." className="block w-full"
+              onPointerMove={(e) => { if (e.pointerType === "mouse") setHover(under(e)); }} onPointerLeave={() => setHover(null)} onClick={(e) => setCell(under(e))}
+              onKeyDown={(e) => {
+                const move: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+                const d = move[e.key];
+                if (!d) return;
+                e.preventDefault();
+                const at = cell ?? Math.floor(rows / 2) * cols + Math.floor(cols / 2);
+                const r = Math.max(0, Math.min(rows - 1, Math.floor(at / cols) + d[0])), c = Math.max(0, Math.min(cols - 1, (at % cols) + d[1]));
+                setCell(r * cols + c);
+              }} />
+            {cell !== null && (
+              <span aria-hidden className="pointer-events-none absolute border-2 border-ink outline outline-2 outline-white"
+                style={{ left: `${((cell % cols) / cols) * 100}%`, top: `${(Math.floor(cell / cols) / rows) * 100}%`, width: `${100 / cols}%`, height: `${100 / rows}%` }} />
+            )}
+          </div>
+          <figcaption className="mt-2 text-[0.8125rem]">
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="t-num">0</span>
+              <span className="swatch block h-3 w-20 sm:w-36" style={{ background: `linear-gradient(to right, ${[0, 0.25, 0.5, 0.75, 1].map((t) => ramp(Math.sqrt(t))).join(",")})` }} aria-hidden />
+              <span className="t-num">{max.toFixed(1)} fires per 1,000 days in a square</span>
+              <span className="ml-auto font-semibold">N ↑</span>
+            </span>
+            <span className="t-num mt-1 block min-h-[18px]" aria-live={hover === null ? "polite" : "off"}>
+              {read === null ? <span className="text-ink-soft">Point at or tap a square to read it.</span>
+                : `${region.risk_per_1000_days[read].toFixed(2)} fires per 1,000 days here. ${Math.round(region.elevation[read])} m above sea level. Fire recorded on ${region.fire_days[read]} ${region.fire_days[read] === 1 ? "day" : "days"}.`}
+            </span>
+          </figcaption>
+        </figure>
+
+        <div className="flex min-w-0 flex-col gap-7">
+          <section aria-labelledby="open-site" className="rail">
+            <h3 id="open-site" className="t-section">Open a site in the simulator</h3>
+            <div className="mt-2 grid grid-cols-2 gap-2 xl:grid-cols-4">
+              {meta.sites.map((s) => (
+                <Button key={s.id} variant="outline" onClick={() => onOpenSite(s.id)}>{s.name}</Button>
+              ))}
+            </div>
+            <label className="mt-3 flex min-h-8 cursor-pointer items-center gap-2.5 text-sm"><Switch checked={showFires} onCheckedChange={setShowFires} />Dot the squares where satellites recorded fire, 2017 to 2024</label>
+          </section>
+
+          {!pooled ? (
+            <Notice tone="info">The validation numbers are not built yet. Run scripts/build_evidence.py.</Notice>
+          ) : (
+            <>
+              <section aria-labelledby="risk-tested">
+                <h3 id="risk-tested" className="t-section">Tested on years it had not seen</h3>
+                <p className="mt-1 max-w-[78ch] text-sm text-ink-soft">
+                  Each year from 2020 to 2024 was predicted from earlier years only: {main.cell_days.toLocaleString("en")} square-days, of which{" "}
+                  {main.fire_cell_days} had a fire, one in {Math.round(1 / main.base_rate).toLocaleString("en")}. The bars show how many of those fires
+                  fall in the riskiest 5 % of square-days.
+                </p>
+            <ul className="mt-3 flex max-w-[640px] flex-col gap-2.5">
               {MODELS.filter((m) => pooled[m.key]).map((m) => {
                 const v = pooled[m.key].fires_in_top_5pct * 100;
                 return (
@@ -141,17 +172,20 @@ export function RegionView({ meta, onOpenSite }: { meta: Meta; onOpenSite: (site
                       <span className={m.ours ? "font-semibold" : ""}>{m.name}</span>
                       <span className="t-num shrink-0">{v.toFixed(0)} %</span>
                     </div>
-                    <div className="mt-1 h-2.5 bg-secondary">
-                      <div className="h-full rounded-r-[4px]" style={{ width: `${v}%`, background: m.ours ? "var(--ink)" : "var(--s-none)" }} />
+                    <div className="meter relative mt-0.5 h-2.5">
+                      <span className="block h-full rounded-r-[4px]" style={{ width: `${v}%`, background: m.ours ? "var(--s-mincut)" : "#9aa5b0" }} />
+                      <i aria-hidden className="absolute -inset-y-0.5 left-[5%] w-px bg-ink" />
                     </div>
                   </li>
                 );
               })}
             </ul>
-            <p className="mt-2 text-[12px] text-ink-soft">Chance would catch 5 %.</p>
+            <p className="t-caption mt-2">Blue bars are our model. The upright mark is chance, which would catch 5 %.</p>
+              </section>
 
-            <h3 className="t-label mt-8 text-base">What it does not do</h3>
-            <ul className="mt-2 flex max-w-[64ch] list-disc flex-col gap-2 pl-5 text-sm">
+            <section aria-labelledby="risk-limits">
+              <h3 id="risk-limits" className="t-section">What it does not do</h3>
+            <ul className="mt-1 flex max-w-[78ch] list-disc flex-col gap-2 pl-5 text-sm">
               <li>
                 At the very top of the list the simple rule wins. Average precision is {(main.average_precision * 100).toFixed(1)} % for our model and{" "}
                 {(pooled["yesterday's fires only"].average_precision * 100).toFixed(1)} % for &ldquo;fire stays where it was&rdquo;. The model earns
@@ -173,9 +207,11 @@ export function RegionView({ meta, onOpenSite }: { meta: Meta; onOpenSite: (site
               )}
               <li>A satellite detection is not an ignition. Small, short or cloud-covered fires are missed.</li>
             </ul>
-          </>
-        )}
+              </section>
+            </>
+          )}
+        </div>
       </div>
-    </div>
+    </section>
   );
 }

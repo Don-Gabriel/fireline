@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Notice } from "@/components/desk";
 import { Button } from "@/components/ui/button";
 import { getRoster, openIncident, type Roster, type RunRequest } from "@/lib/api";
 
@@ -43,47 +44,57 @@ export function OpenIncident({ request, fire, crews, helis, stale, onOpened }: P
   }, [units, crews, helis]);
   const chosen = picked ?? nearest;
 
-  if (!roster) return error ? <p role="alert" className="text-sm">{error}</p> : null;
+  if (!roster) return error ? <Notice tone="danger" role="alert">{error}</Notice> : <p role="status" className="text-sm text-ink-soft">Reading the roster</p>;
+  const going = units.filter((u) => chosen.has(u.id) && u.incident_id === null);
 
   return (
     <section aria-label="Open an incident" className="print:hidden">
-      <h3 className="t-label text-base">Open an incident</h3>
-      <p className="mt-1 text-[13px] leading-snug text-ink-soft">
-        Commit units from the roster. The plan is then kept on record, and re-made each time the field reports.
+      <h3 className="t-section">Open an incident</h3>
+      <p className="mt-1 text-sm">
+        Commit units from the roster. The plan is then kept on record as order 1, and re-made each time the field reports.
       </p>
-      <ul className="mt-2 border-t border-rule">
-        {units.map((u) => {
-          const taken = u.incident_id !== null;
-          return (
-            <li key={u.id} className="border-b border-rule">
-              <label className={`flex min-h-9 items-center gap-2.5 py-1 text-sm ${taken ? "text-ink-soft" : "cursor-pointer"}`}>
-                <input
-                  type="checkbox" className="size-4 accent-ink" disabled={taken} checked={!taken && chosen.has(u.id)}
-                  onChange={(e) => {
-                    const next = new Set(chosen);
-                    if (e.target.checked) next.add(u.id); else next.delete(u.id);
-                    setPicked(next);
-                  }}
-                />
-                <span className="min-w-0 flex-1 truncate">{u.name}</span>
-                <span className="t-num shrink-0 text-[13px] text-ink-soft">
-                  {taken ? `on incident ${u.incident_id}` : `${u.kind === "heli" ? "helicopter, " : ""}${u.km < 10 ? u.km.toFixed(1) : u.km.toFixed(0)} km`}
-                </span>
-              </label>
-            </li>
-          );
-        })}
-      </ul>
-      {roster.example && <p className="mt-2 text-[12px] leading-snug text-ink-soft">This is an example roster, not the real stations. Change it under Incidents.</p>}
-      {error && <p role="alert" className="mt-2 border-l-4 border-destructive bg-paper px-3 py-2 text-sm">{error}</p>}
-      {stale && <p className="mt-2 text-[13px] leading-snug">The place or the conditions have changed since this plan was made. Plan the response again before opening.</p>}
+      <fieldset className="mt-3">
+        <legend className="t-label text-ink-soft">Units to commit, nearest first</legend>
+        <ul className="mt-1 max-h-72 overflow-y-auto rounded-md bg-paper px-2">
+          {units.map((u) => {
+            const taken = u.incident_id !== null;
+            return (
+              <li key={u.id} className="border-t border-rule first:border-0">
+                <label className={`flex min-h-10 items-center gap-2.5 py-1 text-sm pointer-coarse:min-h-11 ${taken ? "text-ink-soft" : "cursor-pointer"}`}>
+                  <input
+                    type="checkbox" className="size-[18px] shrink-0 accent-ink" disabled={taken} checked={!taken && chosen.has(u.id)}
+                    onChange={(e) => {
+                      const next = new Set(chosen);
+                      if (e.target.checked) next.add(u.id); else next.delete(u.id);
+                      setPicked(next);
+                    }}
+                  />
+                  <span className="min-w-0 flex-1">{u.name}</span>
+                  <span className="t-num shrink-0 text-[0.8125rem] text-ink-soft">
+                    {taken ? `on incident ${u.incident_id}` : `${u.kind === "heli" ? "helicopter, " : ""}${u.km < 10 ? u.km.toFixed(1) : u.km.toFixed(0)} km`}
+                  </span>
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      </fieldset>
+      {roster.example && <p className="t-caption mt-2">This is an example roster, not the real stations. Change it under Incidents.</p>}
+      {error && <Notice tone="danger" role="alert" className="mt-2">{error}</Notice>}
+      {stale ? (
+        <Notice className="mt-3">The place or the conditions have changed since this plan was made. Plan the response again before opening.</Notice>
+      ) : (
+        <p className="mt-3 text-sm">
+          {going.length ? `Commits ${going.map((u) => u.name).join(", ")} until the incident is closed.` : "Choose at least one free unit."}
+        </p>
+      )}
       <Button
-        type="button" disabled={busy || stale || chosen.size === 0} className="mt-3 h-10 w-full rounded-sm text-[15px]"
+        type="button" size="lg" disabled={busy || stale || going.length === 0} className="mt-2 w-full"
         onClick={async () => {
           setBusy(true);
           setError(null);
           try {
-            const v = await openIncident(request, units.filter((u) => chosen.has(u.id) && u.incident_id === null).map((u) => u.id));
+            const v = await openIncident(request, going.map((u) => u.id));
             onOpened(v.incident.id);
           } catch (e) {
             setError(e instanceof Error ? e.message : "The incident could not be opened.");
@@ -91,7 +102,7 @@ export function OpenIncident({ request, fire, crews, helis, stale, onOpened }: P
           }
         }}
       >
-        {busy ? "Opening" : `Open the incident with ${chosen.size} ${chosen.size === 1 ? "unit" : "units"}`}
+        {busy ? "Opening…" : `Open the incident with ${going.length} ${going.length === 1 ? "unit" : "units"}`}
       </Button>
     </section>
   );

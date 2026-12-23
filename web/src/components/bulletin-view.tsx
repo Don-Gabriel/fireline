@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Blank, Choice, Notice } from "@/components/desk";
 import { getBulletin, getRegion, type Bulletin, type BulletinDay, type Region } from "@/lib/api";
 
 const dateText = (iso: string) => new Date(iso.slice(0, 10) + "T00:00:00Z")
@@ -14,7 +14,7 @@ const shades = Array.from({ length: 101 }, (_, percentile) => {
 });
 const px = 12;
 
-function DailyMap({ bulletin, day, region }: { bulletin: Bulletin; day: BulletinDay; region: Region | null }) {
+function DailyMap({ bulletin, day, region, chosen, onChoose }: { bulletin: Bulletin; day: BulletinDay; region: Region | null; chosen: number | null; onChoose: (i: number | null) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const { rows, cols } = bulletin;
   useEffect(() => {
@@ -58,18 +58,35 @@ function DailyMap({ bulletin, day, region }: { bulletin: Bulletin; day: Bulletin
     });
   }, [day, region, cols, rows]);
 
+  const block = chosen === null ? null : day.blocks[chosen];
+  const hit = (e: React.PointerEvent | React.MouseEvent) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    const c = Math.floor((((e.clientX - box.left) / box.width) * cols) / 5), r = Math.floor((((e.clientY - box.top) / box.height) * rows) / 5);
+    const i = day.blocks.findIndex((b) => Math.floor(b.row / 5) === r && Math.floor(b.col / 5) === c);
+    return i < 0 ? null : i;
+  };
+
   return (
-    <figure className="mx-1 max-w-[590px] lg:sticky lg:top-5 lg:self-start">
-      <canvas ref={canvas} width={cols * px} height={rows * px} className="neatline block w-full bg-paper"
-        role="img" aria-label={`Nilgiris risk ranks for ${dateText(day.date)}. The highest-ranked square is ${day.blocks[0].place}. The numbered blocks are listed with coordinates.`} />
-      <figcaption className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-soft">
+    <figure className="wide-map" style={{ "--ratio": cols / rows } as React.CSSProperties}>
+      <div className="relative outline outline-1 outline-ink" onPointerMove={(e) => { if (e.pointerType === "mouse") onChoose(hit(e)); }} onPointerLeave={() => onChoose(null)} onClick={(e) => onChoose(hit(e))}>
+        <canvas ref={canvas} width={cols * px} height={rows * px} className="block w-full bg-paper"
+          role="img" aria-label={`Nilgiris risk ranks for ${dateText(day.date)}. The highest-ranked square is ${day.blocks[0].place}. The numbered blocks are listed with coordinates.`} />
+        {block && (
+          <svg aria-hidden viewBox={`0 0 ${cols} ${rows}`} className="pointer-events-none absolute inset-0 size-full">
+            <rect x={Math.floor(block.col / 5) * 5} y={Math.floor(block.row / 5) * 5} width="5" height="5" fill="none" stroke="var(--paper)" strokeWidth=".7" />
+            <rect x={Math.floor(block.col / 5) * 5} y={Math.floor(block.row / 5) * 5} width="5" height="5" fill="none" stroke="var(--ink)" strokeWidth=".32" />
+            <rect x={block.col} y={block.row} width="1" height="1" fill="var(--ember)" stroke="var(--ink)" strokeWidth=".2" />
+          </svg>
+        )}
+      </div>
+      <figcaption className="mt-2 flex flex-wrap items-center gap-x-3 sm:gap-x-4 gap-y-1 text-[0.8125rem]">
         <span className="flex items-center gap-2">
           Lower
-          <span aria-hidden className="inline-block h-3 w-24" style={{ background: `linear-gradient(to right, ${[0, 25, 50, 75, 100].map((i) => shades[i]).join(",")})` }} />
-          Higher
+          <span aria-hidden className="swatch inline-block h-3 w-14 sm:w-24" style={{ background: `linear-gradient(to right, ${[0, 25, 50, 75, 100].map((i) => shades[i]).join(",")})` }} />
+          Higher relative risk
         </span>
-        <span>1 km squares</span>
-        <span className="ml-auto">North ↑</span>
+        <span className="text-ink-soft">1 km squares</span>
+        <span className="ml-auto font-semibold">N ↑</span>
       </figcaption>
     </figure>
   );
@@ -79,6 +96,8 @@ export function BulletinView() {
   const [bulletin, setBulletin] = useState<Bulletin | null>(null);
   const [region, setRegion] = useState<Region | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [date, setDate] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<number | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -90,70 +109,69 @@ export function BulletinView() {
     return () => controller.abort();
   }, []);
 
-  if (error) return <p role="alert" className="border-l-4 border-destructive bg-paper px-4 py-3">{error}</p>;
-  if (!bulletin) return <p role="status" className="t-label py-24 text-center text-ink-soft">Reading the saved weather and ranking the region…</p>;
+  if (error) return <Notice tone="danger" role="alert">{error}</Notice>;
+  if (!bulletin) return <Blank busy title="Ranking the region">Reading the saved weather for each part of the Nilgiris.</Blank>;
   const replay = bulletin.mode === "replay";
+  const day = bulletin.days.find((d) => d.date === date) ?? bulletin.days[0];
 
   return (
     <section aria-labelledby="bulletin-heading">
-      <h2 id="bulletin-heading" className="t-title text-[clamp(1.35rem,2.2vw,1.9rem)]">
-        {replay ? "Nilgiris bulletin · Historical replay" : "Nilgiris daily fire risk"}
-      </h2>
-      <p className="mt-2 max-w-[80ch] text-sm" role="status">
-        {replay ? (
-          <>No complete forecast for today is stored. This example uses archived Open-Meteo weather from April 2024. Fetch the forecast above for current dates.</>
-        ) : (
-          <>Using the saved Open-Meteo forecast for {bulletin.points} locations
-            {bulletin.fetched_at && `, fetched ${dateText(bulletin.fetched_at)} at ${bulletin.fetched_at.slice(11, 16)} IST`}.
-            {bulletin.stale && <strong> This forecast is over six hours old.</strong>}
-            {bulletin.days.length === 1 && <strong> Tomorrow’s forecast is incomplete. Refresh for another day.</strong>}
-          </>
-        )}
-      </p>
-      <Tabs defaultValue={bulletin.days[0].date} className="mt-4">
-        <TabsList aria-label="Bulletin date" className="min-h-12 w-full sm:w-fit">
-          {bulletin.days.map((day, i) => (
-            <TabsTrigger key={day.date} value={day.date} className="min-h-11 px-3">
-              <span className="flex flex-col items-center sm:flex-row sm:gap-2">
-                {!replay && <span>{i === 0 ? "Today" : "Tomorrow"}</span>}
-                <time dateTime={day.date}>{dateText(day.date)}</time>
-              </span>
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        {bulletin.days.map((day) => (
-          <TabsContent key={day.date} value={day.date}>
-            <div className="mb-5 max-w-[82ch] text-sm leading-relaxed text-ink-soft">
-              {!day.in_season && <strong className="text-ink">Outside the model’s 31 January to 30 April training season. </strong>}
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
+        <div>
+          <h2 id="bulletin-heading" className="t-title">
+            {replay ? "Nilgiris bulletin, historical replay" : "Nilgiris daily fire risk"}
+          </h2>
+          <p className="mt-0.5 max-w-[84ch] text-sm text-ink-soft" role="status">
+            {replay ? (
+              <><strong className="text-caution">No complete forecast for today is stored.</strong> This example uses archived Open-Meteo weather from April 2024. Fetch the forecast above for current dates.</>
+            ) : (
+              <>Using the saved Open-Meteo forecast for {bulletin.points} locations
+                {bulletin.fetched_at && `, fetched ${dateText(bulletin.fetched_at)} at ${bulletin.fetched_at.slice(11, 16)} IST`}.
+                {bulletin.stale && <strong className="text-caution"> This forecast is over six hours old.</strong>}
+                {bulletin.days.length === 1 && <strong className="text-caution"> Tomorrow’s forecast is incomplete. Refresh for another day.</strong>}
+              </>
+            )}
+          </p>
+        </div>
+        <Choice label="Bulletin date" hideLabel value={day.date} onChange={(v) => { setDate(v); setChosen(null); }} className="w-full sm:w-auto"
+          options={bulletin.days.map((d, i) => ({ id: d.date, name: `${replay ? "" : i === 0 ? "Today, " : "Tomorrow, "}${dateText(d.date)}` }))} />
+      </div>
+
+      <div className="mt-3 grid gap-x-8 gap-y-6 lg:grid-cols-[auto_minmax(0,1fr)]">
+        <DailyMap day={day} bulletin={bulletin} region={region} chosen={chosen} onChoose={setChosen} />
+        <div className="min-w-0">
+          <h3 className="t-section">Ten highest-ranked blocks</h3>
+          <p className="t-caption mt-0.5 max-w-[78ch]">
+            Each 5 km block is ranked by its highest-scoring square. The coordinates locate that square, followed by the factors that raised its score.
+          </p>
+          <ol className="mt-2 border-t border-edge">
+            {day.blocks.map((block, i) => (
+              <li key={i} className="border-b border-rule">
+                <button type="button" aria-pressed={chosen === i} onClick={() => setChosen(i)} onFocus={() => setChosen(i)}
+                  onPointerEnter={(e) => { if (e.pointerType === "mouse") setChosen(i); }} onPointerLeave={(e) => { if (e.pointerType === "mouse") setChosen(null); }}
+                  className="grid w-full grid-cols-[1.75rem_minmax(0,1fr)] gap-2 rounded-sm px-1 py-1.5 text-left text-sm aria-pressed:bg-plan-tint">
+                  <span className="t-num grid size-6 place-items-center rounded-full bg-ink text-xs font-bold text-white">{i + 1}</span>
+                  <span className="min-w-0">
+                    <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+                      <strong className="font-semibold">{block.place}</strong>
+                      <span className="t-caption t-num">{block.lat.toFixed(4)}° N, {block.lon.toFixed(4)}° E</span>
+                    </span>
+                    <span className="block text-ink-soft">{block.reasons.join(", ").replace(/^./, (c) => c.toUpperCase())}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-4 max-w-[78ch] text-sm">
+            <h3 className="t-section">How to read it</h3>
+            <p className="mt-1">
+              {!day.in_season && <strong>Outside the model’s 31 January to 30 April training season. </strong>}
               {day.history_days < 30 && <>Only {day.history_days} prior days of weather are available. Longer rainfall totals are unknown. </>}
               This experimental map compares relative risk across the displayed dates. It uses fire history through {day.history_until} and assumes no recent detections.
-            </div>
-            <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-              <DailyMap day={day} bulletin={bulletin} region={region} />
-              <div className="min-w-0">
-                <h3 className="t-label text-lg">Ten highest-ranked blocks</h3>
-                <p className="mt-1 max-w-[70ch] text-ink-soft">
-                  Each 5 km block is ranked by its highest-scoring square. The coordinates locate that square, followed by the factors that raised its score.
-                </p>
-                <ol className="mt-3 border-y border-ink">
-                  {day.blocks.map((block, i) => (
-                    <li key={i} className="grid grid-cols-[2rem_1fr] gap-2 border-b border-rule py-2.5 last:border-0">
-                      <span className="t-figure text-xl" aria-hidden>{i + 1}</span>
-                      <div>
-                        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                          <strong>{block.place}</strong>
-                          <span className="t-num text-[13px] text-ink-soft">{block.lat.toFixed(4)}° N, {block.lon.toFixed(4)}° E</span>
-                        </div>
-                        <p className="text-ink-soft">{block.reasons.join(" · ")}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            </div>
-          </TabsContent>
-        ))}
-      </Tabs>
+            </p>
+          </div>
+        </div>
+      </div>
     </section>
   );
 }

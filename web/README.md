@@ -31,6 +31,8 @@ npm run build      # rewrites out/
 src/app/globals.css          design tokens (colours, type roles); no raw colours elsewhere except map drawing
 src/lib/api.ts               types and calls for the local API
 src/lib/mapdraw.ts           the map sheet: terrain, contours, fire, units, on a canvas
+src/components/masthead      navigation and the line that says what the screen rests on
+src/components/desk          shared parts: notices, folds, choices, unit marks, outcome bars, map legend
 src/components/incident-view the duty desk: mark a fire, enter weather and units, get an order sheet
 src/components/district-map  the region locator: click to move the map sheet anywhere in the region
 src/components/open-incident commit units from the roster and open an incident on the plan shown
@@ -40,5 +42,5 @@ src/components/timeline      area burned over time, play and scrub
 src/components/ledger        end-of-fire table and the written dispatch
 src/components/region-view   regional fire-risk map and its validation
 src/components/evidence-view scorecards, intervals, data quality
-src/components/ui            shadcn/ui components
+src/components/ui            shadcn/ui components, with a popover for secondary settings
 ```

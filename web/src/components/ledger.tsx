@@ -1,6 +1,7 @@
 "use client";
 
-import { ha, STRATEGY_COLOUR, type Run, type RunResult } from "@/lib/api";
+import { SeriesMark } from "@/components/desk";
+import { ha, type Run, type RunResult } from "@/lib/api";
 
 function mins(m: number | null): string {
   if (m == null) return "Not contained";
@@ -23,14 +24,15 @@ export function Ledger({ result }: { result: RunResult }) {
     { label: "Time to plan", hint: "ms per re-plan, mean", cell: (r) => (r.plan_ms_mean == null ? "" : `${r.plan_ms_mean.toFixed(1)} (${r.replans} plans)`) },
   ];
   return (
-    <table className="w-full border-collapse text-sm">
-      <caption className="t-label mb-2 text-left text-base">When it is over</caption>
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Table: when it is over">
+    <table className="rows">
+      <caption className="t-section mb-1">When it is over</caption>
       <thead>
-        <tr className="border-b border-ink">
-          <th scope="col" className="py-1.5 text-left font-normal text-ink-soft"><span className="sr-only">Measure</span></th>
+        <tr>
+          <th scope="col"><span className="sr-only">Measure</span></th>
           {runs.map((r) => (
-            <th key={r.key} scope="col" className="t-label w-[22%] py-1.5 pl-2 text-right align-bottom text-[13px] leading-tight">
-              <span className="mb-1 ml-auto block h-[3px] w-6" style={{ background: STRATEGY_COLOUR[r.key] }} aria-hidden />
+            <th key={r.key} scope="col" className="num w-[22%]">
+              <span className="flex justify-end pb-0.5"><SeriesMark k={r.key} /></span>
               {r.name}
             </th>
           ))}
@@ -42,15 +44,15 @@ export function Ledger({ result }: { result: RunResult }) {
           const finite = scores.filter((v): v is number => v != null);
           const bestValue = finite.length ? Math.min(...finite) : null;
           return (
-            <tr key={row.label} className="border-b border-rule">
-              <th scope="row" className="py-2 pr-2 text-left font-normal">
+            <tr key={row.label}>
+              <th scope="row" className="font-normal">
                 {row.label}
-                {row.hint && <span className="block text-[12px] leading-tight text-ink-soft">{row.hint}</span>}
+                {row.hint && <span className="t-caption block">{row.hint}</span>}
               </th>
               {runs.map((r, i) => {
                 const isBest = bestValue != null && scores[i] === bestValue && finite.filter((v) => v === bestValue).length === 1;
                 return (
-                  <td key={r.key} className={`t-num py-2 pl-2 text-right align-top ${isBest ? "font-bold" : ""}`}>
+                  <td key={r.key} className={`num ${isBest ? "font-bold" : ""}`}>
                     {row.cell(r)}
                   </td>
                 );
@@ -60,6 +62,7 @@ export function Ledger({ result }: { result: RunResult }) {
         })}
       </tbody>
     </table>
+    </div>
   );
 }
 
@@ -71,14 +74,14 @@ export function Dispatch({ result, step }: { result: RunResult; step: number }) 
   const b = key == null ? null : run.briefings[String(key)];
   return (
     <section aria-label="Dispatch">
-      <h2 className="t-label text-base">Dispatch</h2>
-      <p className="mb-2 text-[12px] leading-snug text-ink-soft">
+      <h2 className="t-section">Dispatch</h2>
+      <p className="t-caption mb-2">
         Written each hour from the state of the minimum-cut response. Every number in it is checked against that state.
       </p>
       {b ? (
         <>
           <p className="t-dispatch text-ink">{b.text}</p>
-          <p className="t-num mt-2 text-[12px] text-ink-soft">
+          <p className="t-caption t-num mt-2">
             Issued {Math.round(key! * result.scenario.dt_min)} min after the fire started.{" "}
             {b.unsupported_numbers.length === 0 ? "Number check passed." : `Number check failed on: ${b.unsupported_numbers.join(", ")}.`}
           </p>

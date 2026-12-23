@@ -1,45 +1,23 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { FireMap } from "@/components/fire-map";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Layers, SlidersHorizontal } from "lucide-react";
+import { Blank, Choice, MapLegend, Notice, OutcomeRows, SeriesMark, useMedia } from "@/components/desk";
+import { FireMap, type Cell } from "@/components/fire-map";
+import { minutes } from "@/components/incident-view";
 import { Dispatch, Ledger } from "@/components/ledger";
 import { ScenarioForm } from "@/components/scenario-form";
-import { Timeline } from "@/components/timeline";
+import { Transport, TrendChart } from "@/components/timeline";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
-import { getSite, ha, postRun, STRATEGY_COLOUR, type Meta, type Run, type RunRequest, type RunResult, type SiteLayers } from "@/lib/api";
+import { getSite, ha, postRun, type Meta, type Run, type RunRequest, type RunResult, type SiteLayers } from "@/lib/api";
 
 const ABOUT: Record<Run["key"], string> = {
   none: "The fire is left alone.",
   nearest: "Every unit goes to the closest burning edge.",
   mincut: "Units build the shortest line the fire cannot reach in time.",
 };
-
-function Swatch({ children, label }: { children: React.ReactNode; label: string }) {
-  return (
-    <span className="flex items-center gap-1.5 whitespace-nowrap">
-      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden className="shrink-0">{children}</svg>
-      {label}
-    </span>
-  );
-}
-
-function Legend() {
-  return (
-    <div className="t-narrow flex flex-wrap gap-x-4 gap-y-1.5 text-[13px] text-ink-soft">
-      <Swatch label="Burning now"><rect width="16" height="16" fill="var(--flame)" /><rect x="4" y="4" width="8" height="8" fill="var(--ember)" /></Swatch>
-      <Swatch label="Burned"><rect width="16" height="16" fill="var(--char)" opacity="0.8" /></Swatch>
-      <Swatch label="Put out"><rect width="16" height="16" fill="var(--char)" opacity="0.8" /><rect x="6" y="6" width="4" height="4" fill="var(--sheet)" /></Swatch>
-      <Swatch label="Fire line built"><rect x="1" y="1" width="14" height="14" fill="var(--ink)" /><rect x="6" y="6" width="4" height="4" fill="var(--paper)" /></Swatch>
-      <Swatch label="Line planned"><rect x="2.5" y="2.5" width="11" height="11" fill="none" stroke="var(--s-mincut)" strokeWidth="2" strokeDasharray="4 2.5" /></Swatch>
-      <Swatch label="Ground crew"><circle cx="8" cy="8" r="5.5" fill="var(--ink)" stroke="var(--paper)" strokeWidth="1.5" /></Swatch>
-      <Swatch label="Helicopter"><path d="M8 1 L15 8 L8 15 L1 8 Z" fill="var(--ink)" stroke="var(--paper)" strokeWidth="1.5" /></Swatch>
-      <Swatch label="Station"><rect x="2" y="2" width="12" height="12" fill="var(--paper)" stroke="var(--ink)" strokeWidth="1.6" /><path d="M2 2 L14 14" stroke="var(--ink)" strokeWidth="1.6" /></Swatch>
-      <Swatch label="Where it started"><path d="M8 1 L9.8 6 L15 6 L10.8 9.2 L12.4 14.5 L8 11.3 L3.6 14.5 L5.2 9.2 L1 6 L6.2 6 Z" fill="var(--paper)" stroke="var(--char)" strokeWidth="1.2" /></Swatch>
-      <Swatch label="Built-up ground"><rect width="16" height="16" fill="#d99a96" /></Swatch>
-      <Swatch label="Contour"><path d="M0 11 C5 4, 10 13, 16 5" fill="none" stroke="var(--contour)" strokeWidth="1.4" /></Swatch>
-    </div>
-  );
-}
 
 export function ResponseView({ meta, request, onRequest, active = true }: { meta: Meta; request: RunRequest; onRequest: (q: RunRequest) => void; active?: boolean }) {
   const [layers, setLayers] = useState<SiteLayers | null>(null);
@@ -54,25 +32,23 @@ export function ResponseView({ meta, request, onRequest, active = true }: { meta
   const [showRecorded, setShowRecorded] = useState(false);
   const [only, setOnly] = useState<Run["key"]>("mincut");
   const started = useRef(false);
-  // The controls sit in the left margin on a wide screen and fold away above the maps on a narrow one.
-  const wide = useSyncExternalStore(
-    (notify) => {
-      const mq = window.matchMedia("(min-width: 1280px)");
-      mq.addEventListener("change", notify);
-      return () => mq.removeEventListener("change", notify);
-    },
-    () => window.matchMedia("(min-width: 1280px)").matches,
-    () => true,
-  );
+  const [editing, setEditing] = useState(false);
+  const [cell, setCell] = useState<Cell | null>(null);          // one inspected cell, shown on all three maps
+  const wide = useMedia("(min-width: 1600px)");
+  const side = useMedia("(min-width: 960px)");                  // three maps beside each other
+  const latest = useRef(0);
 
   const maxStep = useMemo(() => (result ? Math.max(...result.runs.map((r) => r.burned_ha.length - 1)) : 0), [result]);
   const dirty = ran !== JSON.stringify(request);
 
   const run = useCallback(async (q: RunRequest) => {
+    if (q.crews + q.helis === 0) { setError("Set at least one ground crew or helicopter. With no units there is no response to plan."); return; }
+    const mine = ++latest.current;
     setBusy(true);
     setError(null);
     try {
       const [res, lay] = await Promise.all([postRun(q), getSite(q.site)]);
+      if (mine !== latest.current) return;
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const end = Math.max(...res.runs.map((r) => r.burned_ha.length - 1));
       setLayers(lay);
@@ -81,9 +57,9 @@ export function ResponseView({ meta, request, onRequest, active = true }: { meta
       setStep(reduce ? end : 0);
       setPlaying(!reduce);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong running the fire.");
+      if (mine === latest.current) setError(e instanceof Error ? e.message : "Something went wrong running the fire.");
     } finally {
-      setBusy(false);
+      if (mine === latest.current) setBusy(false);
     }
   }, []);
 
@@ -112,7 +88,7 @@ export function ResponseView({ meta, request, onRequest, active = true }: { meta
     if (!active) return;
     function onKey(e: KeyboardEvent) {
       const el = e.target as HTMLElement | null;
-      if (!result || (el && el.closest("input, select, textarea, button, [role=slider], [role=combobox], [role=listbox], [role=tab]"))) return;
+      if (!result || (el && el.closest("input, select, textarea, button, canvas, summary, a, dialog, [role=slider], [role=combobox], [role=listbox], [role=tab], [role=dialog]"))) return;
       if (e.key === "ArrowRight") { setPlaying(false); setStep((s) => Math.min(maxStep, s + 1)); e.preventDefault(); }
       if (e.key === "ArrowLeft") { setPlaying(false); setStep((s) => Math.max(0, s - 1)); e.preventDefault(); }
       if (e.key === " ") { setPlaying((p) => !p); e.preventDefault(); }
@@ -128,127 +104,121 @@ export function ResponseView({ meta, request, onRequest, active = true }: { meta
 
   const headline = useMemo(() => {
     if (!result) return null;
-    const [none, nearest, mincut] = result.runs.map((r) => r.metrics.final_ha);
+    const [, nearest, mincut] = result.runs.map((r) => r.metrics.final_ha);
     const place = result.scenario.site_name;
-    if (mincut < nearest - 0.5) return `Minimum cut holds the ${place} fire to ${ha(mincut)} ha. Nearest flame lets it reach ${ha(nearest)} ha, and left alone it burns ${ha(none)} ha.`;
-    if (mincut > nearest + 0.5) return `On this fire nearest flame does better: ${ha(nearest)} ha against ${ha(mincut)} ha for minimum cut. Left alone it burns ${ha(none)} ha.`;
-    return `Both responses hold the ${place} fire to about ${ha(mincut)} ha. Left alone it burns ${ha(none)} ha.`;
+    if (mincut < nearest - 0.5) return `Minimum cut holds the ${place} fire to ${ha(mincut)} ha, nearest flame to ${ha(nearest)} ha`;
+    if (mincut > nearest + 0.5) return `On this fire nearest flame does better: ${ha(nearest)} ha against ${ha(mincut)} ha for minimum cut`;
+    return `Both responses hold the ${place} fire to about ${ha(mincut)} ha`;
   }, [result]);
 
-  return (
-    <div className="grid gap-x-8 gap-y-8 xl:grid-cols-[236px_minmax(0,1fr)] min-[1760px]:grid-cols-[236px_minmax(0,1fr)_340px]">
-      <aside className="xl:border-r xl:border-rule xl:pr-7">
-        {wide ? (
-          <ScenarioForm meta={meta} value={request} busy={busy} dirty={dirty} onChange={(p) => onRequest({ ...request, ...p })} onRun={() => run(request)} />
-        ) : (
-          <details>
-            <summary className="t-label flex min-h-11 cursor-pointer items-center text-base">Change the fire or the response</summary>
-            <div className="mt-3 max-w-md">
-              <ScenarioForm meta={meta} value={request} busy={busy} dirty={dirty} onChange={(p) => onRequest({ ...request, ...p })} onRun={() => run(request)} />
-            </div>
-          </details>
-        )}
-      </aside>
+  const sc = result?.scenario;
+  const horizon = sc ? Math.round((sc.steps * sc.dt_min) / 60) : 16;
+  const ended = (r: Run) => (r.metrics.contained && r.metrics.containment_min != null ? `Contained after ${minutes(r.metrics.containment_min)}` : `Not contained in ${horizon} h`);
+  const start = sc?.weather_start ?? "";
+  const form = (
+    <ScenarioForm meta={meta} value={request} busy={busy} dirty={dirty} onChange={(p) => onRequest({ ...request, ...p })} onRun={() => { void run(request); if (!wide) setEditing(false); }} />
+  );
 
-      <div className="min-w-0">
-        {error && (
-          <p role="alert" className="mb-4 border-l-4 border-destructive bg-paper px-4 py-3 text-sm">{error}</p>
-        )}
-        {!result || !layers ? (
-          <p className="t-label py-24 text-center text-ink-soft">{busy ? "Running the three responses on this fire" : "Run a fire to see the three responses."}</p>
+  return (
+    <div className="grid items-start gap-x-(--gutter) gap-y-4 min-[1600px]:grid-cols-[276px_minmax(0,1fr)]">
+      {wide && <aside aria-label="Scenario" className="rail">{form}</aside>}
+      <div className="flex min-w-0 flex-col gap-3">
+        <div>
+          <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+            <h2 className="t-title">{headline ?? (busy ? "Running the three responses on this fire" : "Compare three responses")}</h2>
+            {!wide && (
+              <Button variant="outline" aria-expanded={editing} aria-controls="compare-settings" onClick={() => setEditing(!editing)}>
+                <SlidersHorizontal aria-hidden /> {editing ? "Close the settings" : "Edit scenario"}
+              </Button>
+            )}
+          </div>
+          {sc && (
+            <p className="mt-1 text-sm text-ink-soft">
+              {sc.condition_text}, on the recorded weather of <span className="t-num">{`${start.slice(6, 8)}.${start.slice(4, 6)}.${start.slice(0, 4)}`}</span>.
+              {" "}{sc.crews} ground {sc.crews === 1 ? "crew" : "crews"} and {sc.helis} {sc.helis === 1 ? "helicopter" : "helicopters"} leave after {sc.dispatch_delay * sc.dt_min} minutes.
+              {" "}<strong className="font-semibold text-ink">Same fire, weather and units in all three.</strong>
+            </p>
+          )}
+        </div>
+        {!wide && <aside id="compare-settings" aria-label="Scenario" hidden={!editing} className="rail">{form}</aside>}
+        {error && <Notice tone="danger" role="alert">{error}</Notice>}
+        {result && dirty && !busy && <Notice tone="info" role="status">Inputs changed. Run the fire to update these maps.</Notice>}
+
+        {!result || !layers || !sc ? (
+          <Blank busy={busy} title={busy ? "Running the three responses" : "No fire run yet"}>{busy ? "The same fire is simulated three times on this machine." : "Set the fire and the units, then run it."}</Blank>
         ) : (
           <>
-            <h2 className="t-title max-w-[52ch] text-[clamp(1.15rem,1.9vw,1.75rem)]">{headline}</h2>
-            <p className="mt-2 text-sm text-ink-soft">
-              {result.scenario.condition_text}, on the recorded weather of{" "}
-              <span className="t-num">{`${result.scenario.weather_start.slice(6, 8)}.${result.scenario.weather_start.slice(4, 6)}.${result.scenario.weather_start.slice(0, 4)}`}</span>.
-              {" "}{result.scenario.crews} ground crews and {result.scenario.helis} {result.scenario.helis === 1 ? "helicopter" : "helicopters"}, leaving the station after{" "}
-              {result.scenario.dispatch_delay * result.scenario.dt_min} minutes. Same fire, same weather, same units in all three.
-            </p>
-
-            <div role="tablist" aria-label="Response shown" className="mt-5 flex gap-1 md:hidden">
-              {result.runs.map((r) => (
-                <button
-                  key={r.key}
-                  role="tab"
-                  aria-selected={only === r.key}
-                  onClick={() => setOnly(r.key)}
-                  className={`t-label min-h-11 flex-1 rounded-sm border px-2 text-sm ${only === r.key ? "border-ink bg-ink text-paper" : "border-input bg-paper"}`}
-                >
-                  {r.name}
-                </button>
-              ))}
-            </div>
-
-            <div className="mt-5 grid gap-x-6 md:grid-cols-3">
-              {result.runs.map((r) => {
+            {!side && (
+              <>
+                <OutcomeRows caption="Area burned at the end of the simulation" rows={[...result.runs].reverse().map((r) => ({ key: r.key, label: r.name, area: r.metrics.final_ha, state: ended(r) }))} />
+                <Choice label="Response shown" hideLabel value={only} onChange={setOnly} options={result.runs.map((r) => ({ id: r.key, name: r.name }))} />
+              </>
+            )}
+            <div className={`grid gap-x-(--gutter) min-[960px]:grid-cols-3 ${dirty || busy ? "opacity-60" : ""}`}>
+              {result.runs.filter((r) => side || r.key === only).map((r) => {
                 const now = r.burned_ha[Math.min(step, r.burned_ha.length - 1)];
-                const done = step >= r.burned_ha.length - 1;
                 return (
-                  <article key={r.key} className={`min-w-0 md:row-span-2 md:grid md:grid-rows-subgrid md:gap-y-0 ${only === r.key ? "" : "hidden md:grid"}`}>
-                    <header className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3 self-end">
-                      <div className="min-w-0">
-                        <h3 className="t-label flex items-center gap-2 text-base">
-                          <span className="inline-block h-[3px] w-5 shrink-0" style={{ background: STRATEGY_COLOUR[r.key] }} aria-hidden />
-                          {r.name}
-                        </h3>
-                        <p className="t-narrow text-[13px] leading-tight text-ink-soft">{ABOUT[r.key]}</p>
-                      </div>
-                      <p className="text-right">
-                        <span className="t-figure block text-[clamp(1.9rem,2.9vw,2.7rem)]">{ha(now)}</span>
-                        <span className="t-narrow block whitespace-nowrap text-[13px] text-ink-soft">
-                          ha {done ? (r.metrics.contained ? "burned, contained" : "burned, not contained") : "burned so far"}
-                        </span>
-                      </p>
-                    </header>
+                  <article key={r.key} className="mx-auto flex w-full flex-col max-w-[640px] min-w-0 min-[960px]:max-w-none">
+                    {side && (
+                      <header className="mb-1 flex flex-1 flex-wrap justify-between gap-x-3">
+                        <div className="min-w-[9rem] flex-1">
+                          <h3 className="t-section flex items-center gap-2"><SeriesMark k={r.key} />{r.name}</h3>
+                          <p className="t-caption min-h-[2.25rem]">{ABOUT[r.key]}</p>
+                        </div>
+                        <p className="ml-auto shrink-0 self-end text-right">
+                          <span className="t-figure block text-[1.75rem]">{ha(r.metrics.final_ha)} <span className="text-base">ha</span></span>
+                          <span className={`t-label block ${r.metrics.contained ? "text-ok" : "text-ink-soft"}`}>{ended(r)}</span>
+                        </p>
+                      </header>
+                    )}
                     <FireMap
+                      collar
                       layers={layers}
-                      scenario={result.scenario}
+                      scenario={sc}
                       run={r}
                       step={step}
                       marks={marks}
+                      cell={cell}
+                      onCell={setCell}
                       onPick={pickSecondFire}
-                      label={`${r.name}: map of ${result.scenario.site_name} at ${Math.round(step * result.scenario.dt_min)} minutes, ${ha(now)} hectares burned`}
+                      figure={<span className="mr-auto text-sm"><strong>{ha(now)} ha</strong> at +{minutes(step * sc.dt_min)}</span>}
+                      hint={pickSecondFire ? "Click to place the second fire." : side ? "Click a cell to read it on all three maps." : ABOUT[r.key]}
+                      label={`${r.name}: map of ${sc.site_name} at ${Math.round(step * sc.dt_min)} minutes, ${ha(now)} hectares burned.`}
                     />
                   </article>
                 );
               })}
             </div>
 
-            <div className="mt-2 border-t border-ink pt-3">
-              <Timeline result={result} step={step} maxStep={maxStep} playing={playing} showNone={showNone} onStep={setStep} onPlay={setPlaying} />
+            <Transport wind scenario={sc} step={step} maxStep={maxStep} playing={playing} onStep={setStep} onPlay={setPlaying} />
+
+            <div className="flex items-start gap-4">
+              <div className="min-w-0 flex-1"><MapLegend /></div>
+              <Popover>
+                <PopoverTrigger render={<Button variant="outline" className="shrink-0" />}><Layers aria-hidden /> Map options</PopoverTrigger>
+                <PopoverContent className="flex flex-col gap-3">
+                  <PopoverTitle className="t-section">Map options</PopoverTitle>
+                  {layers.risk_per_1000_days && (
+                    <label className="flex min-h-8 cursor-pointer items-center justify-between gap-3">Shade the fire risk<Switch checked={showRisk} onCheckedChange={setShowRisk} /></label>
+                  )}
+                  {layers.recorded_fires && (
+                    <label className="flex min-h-8 cursor-pointer items-center justify-between gap-3">Ring fires satellites recorded here, 2017 to 2024<Switch checked={showRecorded} onCheckedChange={setShowRecorded} /></label>
+                  )}
+                  <label className="flex min-h-8 cursor-pointer items-center justify-between gap-3">Chart the no-response fire<Switch checked={showNone} onCheckedChange={setShowNone} /></label>
+                </PopoverContent>
+              </Popover>
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-rule pt-3">
-              <Legend />
-              <div className="flex items-center gap-3 text-[13px] text-ink-soft">
-                <svg width="74" height="14" aria-hidden><path d="M1 3 V11 H73 V3" fill="none" stroke="var(--ink)" strokeWidth="1.4" /><path d="M37 7 V11" stroke="var(--ink)" strokeWidth="1.4" /></svg>
-                <span className="t-num">1 km, north is up</span>
+            <div className="mt-4 grid items-start gap-x-10 gap-y-7 min-[960px]:grid-cols-[minmax(0,1.35fr)_minmax(360px,1fr)]">
+              <div className="flex min-w-0 flex-col gap-7">
+                <TrendChart result={result} step={step} maxStep={maxStep} showNone={showNone} onStep={setStep} onPlay={setPlaying} />
+                <Dispatch result={result} step={step} />
               </div>
+              <Ledger result={result} />
             </div>
-
-            <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-              <label className="flex min-h-8 items-center gap-2"><Switch checked={showNone} onCheckedChange={setShowNone} />Chart the no-response fire</label>
-              {layers.risk_per_1000_days && (
-                <label className="flex min-h-8 items-center gap-2"><Switch checked={showRisk} onCheckedChange={setShowRisk} />Shade the fire risk</label>
-              )}
-              {layers.recorded_fires && (
-                <label className="flex min-h-8 items-center gap-2"><Switch checked={showRecorded} onCheckedChange={setShowRecorded} />Ring fires satellites recorded here, 2017 to 2024</label>
-              )}
-            </div>
-
           </>
         )}
       </div>
-
-      <aside className="grid min-w-0 gap-x-12 gap-y-8 border-t border-ink pt-6 md:grid-cols-2 xl:col-start-2 min-[1760px]:col-start-3 min-[1760px]:flex min-[1760px]:flex-col min-[1760px]:border-l min-[1760px]:border-t-0 min-[1760px]:border-rule min-[1760px]:pl-7 min-[1760px]:pt-0">
-        {result && (
-          <>
-            <Ledger result={result} />
-            <Dispatch result={result} step={step} />
-          </>
-        )}
-      </aside>
     </div>
   );
 }
